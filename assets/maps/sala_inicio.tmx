@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="52" height="22" tilewidth="24" tileheight="24" infinite="0" nextlayerid="3" nextobjectid="1">
  <tileset firstgid="1" name="vampiro" tilewidth="24" tileheight="24" tilecount="50" columns="10">
-  <image source="../Downloads/Vampire Castle Asset Pack - Free/tileset.png" width="256" height="128"/>
+  <image source="./spritesheet/tileset.png" width="256" height="128"/>
  </tileset>
  <layer id="2" name="fundo" width="52" height="22">
   <data encoding="csv">
