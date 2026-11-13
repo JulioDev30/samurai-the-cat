@@ -1,0 +1,200 @@
+import pygame
+from config import COR_INICIO, COR_COMBATE, COR_TESOURO, COR_LOJA, COR_SAIDA, COR_PAREDE, COR_PLATAFORMA, COR_ESCADA, COR_INIMIGO, COR_BAU, COR_PORTAL, COR_JOGADOR, COR_TEXTO
+from config import LARGURA_TELA, ALTURA_TELA, TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
+from sala import TipoSala
+
+import enemy
+from player import Jogador
+
+
+class Scene:
+    def __init__(self, salas):
+        self.salas = salas
+        self.screen = None
+        self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
+        self.spawn_y = (SALA_ALTURA_TILES - 4) * TILE_SIZE
+        self.jogador = Jogador(self.spawn_x, self.spawn_y)
+        self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
+        self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+        self.mostrar_mapa_completo = False
+        self.rects_portais = {}
+        self.enemies: list[enemy.Enemy] = []  # Lista para armazenar inimigos
+        
+        self.fonte = pygame.font.Font(None, 20)
+        self.fonte_ui = pygame.font.Font(None, 24)
+        self.fonte_mini = pygame.font.Font(None, 18)
+        
+        self.keydown = None  # Variável para armazenar a tecla pressionada
+        self.mouseDown = 0  # Variável para armazenar o botão do mouse pressionado
+        
+        self.rects_portais = {}  # Inicializa o dicionário de retângulos dos portais
+        
+    
+    def update_camera(self):
+        alvo_cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
+        alvo_cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+        self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
+        self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
+        
+    def atualizar(self, dt):
+        keys = pygame.key.get_pressed()
+        mouseB = pygame.mouse.get_pressed()
+                   
+        if(self.keydown == pygame.K_SPACE):
+            self.jogador.pular()
+        elif(self.keydown == pygame.K_m):
+            self.mostrar_mapa_completo = not self.mostrar_mapa_completo
+        elif(self.keydown == pygame.K_r):
+            # Regenerar o mapa e resetar o jogador
+            from main import GeradorMapaDeadCells  # Importa aqui para evitar dependência circular
+            gerador = GeradorMapaDeadCells(num_salas_principais=30, qtd_ramificacoes=20)
+            self.salas = gerador.gerar()
+            self.jogador = Jogador(self.spawn_x, self.spawn_y)
+        
+        if (self.mouseDown == 1):
+            print(f"Mouse button {self.mouseDown} pressed at position {pygame.mouse.get_pos()}")
+            for coord_sala, rect_portal in self.rects_portais.items():
+                     if rect_portal.collidepoint(pygame.mouse.get_pos()):
+                         if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
+                             self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
+                             self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+                         break
+        
+        self.update_camera()
+        self.jogador.atualizar(dt,self.salas, keys)
+        
+        
+        
+        self.keydown = None  # Resetar a tecla pressionada após o processamento
+        self.mouseDown = 0  # Resetar o botão do mouse após o processamento
+        
+    def desenhar_mundo(self,tela, salas, jogador, cam_x, cam_y, fonte):
+        cores_tipo = {
+            TipoSala.INICIO: COR_INICIO,
+            TipoSala.COMBATE: COR_COMBATE,
+            TipoSala.TESOURO: COR_TESOURO,
+            TipoSala.LOJA: COR_LOJA,
+            TipoSala.SAIDA: COR_SAIDA,
+        }
+
+        for (gx, gy), sala in salas.items():
+            base_px = gx * SALA_LARGURA_TILES * TILE_SIZE - cam_x
+            base_py = gy * SALA_ALTURA_TILES * TILE_SIZE - cam_y
+
+            if (base_px + SALA_LARGURA_TILES * TILE_SIZE < 0 or base_px > LARGURA_TELA or
+                    base_py + SALA_ALTURA_TILES * TILE_SIZE < 0 or base_py > ALTURA_TELA):
+                continue
+
+            fundo_rect = pygame.Rect(base_px, base_py, SALA_LARGURA_TILES * TILE_SIZE, SALA_ALTURA_TILES * TILE_SIZE)
+            cor_tint = cores_tipo[sala.tipo]
+            pygame.draw.rect(tela, (cor_tint[0] // 6, cor_tint[1] // 6, cor_tint[2] // 6), fundo_rect)
+
+            # Renderização correta por camadas usando o pytmx
+            if sala.tmx_data is not None:
+                for layer_idx, layer in enumerate(sala.tmx_data.layers):
+                    if hasattr(layer, 'data'):
+                        for y in range(sala.tmx_data.height):
+                            for x in range(sala.tmx_data.width):
+                                img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
+                                if img_tile:
+                                    tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
+            else:
+                for y in range(len(sala.grid)):
+                    for x in range(len(sala.grid[y])):
+                        tile = sala.grid[y][x]
+                        if tile == 0:
+                            continue
+                        rect = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                        if tile == 1:
+                            pygame.draw.rect(tela, COR_PAREDE, rect)
+                        elif tile == 2:
+                            pygame.draw.rect(tela, COR_PLATAFORMA, (rect.x, rect.y, TILE_SIZE, TILE_SIZE // 3))
+                        elif tile == 3:
+                            pygame.draw.rect(tela, COR_ESCADA, (rect.x + 6, rect.y, TILE_SIZE - 12, TILE_SIZE))
+                        elif tile == 4:
+                            pygame.draw.rect(tela, COR_INIMIGO, (rect.x + 3, rect.y + 3, TILE_SIZE - 6, TILE_SIZE - 3))
+                        elif tile == 5:
+                            pygame.draw.rect(tela, COR_BAU, (rect.x + 3, rect.y + 8, TILE_SIZE - 6, TILE_SIZE - 8))
+                        elif tile == 6:
+                            pygame.draw.rect(tela, COR_PORTAL, (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8), border_radius=4)
+
+            label = fonte.render(sala.tipo.name, True, cor_tint)
+            tela.blit(label, (base_px + 14, base_py + 12))
+
+        jogador_tela = pygame.Rect(jogador.rect.x - cam_x, jogador.rect.y - cam_y, jogador.rect.width, jogador.rect.height)
+        pygame.draw.rect(tela, COR_JOGADOR, jogador_tela, border_radius=3)
+
+    def desenhar_minimapa(self, tela, salas, jogador, mostrar_tudo, fonte_mini):
+        cores_tipo = {
+            TipoSala.INICIO: COR_INICIO,
+            TipoSala.COMBATE: COR_COMBATE,
+            TipoSala.TESOURO: COR_TESOURO,
+            TipoSala.LOJA: COR_LOJA,
+            TipoSala.SAIDA: COR_SAIDA,
+        }
+
+        painel_w, painel_h = 420, 220
+        painel_x = LARGURA_TELA - painel_w - 20
+        painel_y = 20
+
+        superficie_mini = pygame.Surface((painel_w, painel_h), pygame.SRCALPHA)
+        superficie_mini.fill((12, 14, 20, 225))
+        pygame.draw.rect(superficie_mini, (70, 78, 100, 255), (0, 0, painel_w, painel_h), width=2, border_radius=6)
+
+        cel_w, cel_h, espaco = 16, 8, 4
+        jx, jy = jogador.sala_atual_coord()
+        centro_x = painel_w // 2 - cel_w // 2
+        centro_y = painel_h // 2 - cel_h // 2 + 8
+        rects_portais = {}
+
+        for (gx, gy), sala in salas.items():
+            if not mostrar_tudo and not sala.descoberta:
+                continue
+            rx = centro_x + (gx - jx) * (cel_w + espaco)
+            ry = centro_y + (gy - jy) * (cel_h + espaco)
+            if rx < -cel_w or rx > painel_w or ry < 26 or ry > painel_h - 6:
+                continue
+
+            cor = cores_tipo[sala.tipo]
+            if not sala.descoberta:
+                cor = (cor[0] // 2, cor[1] // 2, cor[2] // 2)
+
+            if 'L' in sala.conexoes:
+                pygame.draw.rect(superficie_mini, (160, 170, 190), (rx + cel_w, ry + cel_h // 2 - 2, espaco, 4))
+            if 'S' in sala.conexoes:
+                pygame.draw.rect(superficie_mini, (160, 170, 190), (rx + cel_w // 2 - 2, ry + cel_h, 4, espaco))
+
+            pygame.draw.rect(superficie_mini, cor, (rx, ry, cel_w, cel_h), border_radius=2)
+            if sala.tem_portal and (sala.descoberta or mostrar_tudo):
+                pygame.draw.circle(superficie_mini, COR_PORTAL, (rx + cel_w // 2, ry + cel_h // 2), 3)
+                rects_portais[(gx, gy)] = pygame.Rect(painel_x + rx - 3, painel_y + ry - 3, cel_w + 6, cel_h + 6)
+            if (gx, gy) == (jx, jy):
+                pygame.draw.rect(superficie_mini, (255, 255, 255), (rx - 2, ry - 2, cel_w + 4, cel_h + 4), width=1, border_radius=3)
+
+        superficie_mini.blit(fonte_mini.render("MAPA COMPLETO [M] | CLIQUE P/ TELEPORTAR", True, COR_TEXTO), (10, 8))
+        tela.blit(superficie_mini, (painel_x, painel_y))
+        return rects_portais
+
+    def teletransportar_jogador(self,jogador, salas, coord_destino):
+        sala = salas.get(coord_destino)
+        if not sala or not sala.tem_portal or not sala.pos_portal:
+            return False
+        tx, ty = sala.pos_portal
+        base_x = coord_destino[0] * SALA_LARGURA_TILES * TILE_SIZE
+        base_y = coord_destino[1] * SALA_ALTURA_TILES * TILE_SIZE
+        jogador.rect.centerx = base_x + tx * TILE_SIZE + TILE_SIZE // 2
+        jogador.rect.bottom = base_y + (ty + 1) * TILE_SIZE
+        jogador.vel_x = 0
+        jogador.vel_y = 0
+        jogador.na_escada = False
+        sala.descoberta = True
+        return True
+    
+    
+    def desenhar(self,screen,dt):
+            self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
+            self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
+
+
+
+

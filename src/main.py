@@ -1,31 +1,56 @@
-import pygame as pg
-import config
+import pygame
+import random
+import os
+import pytmx
 
-#SÓ VOCÊS PARA ME FAZEREM PERDER MEU TEMPO COMENTANDO O OBVIO NESSA MERDA DE CÓDIGO
+from config import *
+from player import Jogador
+from sala import *
+from mapa import *
+from scene import Scene
 
-pg.init()
-
-screen = pg.display.set_mode(config.DISPLAY_SIZE)
-pg.display.set_caption(config.GAME_TITLE)
-
-clock = pg.time.Clock()
-
-running = True
-while running:
+def main():
+    pygame.init()
+    tela = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA))
+    pygame.display.set_caption(GAME_TITLE)
+    clock = pygame.time.Clock()
     
-    for event in pg.event.get():
-        if event.type == pg.QUIT:
-            running = False
-    """
-    Delta time em segundos, vocês vagabundos usem para multiplica pela velocidade e outras coisas, para impedir a influencia do FPS 
-    """
-    dt = clock.tick(config.FRAME_RATE) / 1000.0#
-    keys = pg.key.get_pressed()#pega o estado das teclas pressionadas, pressionada == True, nao pressionada == False
-    running = not keys[pg.K_ESCAPE]#tecnica para fechar o jogo com a tecla ESC em uma linha
+    # fonte = pygame.font.Font(None, 20)
+    fonte_ui = pygame.font.Font(None, 24)
 
-    screen.fill((0, 0, 0))  # Preenche a tela com preto
-    #desenhar aqui bando de vagabundos
-    pg.display.flip()  # Atualiza a tela
-    clock.tick(config.MAX_FPS)  # Limita a 60 FPS
+    gerador = GeradorMapaDeadCells(num_salas_principais=30, qtd_ramificacoes=20)
+    salas = gerador.gerar()
+    rodando = True
+    
+    scene = Scene(salas)  # Cria a cena com as salas e o jogador
+    
+    clock = pygame.time.Clock()
 
-pg.quit()
+    while rodando:
+        dt = clock.tick(MAX_FPS) / 1000.0
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                rodando = False
+            elif evento.type == pygame.KEYDOWN:
+                scene.keydown = evento.key  # Passa a tecla pressionada para a cena
+            elif evento.type == pygame.MOUSEBUTTONDOWN:
+                scene.mouseDown = evento.button # Passa o botão do mouse pressionado para a cena
+            
+
+        scene.atualizar(dt)
+
+        tela.fill(COR_FUNDO)
+        scene.desenhar(tela, dt)
+
+        hud_controles = fonte_ui.render("[A/D] Mover | [ESPAÇO] Pulo | [W/S] Escadas | [R] Novo Mapa", True, COR_TEXTO)
+        hud_status = fonte_ui.render(f"Baús Coletados: {scene.jogador.baus_coletados}", True, COR_BAU)
+        tela.blit(hud_controles, (20, 20))
+        tela.blit(hud_status, (20, 48))
+
+        pygame.display.flip()
+        clock.tick(MAX_FPS)
+
+    pygame.quit()
+
+if __name__ == "__main__":
+    main()
