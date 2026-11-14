@@ -6,4 +6,4 @@
 * Leandro Isaias Batista da Silva - [libs](mailto:libs@cin.ufpe.br)
 * Rafael Galvão Ferreira Vilar de Melo - [rgfvm](mailto:rgfvm@cin.ufpe.br)
 * Pedro Vilaça de Queiroz Magalhães - [pvqm](mailto:pvqm@cin.ufpe.br)
-* Vinicius Mahon Oliveira Alves - [vmoa](mailto:vmoa@cin.ufpe.br)
+* Vinicius Mahon Oliveira Alves - [vmoa2](mailto:vmoa@cin.ufpe.br)
