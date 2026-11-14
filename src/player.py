@@ -1,20 +1,49 @@
 import pygame
 from config import TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
 
+from enum import Enum
+
+"""
+    @todo: ajustar a gravidade para funcionar com o delta time
+    @todo: adicionar animações e sprites para o jogador
+    @todo: adicionar combate ao jogador
+    @todo: adicionar sistema de status ao jogador (vida, stamina, etc)
+"""
+
+class PlayerStates(Enum):
+    IDLE      = 0
+    WALKING   = 1
+    RUNNING   = 2
+    DAMAGED   = 3
+    ATTACKING = 4
+    JUMPING   = 5
+    FALLING   = 6
+    CLIMBING  = 7
+
 class Jogador:
     def __init__(self, x, y):
+        
         self.rect = pygame.Rect(x, y, int(TILE_SIZE * 0.7), int(TILE_SIZE * 1.3))
+        
         self.vel_x = 0.0
         self.vel_y = 0.0
-        self.velocidade = 5.5
+        
+        self.velocidade = 300
+        
         self.forca_pulo = -11.5
         self.gravidade = 0.55
         self.no_chao = False
         self.pulos_restantes = 2
+        
         self.na_escada = False
         self.baus_coletados = 0
+        
+        self.estado = PlayerStates.IDLE
+        
+        self.keydown = None
+        self.mouseDown = 0
 
-    def pular(self):
+    def pular(self,dt):
         if self.na_escada:
             self.na_escada = False
             self.vel_y = self.forca_pulo
@@ -32,6 +61,7 @@ class Jogador:
     def obter_tiles_proximos(self, salas):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
         sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
+        
         gx_min = int((self.rect.left - TILE_SIZE) // sala_largura_px)
         gx_max = int((self.rect.right + TILE_SIZE) // sala_largura_px)
         gy_min = int((self.rect.top - TILE_SIZE) // sala_altura_px)
@@ -58,17 +88,26 @@ class Jogador:
                             tiles.append((tipo, rect, sala, tx, ty))
         return tiles
 
-    def atualizar(self,dt, salas, teclas):
+    def atualizar(self,dt:float, salas):
         self.vel_x = 0
-        if teclas[pygame.K_a] or teclas[pygame.K_LEFT]:
-            self.vel_x = -self.velocidade
-        if teclas[pygame.K_d] or teclas[pygame.K_RIGHT]:
-            self.vel_x = self.velocidade
+        
+        if self.keydown == pygame.K_SPACE:
+            self.pular(dt)
+        
+        teclas = pygame.key.get_pressed()
+        #(-1,0,1)(    [0|1]         or           [0|1]       ) - (        [0|1]      or          [0|1]       )
+        #dir_x=                  (1 or 0)                      -                  (1 or 0)
+        dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
+        
+        if dir_x != 0:
+            self.vel_x = dir_x * self.velocidade * dt
+            self.estado = PlayerStates.WALKING
 
         self.rect.x += int(self.vel_x)
         tiles = self.obter_tiles_proximos(salas)
 
         tocando_escada = False
+        
         for tipo, tile_rect, sala, tx, ty in tiles:
             if tipo == 1 and self.rect.colliderect(tile_rect):
                 if self.vel_x > 0:

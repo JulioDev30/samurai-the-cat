@@ -37,20 +37,20 @@ class Scene:
         self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
         
     def atualizar(self, dt):
-        keys = pygame.key.get_pressed()
-        mouseB = pygame.mouse.get_pressed()
-                   
-        if(self.keydown == pygame.K_SPACE):
-            self.jogador.pular()
-        elif(self.keydown == pygame.K_m):
+        # keys = pygame.key.get_pressed()
+        # mouseB = pygame.mouse.get_pressed()
+        
+        self.jogador.keydown = self.keydown
+        self.jogador.mouseDown = self.mouseDown
+        
+        if(self.keydown == pygame.K_m):
             self.mostrar_mapa_completo = not self.mostrar_mapa_completo
         elif(self.keydown == pygame.K_r):
             # Regenerar o mapa e resetar o jogador
-            from main import GeradorMapaDeadCells  # Importa aqui para evitar dependência circular
+            from main import GeradorMapaDeadCells  #evita dependência circular
             gerador = GeradorMapaDeadCells(num_salas_principais=30, qtd_ramificacoes=20)
             self.salas = gerador.gerar()
             self.jogador = Jogador(self.spawn_x, self.spawn_y)
-        
         if (self.mouseDown == 1):
             print(f"Mouse button {self.mouseDown} pressed at position {pygame.mouse.get_pos()}")
             for coord_sala, rect_portal in self.rects_portais.items():
@@ -61,7 +61,7 @@ class Scene:
                          break
         
         self.update_camera()
-        self.jogador.atualizar(dt,self.salas, keys)
+        self.jogador.atualizar(dt,self.salas)
         
         
         
