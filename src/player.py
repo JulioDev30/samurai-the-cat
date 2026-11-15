@@ -4,7 +4,6 @@ from config import TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
 from enum import Enum
 
 """
-    @todo: ajustar a gravidade para funcionar com o delta time
     @todo: adicionar animações e sprites para o jogador
     @todo: adicionar combate ao jogador
     @todo: adicionar sistema de status ao jogador (vida, stamina, etc)
@@ -20,18 +19,24 @@ class PlayerStates(Enum):
     FALLING   = 6
     CLIMBING  = 7
 
-class Jogador:
+class Player:
     def __init__(self, x, y):
         
         self.rect = pygame.Rect(x, y, int(TILE_SIZE * 0.7), int(TILE_SIZE * 1.3))
+        
+        self.pos_x = float(x)
+        self.pos_y = float(y)
         
         self.vel_x = 0.0
         self.vel_y = 0.0
         
         self.velocidade = 300
         
-        self.forca_pulo = -11.5
-        self.gravidade = 0.55
+        self.forca_pulo = -690.0
+        self.gravidade = 1980.0
+        self.vel_terminal = 900.5
+        self.vel_escada = 270.0
+        
         self.no_chao = False
         self.pulos_restantes = 2
         
@@ -100,10 +105,11 @@ class Jogador:
         dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
         
         if dir_x != 0:
-            self.vel_x = dir_x * self.velocidade * dt
+            self.vel_x = dir_x * self.velocidade
             self.estado = PlayerStates.WALKING
 
-        self.rect.x += int(self.vel_x)
+        self.pos_x = self.vel_x * dt
+        self.rect.x += int(self.pos_x)
         tiles = self.obter_tiles_proximos(salas)
 
         tocando_escada = False
@@ -114,6 +120,7 @@ class Jogador:
                     self.rect.right = tile_rect.left
                 elif self.vel_x < 0:
                     self.rect.left = tile_rect.right
+                self.pos_x = float(self.rect.x)
             elif tipo == 3 and self.rect.colliderect(tile_rect):
                 tocando_escada = True
             elif tipo == 5 and self.rect.colliderect(tile_rect):
@@ -132,14 +139,15 @@ class Jogador:
         if self.na_escada:
             self.vel_y = 0
             if subindo:
-                self.vel_y = -4.5
+                self.vel_y = -self.vel_escada
             elif descendo:
-                self.vel_y = 4.5
+                self.vel_y = self.vel_escada
         else:
-            self.vel_y = min(self.vel_y + self.gravidade, 15.0)
+            self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
 
         fundo_anterior = self.rect.bottom
-        self.rect.y += int(self.vel_y)
+        self.pos_y = self.vel_y * dt
+        self.rect.y += int(self.pos_y)
         self.no_chao = False
 
         tiles = self.obter_tiles_proximos(salas)
@@ -153,6 +161,7 @@ class Jogador:
                 elif self.vel_y < 0:
                     self.rect.top = tile_rect.bottom
                     self.vel_y = 0
+                self.pos_y = float(self.rect.y) #sicroniza a posição vertical com o retângulo após a colisão
             elif tipo == 2 and self.vel_y > 0 and not descendo:
                 plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
                 if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
@@ -160,6 +169,7 @@ class Jogador:
                     self.vel_y = 0
                     self.no_chao = True
                     self.pulos_restantes = 2
+                    self.pos_y = float(self.rect.y) #sicroniza a posição vertical com o retângulo após a colisão
 
         coord_atual = self.sala_atual_coord()
         if coord_atual in salas:

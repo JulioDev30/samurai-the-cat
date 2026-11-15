@@ -1,10 +1,6 @@
 import pygame
-import random
-import os
-import pytmx
 
 from config import *
-from player import Jogador
 from sala import *
 from mapa import *
 from scene import Scene

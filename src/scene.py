@@ -4,18 +4,21 @@ from config import LARGURA_TELA, ALTURA_TELA, TILE_SIZE, SALA_LARGURA_TILES, SAL
 from sala import TipoSala
 
 import enemy
-from player import Jogador
+from player import Player
 
 
 class Scene:
     def __init__(self, salas):
         self.salas = salas
         self.screen = None
+        
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
         self.spawn_y = (SALA_ALTURA_TILES - 4) * TILE_SIZE
-        self.jogador = Jogador(self.spawn_x, self.spawn_y)
+        self.jogador = Player(self.spawn_x, self.spawn_y)
+        
         self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
         self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+        
         self.mostrar_mapa_completo = False
         self.rects_portais = {}
         self.enemies: list[enemy.Enemy] = []  # Lista para armazenar inimigos
@@ -50,7 +53,7 @@ class Scene:
             from main import GeradorMapaDeadCells  #evita dependência circular
             gerador = GeradorMapaDeadCells(num_salas_principais=30, qtd_ramificacoes=20)
             self.salas = gerador.gerar()
-            self.jogador = Jogador(self.spawn_x, self.spawn_y)
+            self.jogador = Player(self.spawn_x, self.spawn_y)
         if (self.mouseDown == 1):
             print(f"Mouse button {self.mouseDown} pressed at position {pygame.mouse.get_pos()}")
             for coord_sala, rect_portal in self.rects_portais.items():
