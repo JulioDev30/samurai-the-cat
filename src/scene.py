@@ -22,7 +22,6 @@ class Scene:
         self.mostrar_mapa_completo = False
         self.rects_portais = {}
         self.enemies: list[enemy.Enemy] = []  # Lista para armazenar inimigos
-        
         self.fonte = pygame.font.Font(None, 20)
         self.fonte_ui = pygame.font.Font(None, 24)
         self.fonte_mini = pygame.font.Font(None, 18)
@@ -31,6 +30,9 @@ class Scene:
         self.mouseDown = 0  # Variável para armazenar o botão do mouse pressionado
         
         self.rects_portais = {}  # Inicializa o dicionário de retângulos dos portais
+        
+        self.entidades: list[Player | enemy.Enemy] = [self.jogador, enemy.Enemy(self.spawn_x + 100, self.spawn_y)]  # Lista de entidades na cena (jogador e inimigos)
+        
         
     
     def update_camera(self):
@@ -42,6 +44,15 @@ class Scene:
     def atualizar(self, dt):
         # keys = pygame.key.get_pressed()
         # mouseB = pygame.mouse.get_pressed()
+        
+        for entidade in self.entidades:
+            if hasattr(entidade, 'scene'):
+                if entidade.scene is None or entidade.scene != self:
+                    entidade.scene = self  # Define a cena atual para a entidade, se ainda não estiver definidas
+            if isinstance(entidade, Player):
+                pass
+            elif isinstance(entidade, enemy.Enemy):
+                pass
         
         self.jogador.keydown = self.keydown
         self.jogador.mouseDown = self.mouseDown
@@ -124,8 +135,14 @@ class Scene:
             label = fonte.render(sala.tipo.name, True, cor_tint)
             tela.blit(label, (base_px + 14, base_py + 12))
 
-        jogador_tela = pygame.Rect(jogador.rect.x - cam_x, jogador.rect.y - cam_y, jogador.rect.width, jogador.rect.height)
-        pygame.draw.rect(tela, COR_JOGADOR, jogador_tela, border_radius=3)
+        for entidade in self.entidades:
+            if isinstance(entidade, Player):
+                # entidade_tela = pygame.Rect(entidade.rect.x - cam_x, entidade.rect.y - cam_y, entidade.rect.width, entidade.rect.height)
+                # pygame.draw.rect(tela, COR_JOGADOR, entidade_tela, border_radius=3)
+                entidade.draw(tela, cam_x, cam_y)  # Chama o método draw do jogador para desenhá-lo
+            elif isinstance(entidade, enemy.Enemy):
+                entidade.draw(tela, cam_x, cam_y)  # Chama o método draw do inimigo para desenhá-lo
+            # Adicione mais condições para outros tipos de entidades, se necessário
 
     def desenhar_minimapa(self, tela, salas, jogador, mostrar_tudo, fonte_mini):
         cores_tipo = {

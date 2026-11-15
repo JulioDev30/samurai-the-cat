@@ -1,7 +1,14 @@
 import pygame
-from config import TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
+from config import TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES,COR_JOGADOR
 
 from enum import Enum
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scene import Scene
+    
+from sword import Sword
 
 """
     @todo: adicionar animações e sprites para o jogador
@@ -29,6 +36,7 @@ class Player:
         
         self.vel_x = 0.0
         self.vel_y = 0.0
+        self.last_dir_x = 1  # Última direção horizontal do jogador (1 para direita, -1 para esquerda)
         
         self.velocidade = 300
         
@@ -42,11 +50,17 @@ class Player:
         
         self.na_escada = False
         self.baus_coletados = 0
-        
         self.estado = PlayerStates.IDLE
         
         self.keydown = None
         self.mouseDown = 0
+        
+        self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
+        
+        
+        self.sword = Sword(self, x, y, 30, 10, 0.2)  # Cria a espada com referência ao jogador
+        self.atacando = False  # Variável para controlar se o jogador está atacando
+        
 
     def pular(self,dt):
         if self.na_escada:
@@ -57,6 +71,10 @@ class Player:
             self.vel_y = self.forca_pulo
             self.pulos_restantes -= 1
             self.no_chao = False
+            
+    def take_damage(self, amount):
+        # Implementar lógica de redução de vida do jogador
+        pass
 
     def sala_atual_coord(self):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
@@ -94,22 +112,52 @@ class Player:
         return tiles
 
     def atualizar(self,dt:float, salas):
+        
+        if self.scene is not None:
+            self.sword.others = self.scene.entidades  # Atualiza a lista de outros jogadores ou inimigos na cena
+        if self.sword:
+            self.sword.atualizar(dt)
         self.vel_x = 0
         
         if self.keydown == pygame.K_SPACE:
             self.pular(dt)
+        elif self.keydown == pygame.K_f:
+            self.sword.Atk()  # Ativa o ataque da espada
+            self.estado = PlayerStates.ATTACKING
+            
+        
         
         teclas = pygame.key.get_pressed()
         #(-1,0,1)(    [0|1]         or           [0|1]       ) - (        [0|1]      or          [0|1]       )
         #dir_x=                  (1 or 0)                      -                  (1 or 0)
         dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
         
+        self.vel_x = dir_x * self.velocidade
+        
         if dir_x != 0:
-            self.vel_x = dir_x * self.velocidade
             self.estado = PlayerStates.WALKING
-
-        self.pos_x = self.vel_x * dt
-        self.rect.x += int(self.pos_x)
+            last_dir_x = dir_x
+        
+        
+        match self.estado:
+            case PlayerStates.IDLE:
+                if dir_x != 0:
+                    self.estado = PlayerStates.WALKING
+            case PlayerStates.WALKING:
+                if dir_x == 0:
+                    self.estado = PlayerStates.IDLE
+            case PlayerStates.ATTACKING:
+                if not self.sword.ativo:
+                    self.estado = PlayerStates.IDLE
+            case PlayerStates.JUMPING:
+                if self.vel_y > 0:
+                    self.estado = PlayerStates.FALLING
+            case _:
+                pass
+            
+        
+        self.pos_x += self.vel_x * dt
+        self.rect.x = int(self.pos_x)
         tiles = self.obter_tiles_proximos(salas)
 
         tocando_escada = False
@@ -146,8 +194,8 @@ class Player:
             self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
 
         fundo_anterior = self.rect.bottom
-        self.pos_y = self.vel_y * dt
-        self.rect.y += int(self.pos_y)
+        self.pos_y += self.vel_y * dt
+        self.rect.y = int(self.pos_y)
         self.no_chao = False
 
         tiles = self.obter_tiles_proximos(salas)
@@ -175,3 +223,11 @@ class Player:
         if coord_atual in salas:
             salas[coord_atual].descoberta = True
 
+    def draw(self, tela, cam_x=0, cam_y=0):
+        # entidade_tela = pygame.Rect(entidade.rect.x - cam_x, entidade.rect.y - cam_y, entidade.rect.width, entidade.rect.height)
+        
+        rect_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+        pygame.draw.rect(tela, COR_JOGADOR, rect_tela, border_radius=3)  # Desenha o jogador como um retângulo azul
+        
+        if self.sword:
+            self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir

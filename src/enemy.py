@@ -1,6 +1,31 @@
 import pygame
-from config import TILE_SIZE
+from config import TILE_SIZE, COR_INIMIGO
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scene import Scene
 
 class Enemy:
     def __init__(self, x, y):
-        self.rect = pygame.Rect(x, y, int(TILE_SIZE * 0.7), int(TILE_SIZE * 1.3))
+        self.rect = pygame.Rect(x, y, 16, 24)
+        self.vida = 10  # Vida inicial do inimigo
+        self.cor = COR_INIMIGO  # Cor do inimigo, definida no arquivo de configuração
+        
+        self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
+
+
+    def die(self):
+        self.cor = (0, 255, 0)  # Muda a cor do inimigo para preto quando ele morre
+        pass
+    def take_damage(self, amount):
+        print(f"Inimigo recebeu {amount} de dano.")
+        self.vida -= amount
+        if self.vida <= 0:
+            self.vida = 0
+            self.die()  # Chama o método de morte quando a vida chega a zero, para evitar matar o inimigo mais de uma vez
+            pass
+        
+    def draw(self, tela, cam_x = 0, cam_y = 0):
+        rect_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+        pygame.draw.rect(tela, self.cor, rect_tela)  # Desenha o inimigo como um retângulo vermelho
