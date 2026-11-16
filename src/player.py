@@ -5,6 +5,8 @@ from enum import Enum
 
 from typing import TYPE_CHECKING
 
+from Animation import Animation
+
 if TYPE_CHECKING:
     from scene import Scene
     
@@ -15,6 +17,8 @@ from sword import Sword
     @todo: adicionar combate ao jogador
     @todo: adicionar sistema de status ao jogador (vida, stamina, etc)
 """
+
+import spritesheet
 
 class PlayerStates(Enum):
     IDLE      = 0
@@ -29,7 +33,19 @@ class PlayerStates(Enum):
 class Player:
     def __init__(self, x, y):
         
-        self.rect = pygame.Rect(x, y, int(TILE_SIZE * 0.7), int(TILE_SIZE * 1.3))
+        self.width = 64
+        self.height = 85
+        self.last_width = self.width
+        self.last_height = self.height
+        
+        self.scale = 0.7  # Escala para reduzir o tamanho do sprite
+        
+        self.c_width = 40
+        self.c_height = 80
+        self.c_offset_x = 0
+        self.c_offset_y = 0
+        
+        self.rect = pygame.Rect(x + self.c_offset_x, y + self.c_offset_y, self.c_width * self.scale, self.c_height * self.scale)
         
         self.pos_x = float(x)
         self.pos_y = float(y)
@@ -57,9 +73,42 @@ class Player:
         
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
         
+        sprite_sheet = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi.png")
+        self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
         
-        self.sword = Sword(self, x, y, 30, 10, 0.2)  # Cria a espada com referência ao jogador
-        self.atacando = False  # Variável para controlar se o jogador está atacando
+        
+        
+        self.anchor = spritesheet.Anchor.BOTTOM_CENTER
+        spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
+        
+        # IMPORTANTE: Atualiza pos_x e pos_y com o novo topleft calculado pela âncora
+        self.pos_x = float(self.rect.x)
+        self.pos_y = float(self.rect.y)
+        
+        self.animations = {
+            "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
+            "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64*2, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
+            "walking_right": Animation(sprite_sheet.get_animation_frames(64*2, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
+            # Adicione outras animações aqui conforme necessário
+        }
+        
+        self.current_animation = self.animations["idle"]
+        
+        self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
+        self.sword = Sword(self, x, y, 30, 10, 0.2)
+        self.atacando = False
+        
+    def resetar_posicao(self, x, y):
+        self.pos_x = float(x)
+        self.pos_y = float(y)
+        spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
+        self.vel_x = 0.0
+        self.vel_y = 0.0
+        self.no_chao = False
+        self.pulos_restantes = 2
+        self.na_escada = False
+        self.estado = PlayerStates.IDLE
+        self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         
 
     def pular(self,dt):
@@ -112,6 +161,8 @@ class Player:
         return tiles
 
     def atualizar(self,dt:float, salas):
+        #evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
+
         
         if self.scene is not None:
             self.sword.others = self.scene.entidades  # Atualiza a lista de outros jogadores ou inimigos na cena
@@ -124,8 +175,7 @@ class Player:
         elif self.keydown == pygame.K_f:
             self.sword.Atk()  # Ativa o ataque da espada
             self.estado = PlayerStates.ATTACKING
-            
-        
+
         
         teclas = pygame.key.get_pressed()
         #(-1,0,1)(    [0|1]         or           [0|1]       ) - (        [0|1]      or          [0|1]       )
@@ -136,16 +186,21 @@ class Player:
         
         if dir_x != 0:
             self.estado = PlayerStates.WALKING
-            last_dir_x = dir_x
+            self.last_dir_x = dir_x
         
         
         match self.estado:
             case PlayerStates.IDLE:
                 if dir_x != 0:
                     self.estado = PlayerStates.WALKING
+                self.current_animation = self.animations["idle"]
             case PlayerStates.WALKING:
                 if dir_x == 0:
                     self.estado = PlayerStates.IDLE
+                if dir_x < 0:
+                    self.current_animation = self.animations["walking_left"]
+                else:
+                    self.current_animation = self.animations["walking_right"]
             case PlayerStates.ATTACKING:
                 if not self.sword.ativo:
                     self.estado = PlayerStates.IDLE
@@ -222,12 +277,31 @@ class Player:
         coord_atual = self.sala_atual_coord()
         if coord_atual in salas:
             salas[coord_atual].descoberta = True
+            
+        # Mantém o rect visual sempre alinhado à hitbox após todo o movimento/colisão
+        self.image_rect = spritesheet.align_image_to_collision(
+            self.sprite, 
+            self.rect, 
+            self.anchor, 
+            (self.c_offset_x, self.c_offset_y)
+        )
+        self.current_animation.update(dt)
+        self.sprite = self.current_animation.get_current_frame()
 
     def draw(self, tela, cam_x=0, cam_y=0):
-        # entidade_tela = pygame.Rect(entidade.rect.x - cam_x, entidade.rect.y - cam_y, entidade.rect.width, entidade.rect.height)
         
-        rect_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
-        pygame.draw.rect(tela, COR_JOGADOR, rect_tela, border_radius=3)  # Desenha o jogador como um retângulo azul
+        
+        # Calcula a posição visual na tela aplicando o deslocamento da câmera
+        rect_img_tela = pygame.Rect(
+            self.image_rect.x - cam_x, 
+            self.image_rect.y - cam_y, 
+            self.image_rect.width, 
+            self.image_rect.height
+        )
+        tela.blit(self.sprite, rect_img_tela)
+
+        rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+        pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
         
         if self.sword:
             self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir

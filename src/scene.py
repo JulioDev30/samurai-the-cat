@@ -120,7 +120,7 @@ class Scene:
             from main import GeradorMapaDeadCells  #evita dependência circular
             gerador = GeradorMapaDeadCells(num_salas_principais=30, qtd_ramificacoes=20)
             self.salas = gerador.gerar()
-            self.jogador = Player(self.spawn_x, self.spawn_y)
+            self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
         if (self.mouseDown == 1):
             print(f"Mouse button {self.mouseDown} pressed at position {pygame.mouse.get_pos()}")
             for coord_sala, rect_portal in self.rects_portais.items():
@@ -168,6 +168,7 @@ class Scene:
                                 img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
                                 if img_tile:
                                     tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
+                        
             else:
                 for y in range(len(sala.grid)):
                     for x in range(len(sala.grid[y])):
