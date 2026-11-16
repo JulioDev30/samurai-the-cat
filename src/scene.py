@@ -33,11 +33,67 @@ class Scene:
         
         self.entidades: list[Player | enemy.Enemy] = [self.jogador, enemy.Enemy(self.spawn_x + 100, self.spawn_y)]  # Lista de entidades na cena (jogador e inimigos)
         
+        self.deadzone_w = 150
+        self.deadzone_h = 100
         
     
     def update_camera(self):
         alvo_cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
         alvo_cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+        self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
+        self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
+        
+    def update_camera2(self):
+        sala_w_px = SALA_LARGURA_TILES * TILE_SIZE
+        sala_h_px = SALA_ALTURA_TILES * TILE_SIZE
+
+        # 1. Descobre em qual sala (gx, gy) o jogador está no momento
+        gx = int(self.jogador.rect.centerx // sala_w_px)
+        gy = int(self.jogador.rect.centery // sala_h_px)
+
+        # Limites em pixels dessa sala no mundo
+        min_x = gx * sala_w_px
+        max_x = min_x + sala_w_px
+        min_y = gy * sala_h_px
+        max_y = min_y + sala_h_px
+
+        # 2. Lógica da Deadzone (da resposta anterior)
+        centro_cam_x = self.cam_x + LARGURA_TELA // 2
+        centro_cam_y = self.cam_y + ALTURA_TELA // 2
+
+        diff_x = self.jogador.rect.centerx - centro_cam_x
+        diff_y = self.jogador.rect.centery - centro_cam_y
+
+        meia_dz_w = self.deadzone_w // 2
+        meia_dz_h = self.deadzone_h // 2
+
+        if diff_x > meia_dz_w:
+            centro_cam_x = self.jogador.rect.centerx - meia_dz_w
+        elif diff_x < -meia_dz_w:
+            centro_cam_x = self.jogador.rect.centerx + meia_dz_w
+
+        if diff_y > meia_dz_h:
+            centro_cam_y = self.jogador.rect.centery - meia_dz_h
+        elif diff_y < -meia_dz_h:
+            centro_cam_y = self.jogador.rect.centery + meia_dz_h
+
+        alvo_cam_x = centro_cam_x - LARGURA_TELA // 2
+        alvo_cam_y = centro_cam_y - ALTURA_TELA // 2
+
+        # 3. ENQUADRAMENTO NA SALA (Clamping)
+        # Se a sala for menor ou igual à tela, centraliza a sala perfeitamente
+        if sala_w_px <= LARGURA_TELA:
+            alvo_cam_x = min_x - (LARGURA_TELA - sala_w_px) // 2
+        else:
+            # Se a sala for maior que a tela, trava a câmera nas paredes da sala
+            alvo_cam_x = max(min_x, min(alvo_cam_x, max_x - LARGURA_TELA))
+
+        if sala_h_px <= ALTURA_TELA:
+            alvo_cam_y = min_y - (ALTURA_TELA - sala_h_px) // 2
+        else:
+            alvo_cam_y = max(min_y, min(alvo_cam_y, max_y - ALTURA_TELA))
+
+        # 4. Suavização (lerp) - faz a transição deslizar suavemente ao trocar de sala
         self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
         self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
         
@@ -74,7 +130,7 @@ class Scene:
                              self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
                          break
         
-        self.update_camera()
+        self.update_camera2()
         self.jogador.atualizar(dt,self.salas)
         
         

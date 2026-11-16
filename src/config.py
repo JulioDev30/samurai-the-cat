@@ -5,11 +5,11 @@ FRAME_RATE = 60  # Taxa de atualização do jogo
 
 # --- Configurações Gerais ---
 LARGURA_TELA = 1200
-ALTURA_TELA = 800
+ALTURA_TELA = 22*24
 FPS = 60
 
 TILE_SIZE = 24  
-SALA_LARGURA_TILES = 52  
+SALA_LARGURA_TILES = 52
 SALA_ALTURA_TILES = 22
 
 # Cores
