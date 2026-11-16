@@ -44,7 +44,7 @@ def main():
         tela.blit(hud_status, (20, 48))
 
         pygame.display.flip()
-        clock.tick(MAX_FPS)
+        #clock.tick(200)
 
     pygame.quit()
 

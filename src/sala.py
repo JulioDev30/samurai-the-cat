@@ -15,12 +15,14 @@ class Sala:
         self.grid = []
         self.tmx_data = None
         self.carregar_dados_sala()
+        self.objetos = []
 
     def carregar_dados_sala(self):
         self.tmx_data = carregar_tmx_individual(self.tipo)
 
         if self.tmx_data is not None:
             self.grid = []
+            self.objetos = []
             for y in range(SALA_ALTURA_TILES):
                 linha = []
                 for x in range(SALA_LARGURA_TILES):
@@ -41,6 +43,20 @@ class Sala:
                             break
                     linha.append(tile_logico)
                 self.grid.append(linha)
+            for layer in self.tmx_data.layers:
+                if isinstance(layer, pytmx.TiledObjectGroup):
+                    for obj in layer:
+                        self.objetos.append({
+                            'id': obj.id,
+                            'nome': obj.name,
+                            'tipo': obj.type,
+                            'x': obj.x,             # Posição X em pixels
+                            'y': obj.y,             # Posição Y em pixels
+                            'largura': obj.width,
+                            'altura': obj.height,
+                            'propriedades': obj.properties # Dict com custom properties do Tiled
+                        })
+
         else:
             self.grid = [[1 if (y == 0 or y == SALA_ALTURA_TILES-1 or x == 0 or x == SALA_LARGURA_TILES-1) else 0 
                           for x in range(SALA_LARGURA_TILES)] for y in range(SALA_ALTURA_TILES)]

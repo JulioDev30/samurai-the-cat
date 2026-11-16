@@ -29,7 +29,7 @@ class Melee:
         self.rect.height = altura
     def Attack(self): 
         if self.owner is None:
-            return False  # Se não houver dono, não há colisão a verificar
+            return False  # Se não houver dano, não há colisão a verificar
         elif self.rect.colliderect(self.owner.rect):
             return False  # Evita colisão com o próprio jogador
         # Verifica colisão com inimigos

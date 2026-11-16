@@ -2,6 +2,8 @@ import pygame
 from config import COR_INICIO, COR_COMBATE, COR_TESOURO, COR_LOJA, COR_SAIDA, COR_PAREDE, COR_PLATAFORMA, COR_ESCADA, COR_INIMIGO, COR_BAU, COR_PORTAL, COR_JOGADOR, COR_TEXTO
 from config import LARGURA_TELA, ALTURA_TELA, TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
 from sala import TipoSala
+import random
+from spawn import SpawnPoint
 
 import enemy
 from player import Player
@@ -30,7 +32,8 @@ class Scene:
         self.mouseDown = 0  # Variável para armazenar o botão do mouse pressionado
         
         self.rects_portais = {}  # Inicializa o dicionário de retângulos dos portais
-        
+
+        self.spawn_enemies = None # Ponto de spawn para inimigos
         self.entidades: list[Player | enemy.Enemy] = [self.jogador, enemy.Enemy(self.spawn_x + 100, self.spawn_y)]  # Lista de entidades na cena (jogador e inimigos)
         
         
@@ -45,6 +48,9 @@ class Scene:
         # keys = pygame.key.get_pressed()
         # mouseB = pygame.mouse.get_pressed()
         
+        self.spawn_enemies.atualizar(60)
+
+
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
                 if entidade.scene is None or entidade.scene != self:
@@ -112,6 +118,12 @@ class Scene:
                                 img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
                                 if img_tile:
                                     tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
+
+                for obj in sala.tmx_data.objects:
+                    if obj.type == "enemy":
+                        self.spawn_enemies = SpawnPoint(obj.x, obj.y)
+                        self.spawn_enemies.scene = self
+
             else:
                 for y in range(len(sala.grid)):
                     for x in range(len(sala.grid[y])):
