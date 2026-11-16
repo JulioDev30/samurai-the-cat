@@ -33,7 +33,7 @@ class Scene:
         
         self.rects_portais = {}  # Inicializa o dicionário de retângulos dos portais
 
-        self.spawn_enemies = None # Ponto de spawn para inimigos
+        self.spawn_enemies: SpawnPoint | None = None # Ponto de spawn para inimigos
         self.entidades: list[Player | enemy.Enemy] = [self.jogador, enemy.Enemy(self.spawn_x + 100, self.spawn_y)]  # Lista de entidades na cena (jogador e inimigos)
         
         
@@ -48,7 +48,8 @@ class Scene:
         # keys = pygame.key.get_pressed()
         # mouseB = pygame.mouse.get_pressed()
         
-        self.spawn_enemies.atualizar(60)
+        if self.spawn_enemies:
+            self.spawn_enemies.atualizar(dt)
 
 
         for entidade in self.entidades:
