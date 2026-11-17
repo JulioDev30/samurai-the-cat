@@ -58,7 +58,7 @@ class Player:
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
         
         
-        self.sword = Sword(self, x, y, 30, 10, 0.2)  # Cria a espada com referência ao jogador
+        self.sword = Sword(self, x, y, 32*0.7, 32*1.3, 0.4)  # Cria a espada com referência ao jogador
         self.atacando = False  # Variável para controlar se o jogador está atacando
         
 
@@ -136,7 +136,7 @@ class Player:
         
         if dir_x != 0:
             self.estado = PlayerStates.WALKING
-            last_dir_x = dir_x
+            self.last_dir_x = dir_x
         
         
         match self.estado:

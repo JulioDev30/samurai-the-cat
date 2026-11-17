@@ -49,7 +49,7 @@ class Sala:
                         self.objetos.append({
                             'id': obj.id,
                             'nome': obj.name,
-                            'tipo': obj.type,
+                            'type': obj.type,
                             'x': obj.x,             # Posição X em pixels
                             'y': obj.y,             # Posição Y em pixels
                             'largura': obj.width,
