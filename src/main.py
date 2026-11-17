@@ -31,6 +31,14 @@ def main():
                 scene.keydown = evento.key  # Passa a tecla pressionada para a cena
             elif evento.type == pygame.MOUSEBUTTONDOWN:
                 scene.mouseDown = evento.button # Passa o botão do mouse pressionado para a cena
+
+
+        if scene.final:
+            salas = gerador.gerar()
+            scene = Scene(salas)
+
+        if scene.morte:
+            pass 
             
 
         scene.atualizar(dt)
@@ -44,7 +52,7 @@ def main():
         tela.blit(hud_status, (20, 48))
 
         pygame.display.flip()
-        clock.tick(MAX_FPS)
+        #clock.tick(200)
 
     pygame.quit()
 

@@ -1,7 +1,10 @@
+from coletaveis import Coletavel
 import pygame
 from config import COR_INICIO, COR_COMBATE, COR_TESOURO, COR_LOJA, COR_SAIDA, COR_PAREDE, COR_PLATAFORMA, COR_ESCADA, COR_INIMIGO, COR_BAU, COR_PORTAL, COR_JOGADOR, COR_TEXTO
 from config import LARGURA_TELA, ALTURA_TELA, TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
 from sala import TipoSala
+import random
+from spawn import SpawnPoint
 
 import enemy
 from player import Player
@@ -30,11 +33,16 @@ class Scene:
         self.mouseDown = 0  # Variável para armazenar o botão do mouse pressionado
         
         self.rects_portais = {}  # Inicializa o dicionário de retângulos dos portais
+
+        self.spawn_enemies: list[SpawnPoint| None ] = [] # Ponto de spawn para inimigos
+        self.entidades: list[Player | enemy.Enemy] = [self.jogador]  # Lista de entidades na cena (jogador e inimigos)
+        self.coletaveis: list[Coletavel| None] = [] # Ponto de spawn para coletáveis
+
+        self.final = False  # Variável para indicar se o jogo chegou ao final
+        self.morte = False  # Variável para indicar se o jogador morreu
+
+        self.mapaGerado = False
         
-        self.entidades: list[Player | enemy.Enemy] = [self.jogador, enemy.Enemy(self.spawn_x + 100, self.spawn_y)]  # Lista de entidades na cena (jogador e inimigos)
-        
-        self.deadzone_w = 150
-        self.deadzone_h = 100
         
     
     def update_camera(self):
@@ -101,6 +109,11 @@ class Scene:
         # keys = pygame.key.get_pressed()
         # mouseB = pygame.mouse.get_pressed()
         
+        for spawns in self.spawn_enemies:
+            if spawns is not None:
+                spawns.atualizar(dt)
+
+
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
                 if entidade.scene is None or entidade.scene != self:
@@ -133,6 +146,7 @@ class Scene:
         self.update_camera2()
         self.jogador.atualizar(dt,self.salas)
         
+
         
         
         self.keydown = None  # Resetar a tecla pressionada após o processamento
@@ -168,7 +182,28 @@ class Scene:
                                 img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
                                 if img_tile:
                                     tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
-                        
+
+                for obj_idx, obj in enumerate(list(sala.tmx_data.objects)):
+                    if self.mapaGerado == False:
+                        if obj.type == "enemy":
+                            print(f"Spawn point for enemy at ({obj.x}, {obj.y})")
+                            spawn = SpawnPoint(obj.x, obj.y)
+                            spawn.scene = self
+                            self.spawn_enemies.append(spawn)
+                        if obj.type == "spawn":
+                            self.jogador.pos_x = obj.x
+                            self.jogador.pos_y = obj.y
+                        if obj.type == "coletavel":
+                            coletavel = Coletavel(obj.x, obj.y)
+                            coletavel.scene = self
+                            self.coletaveis.append(coletavel)
+
+                    if obj_idx == len(list(sala.tmx_data.objects)) - 1:
+                        self.mapaGerado = True
+                    if obj.type == "saida":
+                        self.final = True
+
+
             else:
                 for y in range(len(sala.grid)):
                     for x in range(len(sala.grid[y])):
@@ -200,6 +235,11 @@ class Scene:
             elif isinstance(entidade, enemy.Enemy):
                 entidade.draw(tela, cam_x, cam_y)  # Chama o método draw do inimigo para desenhá-lo
             # Adicione mais condições para outros tipos de entidades, se necessário
+
+        for coletavel in self.coletaveis:
+                    if coletavel is not None:
+                        if not coletavel.coletado:
+                            coletavel.draw(tela, cam_x, cam_y)  # Chama o método draw do coletável para desenhá-lo
 
     def desenhar_minimapa(self, tela, salas, jogador, mostrar_tudo, fonte_mini):
         cores_tipo = {
