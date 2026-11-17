@@ -42,6 +42,8 @@ class Scene:
         self.morte = False  # Variável para indicar se o jogador morreu
 
         self.mapaGerado = False
+        self.deadzone_w = 50  # Largura da deadzone
+        self.deadzone_h = 150  # Altura da deadzone
         
         
     
@@ -88,18 +90,18 @@ class Scene:
         alvo_cam_x = centro_cam_x - LARGURA_TELA // 2
         alvo_cam_y = centro_cam_y - ALTURA_TELA // 2
 
-        # 3. ENQUADRAMENTO NA SALA (Clamping)
-        # Se a sala for menor ou igual à tela, centraliza a sala perfeitamente
-        if sala_w_px <= LARGURA_TELA:
-            alvo_cam_x = min_x - (LARGURA_TELA - sala_w_px) // 2
-        else:
-            # Se a sala for maior que a tela, trava a câmera nas paredes da sala
-            alvo_cam_x = max(min_x, min(alvo_cam_x, max_x - LARGURA_TELA))
+        # # 3. ENQUADRAMENTO NA SALA (Clamping)
+        # # Se a sala for menor ou igual à tela, centraliza a sala perfeitamente
+        # if sala_w_px <= LARGURA_TELA:
+        #     alvo_cam_x = min_x - (LARGURA_TELA - sala_w_px) // 2
+        # else:
+        #     # Se a sala for maior que a tela, trava a câmera nas paredes da sala
+        #     alvo_cam_x = max(min_x, min(alvo_cam_x, max_x - LARGURA_TELA))
 
-        if sala_h_px <= ALTURA_TELA:
-            alvo_cam_y = min_y - (ALTURA_TELA - sala_h_px) // 2
-        else:
-            alvo_cam_y = max(min_y, min(alvo_cam_y, max_y - ALTURA_TELA))
+        # if sala_h_px <= ALTURA_TELA:
+        #     alvo_cam_y = min_y - (ALTURA_TELA - sala_h_px) // 2
+        # else:
+        #     alvo_cam_y = max(min_y, min(alvo_cam_y, max_y - ALTURA_TELA))
 
         # 4. Suavização (lerp) - faz a transição deslizar suavemente ao trocar de sala
         self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
@@ -131,7 +133,7 @@ class Scene:
         elif(self.keydown == pygame.K_r):
             # Regenerar o mapa e resetar o jogador
             from main import GeradorMapaDeadCells  #evita dependência circular
-            gerador = GeradorMapaDeadCells(num_salas_principais=30, qtd_ramificacoes=20)
+            gerador = GeradorMapaDeadCells(num_salas_principais=15, qtd_ramificacoes=15)
             self.salas = gerador.gerar()
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
         if (self.mouseDown == 1):
@@ -191,8 +193,10 @@ class Scene:
                             spawn.scene = self
                             self.spawn_enemies.append(spawn)
                         if obj.type == "spawn":
-                            self.jogador.pos_x = obj.x
-                            self.jogador.pos_y = obj.y
+                            self.spawn_x = obj.x
+                            self.spawn_y = obj.y
+                            self.jogador.pos_x = self.spawn_x
+                            self.jogador.pos_y = self.spawn_y
                         if obj.type == "coletavel":
                             coletavel = Coletavel(obj.x, obj.y)
                             coletavel.scene = self
@@ -299,8 +303,8 @@ class Scene:
         tx, ty = sala.pos_portal
         base_x = coord_destino[0] * SALA_LARGURA_TILES * TILE_SIZE
         base_y = coord_destino[1] * SALA_ALTURA_TILES * TILE_SIZE
-        jogador.rect.centerx = base_x + tx * TILE_SIZE + TILE_SIZE // 2
-        jogador.rect.bottom = base_y + (ty + 1) * TILE_SIZE
+        jogador.pos_x = base_x + tx * TILE_SIZE + TILE_SIZE // 2
+        jogador.pos_y = base_y + (ty + 1) * TILE_SIZE
         jogador.vel_x = 0
         jogador.vel_y = 0
         jogador.na_escada = False
