@@ -41,7 +41,7 @@ class Player:
         self.scale = 0.7  # Escala para reduzir o tamanho do sprite
         
         self.c_width = 40
-        self.c_height = 80
+        self.c_height = 65
         self.c_offset_x = 0
         self.c_offset_y = 0
         
@@ -272,21 +272,6 @@ class Player:
                     self.rect.top = tile_rect.bottom
                     self.vel_y = 0
                 self.pos_y = float(self.rect.y) 
-            elif tipo == 17 or tipo == 18 or tipo == 19:
-                print(f"Colisão com tile especial {tipo} ")
-                continue
-                #meia colisao para blocos (colisoes parciais, como pedra com meia altura)
-                plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 2)
-                if self.rect.colliderect(plat_rect):
-                    if self.vel_y > 0:
-                        self.rect.bottom = plat_rect.top
-                        self.vel_y = 0
-                        self.no_chao = True
-                        self.pulos_restantes = 2
-                    elif self.vel_y < 0:
-                        self.rect.top = plat_rect.bottom
-                        self.vel_y = 0
-                    self.pos_y = float(self.rect.y)
             #escada
             # elif tipo == -3 and self.vel_y > 0 and not descendo:
             #     plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
