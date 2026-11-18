@@ -17,7 +17,7 @@ class Scene:
         
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
         self.spawn_y = (SALA_ALTURA_TILES - 4) * TILE_SIZE
-        self.jogador = Player(self.spawn_x, self.spawn_y)
+        self.jogador: Player | None= Player(self.spawn_x, self.spawn_y)
         
         self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
         self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
@@ -48,12 +48,16 @@ class Scene:
         
     
     def update_camera(self):
+        if self.jogador is None:
+            return
         alvo_cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
         alvo_cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
         self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
         self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
         
     def update_camera2(self):
+        if self.jogador is None:
+            return
         sala_w_px = SALA_LARGURA_TILES * TILE_SIZE
         sala_h_px = SALA_ALTURA_TILES * TILE_SIZE
 
@@ -108,6 +112,8 @@ class Scene:
         self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
         
     def atualizar(self, dt):
+        if self.jogador is None:
+            return
         # keys = pygame.key.get_pressed()
         # mouseB = pygame.mouse.get_pressed()
         
@@ -195,8 +201,9 @@ class Scene:
                         if obj.type == "spawn":
                             self.spawn_x = obj.x
                             self.spawn_y = obj.y
-                            self.jogador.pos_x = self.spawn_x
-                            self.jogador.pos_y = self.spawn_y
+                            if self.jogador is not None:
+                                self.jogador.pos_x = self.spawn_x
+                                self.jogador.pos_y = self.spawn_y
                         if obj.type == "coletavel":
                             coletavel = Coletavel(obj.x, obj.y)
                             coletavel.scene = self
