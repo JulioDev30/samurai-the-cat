@@ -13,6 +13,6 @@ class SpawnPoint:
     def atualizar(self, dt):
         if self.spawn_count < 20:  # Limita a quantidade de inimigos spawnados
             self.spawn_count += 1
-            if abs(self.scene.jogador.rect.x - self.x) < 10:  # Verifica se o jogador está a uma distância segura
+            if abs(self.scene.jogador.rect.x - self.x) < 100:  # Verifica se o jogador está a uma distância segura
                 print(f"Spawnando inimigo na posição ({self.x}, {self.y})")
                 self.scene.entidades.append(enemy.Enemy(self.x, self.y))  # Adiciona um inimigo à cena no ponto de spawn
