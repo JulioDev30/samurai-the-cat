@@ -145,9 +145,12 @@ class Scene:
         if(self.keydown == pygame.K_m):
             self.mostrar_mapa_completo = not self.mostrar_mapa_completo
         elif self.keydown == pygame.K_r:
-            # Regenera o mapa utilizando as regras dinâmicas da FASE_ATIVA atual
-            from sala import GeradorMapaDeadCells  # evita dependência circular
-            gerador = GeradorMapaDeadCells()       # Sem parâmetros fixos para puxar a fase correta!
+            import mapa
+            from sala import GeradorMapaDeadCells
+            
+            print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
+            # Passa a fase atual para o gerador respeitar o estilo (escalonado na Fase 1, comum na 2 e 3)
+            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             self.salas = gerador.gerar()
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
         if (self.mouseDown == 1):

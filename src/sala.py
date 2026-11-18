@@ -149,23 +149,31 @@ class GeradorMapaDeadCells:
         if self.layout_estilo == "escalonado":
             direcao_atual = 'L'
             passos_na_horizontal = 0
-            meta_passos_horizontais = random.randint(2, 3)
+            meta_passos_horizontais = random.randint(3, 5) # Anda mais para a lateral antes de descer
         else:
             direcao_atual = 'L'
             passos_na_direcao = 0
 
-        while len(pilha_caminho) < self.num_salas_principais:
+        tentativas_totais = 0
+        max_tentativas = 3000
+
+        while len(pilha_caminho) < self.num_salas_principais and tentativas_totais < max_tentativas:
+            tentativas_totais += 1
             cx, cy = pilha_caminho[-1]
             
             if self.layout_estilo == "escalonado":
+                # Estrutura em cascata: avança horizontalmente, depois desce um poço vertical ('S')
                 if direcao_atual == 'L' and passos_na_horizontal >= meta_passos_horizontais:
-                    direcao_atual = random.choice(['S', 'S', 'N'])
+                    direcao_atual = 'S' # Força a descida do "andar"
                     passos_na_horizontal = 0
-                    meta_passos_horizontais = random.randint(1, 2)
-                elif direcao_atual in ('S', 'N'):
+                    meta_passos_horizontais = random.randint(2, 4)
+                elif direcao_atual == 'S':
+                    # Após descer o poço, volta a correr para a direita (Leste)
                     direcao_atual = 'L'
-                ordem_tentativa = [direcao_atual] + [d for d in ['L', 'S', 'N', 'O'] if d != direcao_atual]
+                
+                ordem_tentativa = [direcao_atual] + [d for d in ['L', 'S', 'O', 'N'] if d != direcao_atual]
             else:
+                # Layout comum (Fases 2 e 3) com ramificações orgânicas livres
                 if direcao_atual in ('N', 'S') and passos_na_direcao >= 2:
                     direcao_atual = random.choice(['L', 'L', 'O'])
                     passos_na_direcao = 0
@@ -188,7 +196,6 @@ class GeradorMapaDeadCells:
                     self.salas[(cx, cy)].conexoes.add(d)
                     nova_sala.conexoes.add(oposta)
                     
-                    # Utiliza as configurações específicas guardadas em self.config_fase
                     if d in ('L', 'O'):
                         self.salas[(cx, cy)].offsets_conexoes[d] = self.config_fase["lateral_y"]
                         nova_sala.offsets_conexoes[oposta] = self.config_fase["lateral_y"]
@@ -220,7 +227,7 @@ class GeradorMapaDeadCells:
                 else:
                     return False
 
-        # Gera ramificações secundárias
+        # Gera ramificações secundárias (apenas nas fases 2 e 3 que possuem 'qtd_ramificacoes' alta)
         for i in range(self.qtd_ramificacoes):
             recompensa_final = TipoSala.TESOURO if i % 3 != 0 else TipoSala.LOJA
             tamanho_ala = random.choices([1, 2, 3, 4], weights=[2, 4, 3, 2])[0]
@@ -273,7 +280,11 @@ class GeradorMapaDeadCells:
                         break
                 if criou_alguma:
                     break
-        return True
+        if self.layout_estilo == "escalonado":
+            min_aceitavel = self.config_fase["salas_principais"][0] if isinstance(self.config_fase["salas_principais"], tuple) else self.num_salas_principais
+            return len(pilha_caminho) >= min_aceitavel
+        
+        return len(pilha_caminho) >= self.num_salas_principais
 
     def _validar_caminho_ate_saida(self):
         direcoes_delta = {'L': (1, 0), 'O': (-1, 0), 'S': (0, 1), 'N': (0, -1)}
