@@ -6,6 +6,7 @@ class Nigiri(Coletavel):
         self.percentual_cura = self.percentual_cura
 
     def coletar(self):
+        super().coletar()  # Chama o método coletar da classe base para marcar como coletado
         if not self.scene or not self.scene.jogador:
             print("Cena ou jogador não definido. Não é possível coletar o Nigiri.")
             return
