@@ -1,8 +1,7 @@
 from coletaveis.coletavel import Coletavel
 from coletaveis.moeda import Moeda
 import pygame
-from config import COR_INICIO, COR_COMBATE, COR_TESOURO, COR_LOJA, COR_SAIDA, COR_PAREDE, COR_PLATAFORMA, COR_ESCADA, COR_INIMIGO, COR_BAU, COR_PORTAL, COR_JOGADOR, COR_TEXTO
-from config import LARGURA_TELA, ALTURA_TELA, TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
+from config import *
 from sala import TipoSala
 import random
 from spawn import SpawnPoint
@@ -46,6 +45,11 @@ class Scene:
         self.deadzone_w = 50  # Largura da deadzone
         self.deadzone_h = 150  # Altura da deadzone
         
+        
+        self.All_colision_debug = False
+        self.Entities_colision_debug = False
+        self.Coletables_colision_debug = False
+        self.Tile_colision_debug = False
         
     
     def update_camera(self):
@@ -150,6 +154,14 @@ class Scene:
             gerador = GeradorMapaDeadCells(num_salas_principais=15, qtd_ramificacoes=15)
             self.salas = gerador.gerar()
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
+        elif(self.keydown == pygame.K_e):
+            self.Entities_colision_debug = not self.Entities_colision_debug
+        elif(self.keydown == pygame.K_c):
+            self.Coletables_colision_debug = not self.Coletables_colision_debug
+        elif(self.keydown == pygame.K_p):
+            self.All_colision_debug = not self.All_colision_debug
+        elif(self.keydown == pygame.K_t):
+            self.Tile_colision_debug = not self.Tile_colision_debug
         if (self.mouseDown == 1):
             print(f"Mouse button {self.mouseDown} pressed at position {pygame.mouse.get_pos()}")
             for coord_sala, rect_portal in self.rects_portais.items():
@@ -198,6 +210,11 @@ class Scene:
                                 img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
                                 if img_tile:
                                     tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
+                                    if (self.All_colision_debug or self.Tile_colision_debug) and layer_idx==0:
+                                        tile_id = sala.tmx_data.get_tile_gid(x, y, layer_idx)
+                                        if tile_id != 0:
+                                            rect_c_tela = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                                            pygame.draw.rect(tela, (255, 255, 0), rect_c_tela, 1)
 
                 for obj_idx, obj in enumerate(list(sala.tmx_data.objects)):
                     if self.mapaGerado == False:
@@ -213,7 +230,7 @@ class Scene:
                                 self.jogador.pos_x = self.spawn_x
                                 self.jogador.pos_y = self.spawn_y
                         if obj.type == "coletavel":
-                            coletavel = Moeda(obj.x, obj.y, 16, 16, valor=1)  # Exemplo: criando uma moeda com valor 1
+                            coletavel = Moeda(obj.x, obj.y, 91, 93, valor=1)  # Exemplo: criando uma moeda com valor 1
                             coletavel.scene = self
                             self.coletaveis.append(coletavel)
 

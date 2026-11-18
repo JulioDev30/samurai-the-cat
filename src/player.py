@@ -1,5 +1,5 @@
 import pygame
-from config import TILE_CONEXAO, TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES,TILE_PORTAL, TILE_VAZIO, TILES_ESPECIAIS, TILES_MEIO_SOLIDOS
+from config import *
 
 from enum import Enum
 
@@ -160,6 +160,7 @@ class Player:
                         if tipo not in TILES_ESPECIAIS: 
                             if tipo not in TILES_MEIO_SOLIDOS:
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+
                             else:
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                             tiles.append((tipo, rect, sala, tx, ty))
@@ -308,8 +309,11 @@ class Player:
         )
         tela.blit(self.sprite, rect_img_tela)
 
-        rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
-        pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
+        if not self.scene:
+            return  # Se a cena não estiver definida, não faz nada
+        if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
+            rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+            pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
         
         if self.sword:
             self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir

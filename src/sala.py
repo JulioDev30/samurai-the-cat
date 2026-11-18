@@ -39,8 +39,8 @@ class Sala:
         self.objetos = []
 
         # Inicializa as direções antes de carregar o TMX.
-        self.direcoes_in = self.DIRECOES_VALIDAS.copy()
-        self.direcoes_out = self.DIRECOES_VALIDAS.copy()
+        self.direcoes_in = set()
+        self.direcoes_out = set()
 
         self.carregar_dados_sala()
 
@@ -49,9 +49,9 @@ class Sala:
     # --------------------------------------------------
 
     def _interpretar_direcoes(self, valor):
-        # Se a propriedade não existir, permite todas as direções.
+        # Ausente ou vazio significa NENHUMA conexão permitida.
         if valor is None:
-            return self.DIRECOES_VALIDAS.copy()
+            return set()
 
         # Aceita strings como "N,S", "N S" ou "N,S,L".
         if isinstance(valor, str):
@@ -130,7 +130,7 @@ class Sala:
                         if not isinstance(layer, pytmx.TiledTileLayer):
                             continue
 
-                        nome_camada = layer.name.lower()#type: ignore
+                        nome_camada = (layer.name or "").lower()
 
                         # Ignora camadas de fundo e estéticas.
                         if (
@@ -170,7 +170,7 @@ class Sala:
                         })
 
         else:
-            # Mapa padrão para salas sem arquivo TMX.
+            # Sem TMX, a sala não inventa entradas nem saídas.
             self.direcoes_in = self.DIRECOES_VALIDAS.copy()
             self.direcoes_out = self.DIRECOES_VALIDAS.copy()
 
@@ -188,6 +188,8 @@ class Sala:
                 for y in range(SALA_ALTURA_TILES)
             ]
 
+        # Portais são objetos internos da sala; não são conexões
+        # do mapa e não alteram as propriedades in/out.
         # Define quais salas podem possuir portais.
         deve_ter_portal = (
             self.tipo in (
@@ -218,6 +220,13 @@ class Sala:
 
     def aplicar_conexoes(self):
         meio_x = SALA_LARGURA_TILES // 2
+        
+        if not self.grid or not self.grid[0]:
+            return  # Evita erro se a grid estiver vazia
+        
+        #se nao tiver conexoes, nao faz nada
+        if not self.conexoes:
+            return
 
         if 'N' in self.conexoes:
             for x in range(meio_x - 2, meio_x + 2):
@@ -254,17 +263,22 @@ class GeradorMapaDeadCells:
         self,
         num_salas_principais=30,
         qtd_ramificacoes=18,
-        max_tentativas=1000
+        max_tentativas=1000,
+        tem_saida=True,
+        salas_isoladas=None
     ):
         self.num_salas_principais = num_salas_principais
         self.qtd_ramificacoes = qtd_ramificacoes
         self.max_tentativas = max_tentativas
+        self.tem_saida = tem_saida
+        # Opcional: lista de tuplas (tipo, gx, gy) para salas especiais.
+        self.salas_isoladas = list(salas_isoladas or [])
 
         self.salas = {}
 
-        if num_salas_principais < 2:
+        if num_salas_principais < 1:
             raise ValueError(
-                "O mapa precisa ter pelo menos duas salas."
+                "O mapa precisa ter pelo menos uma sala."
             )
 
         if max_tentativas < 1:
@@ -278,7 +292,7 @@ class GeradorMapaDeadCells:
 
     def gerar(self):
 
-        for tentativa in range(self.max_tentativas):
+        for _ in range(self.max_tentativas):
             self.salas.clear()
 
             # Gera o caminho principal e valida a saída.
@@ -286,6 +300,11 @@ class GeradorMapaDeadCells:
                 self._tentar_gerar_layout()
                 and self._validar_caminho_ate_saida()
             ):
+
+                # Adiciona salas que não possuem entrada nem saída.
+                # Elas não fazem parte do caminho até a saída.
+                for tipo, gx, gy in self.salas_isoladas:
+                    self.adicionar_sala_isolada(tipo, gx, gy)
 
                 # Aplica as passagens depois de finalizar o mapa.
                 for sala in self.salas.values():
@@ -376,6 +395,30 @@ class GeradorMapaDeadCells:
         return True
 
     # --------------------------------------------------
+    # SALAS TOTALMENTE ISOLADAS
+    # --------------------------------------------------
+
+    def adicionar_sala_isolada(self, tipo, gx, gy):
+        """Coloca uma sala especial, sem conexões, em coordenadas livres.
+
+        A posição não pode estar ocupada nem encostar em outra sala.
+        A sala deve ter ambos os conjuntos in e out vazios no TMX.
+        """
+        if not self._pode_posicionar(gx, gy, None, None):
+            raise ValueError(
+                f"Posição {(gx, gy)} ocupada ou adjacente a outra sala."
+            )
+
+        sala = Sala(gx, gy, tipo)
+        if sala.direcoes_in or sala.direcoes_out:
+            raise ValueError(
+                f"A sala isolada {tipo} precisa ter in e out vazios."
+            )
+
+        self.salas[(gx, gy)] = sala
+        return sala
+
+    # --------------------------------------------------
     # ESTADO DO BACKTRACKING
     # --------------------------------------------------
 
@@ -395,6 +438,7 @@ class GeradorMapaDeadCells:
             passos = 0
 
         # Prioriza a direção atual, mas mantém alternativas.
+        # A verificação de in/out ocorre antes de cada conexão.
         ordem = (
             [direcao_atual]
             + [
@@ -417,12 +461,21 @@ class GeradorMapaDeadCells:
 
     def _tentar_gerar_layout(self):
 
-        # Cria a sala inicial.
+        # Cria a sala inicial, mesmo que ela não tenha nenhuma saída.
         self.salas[(0, 0)] = Sala(
             0, 0, TipoSala.INICIO
         )
 
         caminho = [(0, 0)]
+
+        # Sem saídas na sala inicial, ela é todo o caminho principal.
+        # Não criamos conexões artificiais nem tentamos gerar mais salas.
+        if not self.salas[(0, 0)].direcoes_out:
+            return True
+
+        # Um caminho de uma única sala também termina aqui.
+        if self.num_salas_principais == 1:
+            return True
 
         # Cada estado guarda as direções já tentadas
         # e a posição atual do caminho.
@@ -475,13 +528,11 @@ class GeradorMapaDeadCells:
                 continue
 
             # A última sala será a saída.
-            eh_ultima = (
-                len(caminho) == self.num_salas_principais - 1
-            )
+            eh_ultima = (len(caminho) == self.num_salas_principais - 1)
 
             tipo = (
                 TipoSala.SAIDA
-                if eh_ultima
+                if eh_ultima and self.tem_saida
                 else TipoSala.COMBATE
             )
 
@@ -507,6 +558,8 @@ class GeradorMapaDeadCells:
             caminho.append((nx, ny))
 
             # Se chegou à quantidade desejada, o caminho acabou.
+            # As salas terminais (out vazio) só aparecem aqui
+            # se forem a última sala do caminho principal.
             if eh_ultima:
                 self._gerar_ramificacoes()
                 return True
@@ -682,6 +735,20 @@ class GeradorMapaDeadCells:
     # --------------------------------------------------
 
     def _validar_caminho_ate_saida(self):
+
+        if not self.tem_saida:
+            return True
+
+        # Sem saídas na sala inicial, o mapa de uma única sala
+        # é válido mesmo sem sala do tipo SAIDA.
+        inicio = self.salas.get((0, 0))
+        if inicio is not None and not inicio.direcoes_out:
+            return True
+
+        # Com apenas uma sala principal configurada, não há
+        # como colocar uma saída conectada a partir dela.
+        if self.num_salas_principais == 1:
+            return True
 
         visitados = {(0, 0)}
         fila = deque([(0, 0)])

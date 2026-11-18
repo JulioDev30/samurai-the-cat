@@ -1,5 +1,5 @@
 import pygame
-from config import TILE_SIZE, COR_INIMIGO
+from config import TILE_SIZE, COR_INIMIGO,ALL_COLISION_DEBUG, ENTITIES_colision_DEBUG
 
 from typing import TYPE_CHECKING
 
@@ -32,3 +32,8 @@ class Enemy:
     def draw(self, tela, cam_x = 0, cam_y = 0):
         rect_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
         pygame.draw.rect(tela, self.cor, rect_tela)  # Desenha o inimigo como um retângulo vermelho
+        if not self.scene:
+            return  # Se a cena não estiver definida, não faz nada
+        if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
+            rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+            pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
