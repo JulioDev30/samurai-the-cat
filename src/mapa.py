@@ -10,7 +10,7 @@ class TipoSala(Enum):
 
 # Dicionário que mapeia cada TipoSala para o seu arquivo TMX individual correspondente
 MAPA_ARQUIVOS_TMX = {
-    TipoSala.INICIO: "./assets/maps/sala_inicio.tmx",
+    TipoSala.INICIO: "./assets/maps/sala_inicio_fase3_1.tmx",
     TipoSala.COMBATE: "./assets/maps/sala_combate.tmx",
     TipoSala.TESOURO: "./assets/maps/sala_tesouro.tmx",
     TipoSala.LOJA: "./assets/maps/sala_loja.tmx",
