@@ -1,5 +1,5 @@
 import pygame
-from config import TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES,COR_JOGADOR
+from config import TILE_CONEXAO, TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES,TILE_PORTAL, TILE_VAZIO, TILES_ESPECIAIS, TILES_MEIO_SOLIDOS
 
 from enum import Enum
 
@@ -157,8 +157,11 @@ class Player:
                 for ty in range(ty_min, ty_max + 1):
                     for tx in range(tx_min, tx_max + 1):
                         tipo = sala.grid[ty][tx]
-                        if tipo != 0:
-                            rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                        if tipo not in TILES_ESPECIAIS: 
+                            if tipo not in TILES_MEIO_SOLIDOS:
+                                rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                            else:
+                                rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                             tiles.append((tipo, rect, sala, tx, ty))
         return tiles
 
@@ -220,17 +223,19 @@ class Player:
         tocando_escada = False
         
         for tipo, tile_rect, sala, tx, ty in tiles:
-            if tipo == 1 and self.rect.colliderect(tile_rect):
+            # CORREÇÃO X: Qualquer tile maior que 0 e que não seja especial, é sólido
+            if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
                 if self.vel_x > 0:
                     self.rect.right = tile_rect.left
                 elif self.vel_x < 0:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
-            elif tipo == 3 and self.rect.colliderect(tile_rect):
-                tocando_escada = True
-            elif tipo == 5 and self.rect.colliderect(tile_rect):
-                sala.grid[ty][tx] = 0
-                self.baus_coletados += 1
+                 
+            # elif tipo == 3 and self.rect.colliderect(tile_rect):
+            #     tocando_escada = True
+            # elif tipo == 5 and self.rect.colliderect(tile_rect):
+            #     sala.grid[ty][tx] = 0
+            #     self.baus_coletados += 1
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
@@ -257,7 +262,7 @@ class Player:
 
         tiles = self.obter_tiles_proximos(salas)
         for tipo, tile_rect, _, _, _ in tiles:
-            if tipo == 1 and self.rect.colliderect(tile_rect):
+            if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
                 if self.vel_y > 0:
                     self.rect.bottom = tile_rect.top
                     self.vel_y = 0
@@ -266,15 +271,31 @@ class Player:
                 elif self.vel_y < 0:
                     self.rect.top = tile_rect.bottom
                     self.vel_y = 0
-                self.pos_y = float(self.rect.y) #sicroniza a posição vertical com o retângulo após a colisão
-            elif tipo == 2 and self.vel_y > 0 and not descendo:
-                plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
-                if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
-                    self.rect.bottom = plat_rect.top
-                    self.vel_y = 0
-                    self.no_chao = True
-                    self.pulos_restantes = 2
-                    self.pos_y = float(self.rect.y) #sicroniza a posição vertical com o retângulo após a colisão
+                self.pos_y = float(self.rect.y) 
+            elif tipo == 17 or tipo == 18 or tipo == 19:
+                print(f"Colisão com tile especial {tipo} ")
+                continue
+                #meia colisao para blocos (colisoes parciais, como pedra com meia altura)
+                plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 2)
+                if self.rect.colliderect(plat_rect):
+                    if self.vel_y > 0:
+                        self.rect.bottom = plat_rect.top
+                        self.vel_y = 0
+                        self.no_chao = True
+                        self.pulos_restantes = 2
+                    elif self.vel_y < 0:
+                        self.rect.top = plat_rect.bottom
+                        self.vel_y = 0
+                    self.pos_y = float(self.rect.y)
+            #escada
+            # elif tipo == -3 and self.vel_y > 0 and not descendo:
+            #     plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
+            #     if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
+            #         self.rect.bottom = plat_rect.top
+            #         self.vel_y = 0
+            #         self.no_chao = True
+            #         self.pulos_restantes = 2
+            #         self.pos_y = float(self.rect.y) 
 
         coord_atual = self.sala_atual_coord()
         if coord_atual in salas:

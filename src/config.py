@@ -30,3 +30,12 @@ COR_TEXTO = (230, 230, 230)
 COR_PORTAL = (190, 90, 255)
 
 
+
+TILE_VAZIO = 0
+TILE_PORTAL = -1
+TILE_CONEXAO = -2
+TILE_ESCADA = -3
+
+TILES_MEIO_SOLIDOS= (17, 18, 19)  # IDs de tiles que são meio sólidos
+
+TILES_ESPECIAIS = (TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_ESCADA)# IDs de tiles que não são sólidos

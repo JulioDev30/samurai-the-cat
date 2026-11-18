@@ -1,6 +1,6 @@
 import pytmx
 import random
-from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES
+from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES,TILE_CONEXAO,TILE_PORTAL, TILE_VAZIO
 from mapa import TipoSala, carregar_tmx_individual
 
 class Sala:
@@ -13,6 +13,7 @@ class Sala:
         self.tem_portal = False
         self.pos_portal = None 
         self.grid = []
+        self.tileId = []
         self.tmx_data = None
         self.carregar_dados_sala()
         self.objetos = []
@@ -27,7 +28,8 @@ class Sala:
                 linha = []
                 for x in range(SALA_LARGURA_TILES):
                     tile_logico = 0
-                    for layer_idx, layer in enumerate(self.tmx_data.layers):
+                    for layer_idx in range(len(self.tmx_data.layers) - 1, -1, -1):
+                        layer = self.tmx_data.layers[layer_idx]
                         if not isinstance(layer, pytmx.TiledTileLayer):
                             continue
                         # IGNORA COMPLETAMENTE camadas de fundo ou estéticas pelo nome
@@ -36,10 +38,10 @@ class Sala:
                             continue
                         
                         gid = self.tmx_data.get_tile_gid(x, y, layer_idx)
-                        
                         # Se houver um tile válido nas outras camadas (paredes, plataformas), gera colisão
                         if gid and gid > 0:
-                            tile_logico = 1
+                            gid_original = self.tmx_data.tiledgidmap[gid]  # valor real do arquivo
+                            tile_logico = gid_original
                             break
                     linha.append(tile_logico)
                 self.grid.append(linha)
@@ -70,7 +72,7 @@ class Sala:
             tx = SALA_LARGURA_TILES // 2 - 1
             ty = SALA_ALTURA_TILES - 2
             if ty < len(self.grid) and tx < len(self.grid[ty]):
-                self.grid[ty][tx] = 6
+                self.grid[ty][tx] = TILE_PORTAL
                 self.tem_portal = True
                 self.pos_portal = (tx, ty)
 
@@ -80,14 +82,14 @@ class Sala:
         if 'N' in self.conexoes:
             for x in range(meio_x - 2, meio_x + 2):
                 self.grid[0][x] = 0
-            for y in range(1, SALA_ALTURA_TILES - 1):
-                self.grid[y][meio_x] = 3
+            # for y in range(1, SALA_ALTURA_TILES - 1):
+            #     self.grid[y][meio_x] = -3 #escada
 
         if 'S' in self.conexoes:
             for x in range(meio_x - 2, meio_x + 2):
                 self.grid[SALA_ALTURA_TILES - 1][x] = 0
-            for y in range(4, SALA_ALTURA_TILES):
-                self.grid[y][meio_x] = 3
+            # for y in range(4, SALA_ALTURA_TILES):
+            #     self.grid[y][meio_x] = -3 #escada
 
         if 'O' in self.conexoes:
             for y in range(SALA_ALTURA_TILES - 5, SALA_ALTURA_TILES - 1):
