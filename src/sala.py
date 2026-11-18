@@ -1,7 +1,7 @@
 import pytmx
 import random
 from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES
-from mapa import TipoSala, carregar_tmx_individual
+from mapa import TipoSala, carregar_tmx_individual, CONFIG_FASES, fase as fase_global
 
 class Sala:
     def __init__(self, gx, gy, tipo):
@@ -9,6 +9,7 @@ class Sala:
         self.gy = gy
         self.tipo = tipo
         self.conexoes = set()
+        self.offsets_conexoes = {}
         self.descoberta = (tipo == TipoSala.INICIO)
         self.tem_portal = False
         self.pos_portal = None 
@@ -30,19 +31,17 @@ class Sala:
                     for layer_idx, layer in enumerate(self.tmx_data.layers):
                         if not isinstance(layer, pytmx.TiledTileLayer):
                             continue
-                        # IGNORA COMPLETAMENTE camadas de fundo ou estéticas pelo nome
                         nome_camada = layer.name.lower() # type: ignore
                         if "camada de blocos 1" in nome_camada or "fundo" in nome_camada or "background" in nome_camada:
                             continue
                         
                         gid = self.tmx_data.get_tile_gid(x, y, layer_idx)
-                        
-                        # Se houver um tile válido nas outras camadas (paredes, plataformas), gera colisão
                         if gid and gid > 0:
                             tile_logico = 1
                             break
                     linha.append(tile_logico)
                 self.grid.append(linha)
+                
             for layer in self.tmx_data.layers:
                 if isinstance(layer, pytmx.TiledObjectGroup):
                     for obj in layer:
@@ -50,13 +49,12 @@ class Sala:
                             'id': obj.id,
                             'nome': obj.name,
                             'type': obj.type,
-                            'x': obj.x,             # Posição X em pixels
-                            'y': obj.y,             # Posição Y em pixels
+                            'x': obj.x,
+                            'y': obj.y,
                             'largura': obj.width,
                             'altura': obj.height,
-                            'propriedades': obj.properties # Dict com custom properties do Tiled
+                            'propriedades': obj.properties
                         })
-
         else:
             self.grid = [[1 if (y == 0 or y == SALA_ALTURA_TILES-1 or x == 0 or x == SALA_LARGURA_TILES-1) else 0 
                           for x in range(SALA_LARGURA_TILES)] for y in range(SALA_ALTURA_TILES)]
@@ -70,38 +68,60 @@ class Sala:
             tx = SALA_LARGURA_TILES // 2 - 1
             ty = SALA_ALTURA_TILES - 2
             if ty < len(self.grid) and tx < len(self.grid[ty]):
-                self.grid[ty][tx] = 6
+                tile_id = 7 if self.tipo == TipoSala.SAIDA else 6
+                self.grid[ty][tx] = tile_id
                 self.tem_portal = True
                 self.pos_portal = (tx, ty)
 
     def aplicar_conexoes(self):
-        meio_x = SALA_LARGURA_TILES // 2
-
+        """Abre passagens nas paredes da sala utilizando os valores de vãos da fase ativa."""
+        from mapa import FASE_ATIVA # Import pontual caso precise de suporte direto
+        
         if 'N' in self.conexoes:
-            for x in range(meio_x - 2, meio_x + 2):
-                self.grid[0][x] = 0
-            for y in range(1, SALA_ALTURA_TILES - 1):
-                self.grid[y][meio_x] = 3
+            x_inicial, x_final = self.offsets_conexoes.get('N', FASE_ATIVA["vertical_x"])
+            for x in range(max(0, x_inicial), min(SALA_LARGURA_TILES, x_final + 1)):
+                for y in range(0, 3):
+                    if y < len(self.grid) and x < len(self.grid[y]):
+                        self.grid[y][x] = 0
 
         if 'S' in self.conexoes:
-            for x in range(meio_x - 2, meio_x + 2):
-                self.grid[SALA_ALTURA_TILES - 1][x] = 0
-            for y in range(4, SALA_ALTURA_TILES):
-                self.grid[y][meio_x] = 3
+            x_inicial, x_final = self.offsets_conexoes.get('S', FASE_ATIVA["vertical_x"])
+            for x in range(max(0, x_inicial), min(SALA_LARGURA_TILES, x_final + 1)):
+                for y in range(SALA_ALTURA_TILES - 3, SALA_ALTURA_TILES):
+                    if y < len(self.grid) and x < len(self.grid[y]):
+                        self.grid[y][x] = 0
 
         if 'O' in self.conexoes:
-            for y in range(SALA_ALTURA_TILES - 5, SALA_ALTURA_TILES - 1):
-                self.grid[y][0] = 0
+            y_inicial, y_final = self.offsets_conexoes.get('O', FASE_ATIVA["lateral_y"])
+            for y in range(max(0, y_inicial), min(SALA_ALTURA_TILES, y_final + 1)):
+                for x in range(0, 3):
+                    if y < len(self.grid) and x < len(self.grid[y]):
+                        self.grid[y][x] = 0
 
         if 'L' in self.conexoes:
-            for y in range(SALA_ALTURA_TILES - 5, SALA_ALTURA_TILES - 1):
-                self.grid[y][SALA_LARGURA_TILES - 1] = 0
+            y_inicial, y_final = self.offsets_conexoes.get('L', FASE_ATIVA["lateral_y"])
+            for y in range(max(0, y_inicial), min(SALA_ALTURA_TILES, y_final + 1)):
+                for x in range(SALA_LARGURA_TILES - 3, SALA_LARGURA_TILES):
+                    if y < len(self.grid) and x < len(self.grid[y]):
+                        self.grid[y][x] = 0
                 
                 
 class GeradorMapaDeadCells:
-    def __init__(self, num_salas_principais=30, qtd_ramificacoes=18):
-        self.num_salas_principais = num_salas_principais
-        self.qtd_ramificacoes = qtd_ramificacoes
+    def __init__(self, fase_alvo=None):
+        # Recebe a fase alvo ou assume a fase global atual
+        self.fase_atual = fase_alvo if fase_alvo is not None else fase_global
+        
+        # Puxa a configuração exata correspondente à fase
+        self.config_fase = CONFIG_FASES.get(self.fase_atual, CONFIG_FASES[1])
+        
+        config_salas = self.config_fase.get("salas_principais", 15)
+        if isinstance(config_salas, tuple):
+            self.num_salas_principais = random.randint(config_salas[0], config_salas[1])
+        else:
+            self.num_salas_principais = config_salas
+
+        self.qtd_ramificacoes = self.config_fase.get("ramificacoes", 10)
+        self.layout_estilo = self.config_fase.get("layout_estilo", "comum")
         self.salas = {}
 
     def gerar(self):
@@ -125,47 +145,82 @@ class GeradorMapaDeadCells:
         direcoes = {'L': (1, 0, 'O'), 'O': (-1, 0, 'L'), 'S': (0, 1, 'N'), 'N': (0, -1, 'S')}
         self.salas[(0, 0)] = Sala(0, 0, TipoSala.INICIO)
         pilha_caminho = [(0, 0)]
-        direcao_atual = 'L'
-        passos_na_direcao = 0
+        
+        if self.layout_estilo == "escalonado":
+            direcao_atual = 'L'
+            passos_na_horizontal = 0
+            meta_passos_horizontais = random.randint(2, 3)
+        else:
+            direcao_atual = 'L'
+            passos_na_direcao = 0
 
         while len(pilha_caminho) < self.num_salas_principais:
             cx, cy = pilha_caminho[-1]
-            if direcao_atual in ('N', 'S') and passos_na_direcao >= 2:
-                direcao_atual = random.choice(['L', 'L', 'O'])
-                passos_na_direcao = 0
-            elif direcao_atual in ('L', 'O') and passos_na_direcao >= random.randint(3, 6):
-                direcao_atual = random.choice(['S', 'S', 'N'])
-                passos_na_direcao = 0
+            
+            if self.layout_estilo == "escalonado":
+                if direcao_atual == 'L' and passos_na_horizontal >= meta_passos_horizontais:
+                    direcao_atual = random.choice(['S', 'S', 'N'])
+                    passos_na_horizontal = 0
+                    meta_passos_horizontais = random.randint(1, 2)
+                elif direcao_atual in ('S', 'N'):
+                    direcao_atual = 'L'
+                ordem_tentativa = [direcao_atual] + [d for d in ['L', 'S', 'N', 'O'] if d != direcao_atual]
+            else:
+                if direcao_atual in ('N', 'S') and passos_na_direcao >= 2:
+                    direcao_atual = random.choice(['L', 'L', 'O'])
+                    passos_na_direcao = 0
+                elif direcao_atual in ('L', 'O') and passos_na_direcao >= random.randint(3, 6):
+                    direcao_atual = random.choice(['S', 'S', 'N'])
+                    passos_na_direcao = 0
+                ordem_tentativa = [direcao_atual] + [d for d in ['L', 'O', 'S', 'N'] if d != direcao_atual]
 
-            ordem_tentativa = [direcao_atual] + [d for d in ['L', 'O', 'S', 'N'] if d != direcao_atual]
             avancou = False
 
             for d in ordem_tentativa:
                 dx, dy, oposta = direcoes[d]
                 nx, ny = cx + dx, cy + dy
+
                 if self._pode_posicionar(nx, ny, cx, cy):
                     eh_ultima = (len(pilha_caminho) == self.num_salas_principais - 1)
                     tipo = TipoSala.SAIDA if eh_ultima else TipoSala.COMBATE
                     nova_sala = Sala(nx, ny, tipo)
+                    
                     self.salas[(cx, cy)].conexoes.add(d)
                     nova_sala.conexoes.add(oposta)
+                    
+                    # Utiliza as configurações específicas guardadas em self.config_fase
+                    if d in ('L', 'O'):
+                        self.salas[(cx, cy)].offsets_conexoes[d] = self.config_fase["lateral_y"]
+                        nova_sala.offsets_conexoes[oposta] = self.config_fase["lateral_y"]
+                    else:
+                        self.salas[(cx, cy)].offsets_conexoes[d] = self.config_fase["vertical_x"]
+                        nova_sala.offsets_conexoes[oposta] = self.config_fase["vertical_x"]
+
                     self.salas[(nx, ny)] = nova_sala
                     pilha_caminho.append((nx, ny))
-                    if d == direcao_atual:
-                        passos_na_direcao += 1
+
+                    if self.layout_estilo == "escalonado":
+                        if d == 'L':
+                            passos_na_horizontal += 1
                     else:
-                        direcao_atual = d
-                        passos_na_direcao = 1
+                        if d == direcao_atual:
+                            passos_na_direcao += 1
+                        else:
+                            direcao_atual = d
+                            passos_na_direcao = 1
+
                     avancou = True
                     break
 
             if not avancou:
                 if len(pilha_caminho) > 1:
                     pilha_caminho.pop()
-                    passos_na_direcao = 0
+                    if self.layout_estilo == "escalonado":
+                        passos_na_horizontal = max(0, passos_na_horizontal - 1)
                 else:
                     return False
 
+        # Gera ramificações secundárias
         for i in range(self.qtd_ramificacoes):
             recompensa_final = TipoSala.TESOURO if i % 3 != 0 else TipoSala.LOJA
             tamanho_ala = random.choices([1, 2, 3, 4], weights=[2, 4, 3, 2])[0]
@@ -197,8 +252,17 @@ class GeradorMapaDeadCells:
                         eh_ponta = (passo == tamanho_ala - 1)
                         tipo_nova = recompensa_final if eh_ponta else TipoSala.COMBATE
                         nova_sala = Sala(nx, ny, tipo_nova)
+                        
                         self.salas[(atual_x, atual_y)].conexoes.add(dir_galho)
                         nova_sala.conexoes.add(oposta)
+                        
+                        if dir_galho in ('L', 'O'):
+                            self.salas[(atual_x, atual_y)].offsets_conexoes[dir_galho] = self.config_fase["lateral_y"]
+                            nova_sala.offsets_conexoes[oposta] = self.config_fase["lateral_y"]
+                        else:
+                            self.salas[(atual_x, atual_y)].offsets_conexoes[dir_galho] = self.config_fase["vertical_x"]
+                            nova_sala.offsets_conexoes[oposta] = self.config_fase["vertical_x"]
+
                         self.salas[(nx, ny)] = nova_sala
                         atual_x, atual_y = nx, ny
                         criou_alguma = True
