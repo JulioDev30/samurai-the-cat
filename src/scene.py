@@ -1,4 +1,5 @@
-from coletaveis import Coletavel
+from coletaveis.coletavel import Coletavel
+from coletaveis.moeda import Moeda
 import pygame
 from config import COR_INICIO, COR_COMBATE, COR_TESOURO, COR_LOJA, COR_SAIDA, COR_PAREDE, COR_PLATAFORMA, COR_ESCADA, COR_INIMIGO, COR_BAU, COR_PORTAL, COR_JOGADOR, COR_TEXTO
 from config import LARGURA_TELA, ALTURA_TELA, TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES
@@ -130,6 +131,13 @@ class Scene:
                 pass
             elif isinstance(entidade, enemy.Enemy):
                 pass
+            
+        for coletavel in self.coletaveis:
+            if coletavel is not None:
+                if hasattr(coletavel, 'scene'):
+                    if coletavel.scene is None or coletavel.scene != self:
+                        coletavel.scene = self  # Define a cena atual para o coletável, se ainda não estiver definidas
+                coletavel.atualizar(dt)
         
         self.jogador.keydown = self.keydown
         self.jogador.mouseDown = self.mouseDown
@@ -205,7 +213,7 @@ class Scene:
                                 self.jogador.pos_x = self.spawn_x
                                 self.jogador.pos_y = self.spawn_y
                         if obj.type == "coletavel":
-                            coletavel = Coletavel(obj.x, obj.y)
+                            coletavel = Moeda(obj.x, obj.y, 16, 16, valor=1)  # Exemplo: criando uma moeda com valor 1
                             coletavel.scene = self
                             self.coletaveis.append(coletavel)
 

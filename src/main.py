@@ -47,12 +47,12 @@ def main():
         scene.desenhar(tela, dt)
 
         hud_controles = fonte_ui.render("[A/D] Mover | [ESPAÇO] Pulo | [W/S] Escadas | [R] Novo Mapa", True, COR_TEXTO)
-        hud_status = fonte_ui.render(f"Baús Coletados: {scene.jogador.baus_coletados}", True, COR_BAU)
+        #hud_status = fonte_ui.render(f"Baús Coletados: {scene.jogador.baus_coletados}", True, COR_BAU)#type: ignore
         tela.blit(hud_controles, (20, 20))
-        tela.blit(hud_status, (20, 48))
+        #tela.blit(hud_status, (20, 48))
 
         pygame.display.flip()
-        #clock.tick(200)
+        #clock.tick(MAX_FPS)
 
     pygame.quit()
 
