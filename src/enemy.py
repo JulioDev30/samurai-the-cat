@@ -13,18 +13,21 @@ class Enemy:
         self.cor = COR_INIMIGO  # Cor do inimigo, definida no arquivo de configuração
         
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
+        self.vivo = True  # Estado de vida do inimigo, inicialmente vivo
 
 
     def die(self):
         self.cor = (0, 255, 0)  # Muda a cor do inimigo para preto quando ele morre
-        pass
+        self.vivo = False  # Marca o inimigo como morto
     def take_damage(self, amount):
+        if not self.vivo:
+            return  # Se o inimigo já estiver morto, não faz nada
         print(f"Inimigo recebeu {amount} de dano.")
         self.vida -= amount
         if self.vida <= 0:
             self.vida = 0
             self.die()  # Chama o método de morte quando a vida chega a zero, para evitar matar o inimigo mais de uma vez
-            pass
+            print(self.__hash__())
         
     def draw(self, tela, cam_x = 0, cam_y = 0):
         rect_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)

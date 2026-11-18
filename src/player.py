@@ -76,6 +76,8 @@ class Player:
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
         
+        self.vivo = True  # Estado de vida do jogador, inicialmente vivo
+        
         
         
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER

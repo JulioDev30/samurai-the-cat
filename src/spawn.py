@@ -13,7 +13,7 @@ class SpawnPoint:
     def atualizar(self, dt):
         if self.scene is None:
             return
-        if self.spawn_count < 2:  # Limita a quantidade de inimigos spawnados
+        if self.spawn_count < 1:  # Limita a quantidade de inimigos spawnados
             self.spawn_count += 1
             if self.scene.jogador is not None:
                 if abs(self.scene.jogador.rect.x - self.x) < 1000:  # Verifica se o jogador está a uma distância segura

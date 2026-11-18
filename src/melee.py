@@ -34,6 +34,9 @@ class Melee:
             return False  # Evita colisão com o próprio jogador
         # Verifica colisão com inimigos
         for other in self.others:
+            if self.rect.colliderect(other.rect) and hasattr(other, 'vivo'):
+                if not other.vivo:
+                    continue  # Se o inimigo já estiver morto, não faz nada
             if self.rect.colliderect(other.rect) and hasattr(other, 'take_damage'):
                 other.take_damage(self.damage[type(other).__name__])  # Método para o inimigo receber dano
                 return True
