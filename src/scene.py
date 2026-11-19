@@ -127,7 +127,6 @@ class Scene:
             if spawns is not None:
                 spawns.atualizar(dt)
 
-
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
                 if entidade.scene is None or entidade.scene != self:
@@ -147,10 +146,13 @@ class Scene:
         
         if(self.keydown == pygame.K_m):
             self.mostrar_mapa_completo = not self.mostrar_mapa_completo
-        elif(self.keydown == pygame.K_r):
-            # Regenerar o mapa e resetar o jogador
-            from main import GeradorMapaDeadCells  #evita dependência circular
-            gerador = GeradorMapaDeadCells(num_salas_principais=15, qtd_ramificacoes=15)
+        elif self.keydown == pygame.K_r:
+            import mapa
+            from sala import GeradorMapaDeadCells
+            
+            print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
+            # Passa a fase atual para o gerador respeitar o estilo (escalonado na Fase 1, comum na 2 e 3)
+            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             self.salas = gerador.gerar()
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
         elif(self.keydown == pygame.K_e):
@@ -178,10 +180,57 @@ class Scene:
         
         
 
-        
-        
         self.keydown = None  # Resetar a tecla pressionada após o processamento
         self.mouseDown = 0  # Resetar o botão do mouse após o processamento
+        # Dentro da classe Scene (em scene.py)
+
+        # VERIFICAÇÃO DE MUDANÇA DE FASE NA SALA DE SAÍDA
+        coord_atual = self.jogador.sala_atual_coord()
+        sala_atual = self.salas.get(coord_atual)
+
+        if sala_atual and sala_atual.tipo == TipoSala.SAIDA and sala_atual.pos_portal:
+            tx, ty = sala_atual.pos_portal
+            base_x = coord_atual[0] * SALA_LARGURA_TILES * TILE_SIZE
+            base_y = coord_atual[1] * SALA_ALTURA_TILES * TILE_SIZE
+            
+            # Cria um retângulo representando a área do portal/porta de saída na tela
+            rect_portal = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+            
+            # Se o jogador colidir com a porta de saída da fase
+            if self.jogador.rect.colliderect(rect_portal):
+                print("[INFO] Jogador alcançou a porta de saída! Avançando para a próxima fase...")
+                self.avancar_proxima_fase()
+
+    def avancar_proxima_fase(self):
+        import mapa
+        
+        # 1. Incrementa a fase atual globalmente
+        mapa.fase += 1
+        print(f"[INFO] Subindo para a Fase {mapa.fase}...")
+        
+        # 2. Atualiza a FASE_ATIVA correspondente no mapa.py
+        mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[3])
+
+        # 3. Limpa as salas antigas
+        self.salas.clear()
+
+        # 4. Cria o gerador passando explicitamente a nova fase (SEM parâmetros de salas/ramificações!)
+        from sala import GeradorMapaDeadCells
+        gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)  
+        self.salas = gerador.gerar()
+        
+        # 5. Reseta a posição do jogador para o início da nova fase
+        self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
+        self.spawn_y = (SALA_ALTURA_TILES - 4) * TILE_SIZE
+        if self.jogador:
+            self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
+        
+        # 6. Limpa entidades e estados antigos
+        self.spawn_enemies.clear()
+        self.coletaveis.clear()
+        self.entidades = [self.jogador]
+        self.mapaGerado = False
+        self.final = False
         
     def desenhar_mundo(self,tela, salas, jogador, cam_x, cam_y, fonte):
         cores_tipo = {
@@ -242,7 +291,6 @@ class Scene:
                     if obj.type == "saida":
                         self.final = True
 
-
             else:
                 for y in range(len(sala.grid)):
                     for x in range(len(sala.grid[y])):
@@ -260,8 +308,11 @@ class Scene:
                             pygame.draw.rect(tela, COR_INIMIGO, (rect.x + 3, rect.y + 3, TILE_SIZE - 6, TILE_SIZE - 3))
                         elif tile == 5:
                             pygame.draw.rect(tela, COR_BAU, (rect.x + 3, rect.y + 8, TILE_SIZE - 6, TILE_SIZE - 8))
-                        elif tile == 6:
+                        elif tile == 6: 
                             pygame.draw.rect(tela, COR_PORTAL, (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8), border_radius=4)
+                        elif tile == 7: # Porta de Saída de Fase
+                            COR_PORTA_SAIDA = (255, 140, 0) # Laranja vibrante
+                            pygame.draw.rect(tela, COR_PORTA_SAIDA, (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8), border_radius=4)
 
             label = fonte.render(sala.tipo.name, True, cor_tint)
             tela.blit(label, (base_px + 14, base_py + 12))
@@ -350,7 +401,3 @@ class Scene:
     def desenhar(self,screen,dt):
             self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
             self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
-
-
-
-

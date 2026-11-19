@@ -14,7 +14,8 @@ def main():
     # fonte = pygame.font.Font(None, 20)
     fonte_ui = pygame.font.Font(None, 24)
 
-    gerador = GeradorMapaDeadCells(num_salas_principais=15, qtd_ramificacoes=15)
+    # Passa a fase inicial explicitamente para o gerador
+    gerador = GeradorMapaDeadCells(fase_alvo=fase)
     salas = gerador.gerar()
     rodando = True
     
