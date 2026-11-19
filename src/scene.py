@@ -48,6 +48,8 @@ class Scene:
         self.Entities_colision_debug = False
         self.Coletables_colision_debug = False
         self.Tile_colision_debug = False
+        self.Infinite_jump_debug = False
+        self.ocultar_mapa = False
 
     def update_camera(self):
         if self.jogador is None:
@@ -145,7 +147,10 @@ class Scene:
             self.All_colision_debug = not self.All_colision_debug
         elif self.keydown == pygame.K_t:
             self.Tile_colision_debug = not self.Tile_colision_debug
-
+        elif self.keydown == pygame.K_j:
+            self.Infinite_jump_debug = not self.Infinite_jump_debug
+        if self.keydown == pygame.K_F1:
+            self.ocultar_mapa = not self.ocultar_mapa
         if self.mouseDown == 1:
             if self.window_moved:
                 print("Window moved, ignoring mouse click.")
@@ -220,7 +225,7 @@ class Scene:
                                 img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
                                 if img_tile:
                                     tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
-                                    if (self.All_colision_debug or self.Tile_colision_debug) and layer_idx == 0:
+                                    if (self.All_colision_debug or self.Tile_colision_debug) and  not (layer.name == "camada de blocos 1" or "fundo" in layer.name or "background" in layer.name):
                                         tile_id = sala.tmx_data.get_tile_gid(x, y, layer_idx)
                                         if tile_id != 0:
                                             rect_c_tela = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE)
@@ -351,4 +356,5 @@ class Scene:
     
     def desenhar(self, screen, dt):
         self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
-        self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
+        if not self.ocultar_mapa:
+            self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)

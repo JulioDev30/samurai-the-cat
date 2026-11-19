@@ -187,6 +187,9 @@ class Player:
             self.sword.atualizar(dt)
         self.vel_x = 0
         
+        if self.scene and self.scene.Infinite_jump_debug:
+            self.pulos_restantes = 2  # Permite pular infinitamente se o debug estiver ativado
+        
         if self.keydown == pygame.K_SPACE:
             self.pular(dt)
         elif self.keydown == pygame.K_f:
