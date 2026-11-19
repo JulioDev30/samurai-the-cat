@@ -1,8 +1,8 @@
 import pygame
 
+import mapa
 from config import *
-from sala import *
-from mapa import *
+from sala import GeradorMapaDeadCells
 from scene import Scene
 
 def main():
@@ -11,42 +11,41 @@ def main():
     pygame.display.set_caption(GAME_TITLE)
     clock = pygame.time.Clock()
     
-    # fonte = pygame.font.Font(None, 20)
     fonte_ui = pygame.font.Font(None, 24)
 
-    # Passa a fase inicial explicitamente para o gerador
-    gerador = GeradorMapaDeadCells(fase_alvo=fase)
+    gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
     salas = gerador.gerar()
     rodando = True
     
-    scene = Scene(salas)  # Cria a cena com as salas e o jogador
-    
-    clock = pygame.time.Clock()
+    scene = Scene(salas)
 
     while rodando:
-        dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))  # Limita o delta time para evitar grandes saltos de tempo
-        scene.window_moved = False  # Reseta a flag de movimento da janela a cada frame
+        dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
+        scene.window_moved = False
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 rodando = False
             elif evento.type == pygame.WINDOWMOVED:
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
-                scene.keydown = evento.key  # Passa a tecla pressionada para a cena
+                scene.keydown = evento.key
             elif evento.type == pygame.MOUSEBUTTONDOWN:
-                scene.mouseDown = evento.button # Passa o botão do mouse pressionado para a cena
-
+                scene.mouseDown = evento.button
 
         if scene.final:
+            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             scene = Scene(salas)
 
         if scene.morte:
-            manekis_salvos = scene.jogador.manekinekos #salva os manekis coletados qnd morrer
+            manekis_salvos = getattr(scene.jogador, 'manekinekos', 0)
+            mapa.fase = 0
+            mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
+            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             scene = Scene(salas)
-            scene.jogador.manekinekos = manekis_salvos #começa a próxima run na vila já com os manekinekos anteriores
-            
+            if scene.jogador is not None and hasattr(scene.jogador, 'manekinekos'):
+                scene.jogador.manekinekos = manekis_salvos
 
         scene.atualizar(dt)
 
@@ -55,13 +54,13 @@ def main():
 
         hud_controles = fonte_ui.render("[A/D] Mover | [ESPAÇO] Pulo | [W/S] Escadas | [R] Novo Mapa", True, COR_TEXTO)
         hud_debug = fonte_ui.render("Debug: [P] All| [T] Tiles | [E] Entities | [C] Coletables", True, COR_TEXTO)
-        hud_status = fonte_ui.render(f"Vida: {scene.jogador.vida}", True, COR_VIDA)#type: ignore (provisório, implementar barra de vida depois)
+        vida_atual = getattr(scene.jogador, 'vida', 0)
+        hud_status = fonte_ui.render(f"Vida: {vida_atual}", True, COR_VIDA)
         tela.blit(hud_controles, (20, 20))
         tela.blit(hud_status, (20, 70))
         tela.blit(hud_debug, (20, 48))
 
         pygame.display.flip()
-        #clock.tick(MAX_FPS)
 
     pygame.quit()
 

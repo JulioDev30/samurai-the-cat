@@ -9,7 +9,7 @@ class TipoSala(Enum):
     LOJA = 4
     SAIDA = 5
 
-fase = 1  
+fase = 0
 
 def obter_mapas_fase(fase_atual):
     return {
@@ -19,8 +19,6 @@ def obter_mapas_fase(fase_atual):
         TipoSala.LOJA: f"./assets/maps/sala_loja_fase{fase_atual}.tmx",
         TipoSala.SAIDA: f"./assets/maps/sala_saida_fase{fase_atual}.tmx"
     }
-
-fase = 0  # Altere para 0 se o jogo começar na Fase 0
 
 CONFIG_FASES = {
     0: {
@@ -33,7 +31,7 @@ CONFIG_FASES = {
     1: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": (10,15),
+        "salas_principais": (10, 15),
         "ramificacoes": 6,
         "layout_estilo": "comum",
     },
@@ -56,12 +54,13 @@ CONFIG_FASES = {
 FASE_ATIVA = CONFIG_FASES.get(fase, CONFIG_FASES[1])
 CACHE_TMX_INDIVIDUAIS = {}
 
-def carregar_tmx_individual(tipo_sala):
-    chave_cache = (fase, tipo_sala)
+def carregar_tmx_individual(tipo_sala, fase_alvo=None):
+    fase_usar = fase_alvo if fase_alvo is not None else fase
+    chave_cache = (fase_usar, tipo_sala)
     if chave_cache in CACHE_TMX_INDIVIDUAIS:
         return CACHE_TMX_INDIVIDUAIS[chave_cache]
 
-    mapas_da_fase = obter_mapas_fase(fase)
+    mapas_da_fase = obter_mapas_fase(fase_usar)
     arquivo_tmx = mapas_da_fase.get(tipo_sala, "sala_combate.tmx")
     
     if os.path.exists(arquivo_tmx):
