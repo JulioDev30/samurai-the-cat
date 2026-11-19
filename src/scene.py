@@ -131,10 +131,8 @@ class Scene:
             if hasattr(entidade, 'scene'):
                 if entidade.scene is None or entidade.scene != self:
                     entidade.scene = self  # Define a cena atual para a entidade, se ainda não estiver definidas
-            if isinstance(entidade, Player):
-                pass
-            elif isinstance(entidade, enemy.Enemy):
-                pass
+            if hasattr(entidade, 'atualizar'):
+                entidade.atualizar(dt)
             
         for coletavel in self.coletaveis:
             if coletavel is not None:
@@ -172,7 +170,7 @@ class Scene:
                          break
         
         self.update_camera2()
-        self.jogador.atualizar(dt,self.salas)
+        
         
 
         

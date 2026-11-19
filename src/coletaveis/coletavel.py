@@ -3,7 +3,6 @@ if TYPE_CHECKING:
     from scene import Scene
 import pygame
 import spritesheet
-from config import ALL_COLISION_DEBUG, COLETABLES_COLISION_DEBUG
 
 class Coletavel:
     def __init__(self, x, y,w,h,tipo,scale=0.3):

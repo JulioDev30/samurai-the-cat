@@ -166,7 +166,7 @@ class Player:
                             tiles.append((tipo, rect, sala, tx, ty))
         return tiles
 
-    def atualizar(self,dt:float, salas):
+    def atualizar(self,dt:float):
         #evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
 
         
@@ -219,7 +219,8 @@ class Player:
         
         self.pos_x += self.vel_x * dt
         self.rect.x = int(self.pos_x)
-        tiles = self.obter_tiles_proximos(salas)
+        assert self.scene is not None
+        tiles = self.obter_tiles_proximos(self.scene.salas)
 
         tocando_escada = False
         
@@ -261,7 +262,7 @@ class Player:
         self.rect.y = int(self.pos_y)
         self.no_chao = False
 
-        tiles = self.obter_tiles_proximos(salas)
+        tiles = self.obter_tiles_proximos(self.scene.salas)
         for tipo, tile_rect, _, _, _ in tiles:
             if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
                 if self.vel_y > 0:
@@ -284,8 +285,8 @@ class Player:
             #         self.pos_y = float(self.rect.y) 
 
         coord_atual = self.sala_atual_coord()
-        if coord_atual in salas:
-            salas[coord_atual].descoberta = True
+        if coord_atual in self.scene.salas:
+            self.scene.salas[coord_atual].descoberta = True
             
         # Mantém o rect visual sempre alinhado à hitbox após todo o movimento/colisão
         self.image_rect = spritesheet.align_image_to_collision(
