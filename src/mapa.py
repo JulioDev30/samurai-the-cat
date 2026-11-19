@@ -20,28 +20,36 @@ def obter_mapas_fase(fase_atual):
         TipoSala.SAIDA: f"./assets/maps/sala_saida_fase{fase_atual}.tmx"
     }
 
-# No seu mapa.py
+fase = 0  # Altere para 0 se o jogo começar na Fase 0
+
 CONFIG_FASES = {
+    0: {
+        "lateral_y": (0, 19),
+        "vertical_x": (0, 41),
+        "salas_principais": 2,
+        "ramificacoes": 0,
+        "layout_estilo": "inicio_saida",
+    },
     1: {
-        "lateral_y": (3, 5), 
-        "vertical_x": (23, 25), 
-        "salas_principais": (2, 5),   # Ex: Sorteia entre 2 e 5 salas
-        "ramificacoes": 0,            # Sem ramificações na fase 1
-        "layout_estilo": "escalonado"
+        "lateral_y": (3, 5),
+        "vertical_x": (23, 25),
+        "salas_principais": (2, 5),
+        "ramificacoes": 0,
+        "layout_estilo": "escalonado",
     },
     2: {
-        "lateral_y": (3, 5), 
-        "vertical_x": (23, 25), 
-        "salas_principais": 15,       # Fase comum
+        "lateral_y": (3, 5),
+        "vertical_x": (23, 25),
+        "salas_principais": 15,
         "ramificacoes": 10,
-        "layout_estilo": "comum"
+        "layout_estilo": "comum",
     },
     3: {
-        "lateral_y": (7, 9), 
-        "vertical_x": (30, 32), 
-        "salas_principais": 20,       # Fase maior
+        "lateral_y": (7, 9),
+        "vertical_x": (30, 32),
+        "salas_principais": 20,
         "ramificacoes": 18,
-        "layout_estilo": "comum"
+        "layout_estilo": "comum",
     },
 }
 

@@ -124,7 +124,29 @@ class GeradorMapaDeadCells:
         self.layout_estilo = self.config_fase.get("layout_estilo", "comum")
         self.salas = {}
 
+    def _gerar_layout_fase_zero(self):
+        self.salas.clear()
+
+        sala_inicio = Sala(0, 0, TipoSala.INICIO)
+        sala_saida = Sala(1, 0, TipoSala.SAIDA)
+
+        sala_inicio.conexoes.add('L')
+        sala_saida.conexoes.add('O')
+
+        sala_inicio.offsets_conexoes['L'] = self.config_fase["lateral_y"]
+        sala_saida.offsets_conexoes['O'] = self.config_fase["lateral_y"]
+
+        self.salas[(0, 0)] = sala_inicio
+        self.salas[(1, 0)] = sala_saida
+
+        for sala in self.salas.values():
+            sala.aplicar_conexoes()
+
+        return self.salas
+
     def gerar(self):
+        if self.layout_estilo == "inicio_saida":
+            return self._gerar_layout_fase_zero()
         while True:
             self.salas.clear()
             if self._tentar_gerar_layout() and self._validar_caminho_ate_saida():
@@ -140,6 +162,7 @@ class GeradorMapaDeadCells:
             if viz in self.salas and viz != (origem_x, origem_y):
                 return False
         return True
+    
 
     def _tentar_gerar_layout(self):
         direcoes = {'L': (1, 0, 'O'), 'O': (-1, 0, 'L'), 'S': (0, 1, 'N'), 'N': (0, -1, 'S')}
