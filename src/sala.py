@@ -172,7 +172,7 @@ class GeradorMapaDeadCells:
         if self.layout_estilo == "escalonado":
             direcao_atual = 'L'
             passos_na_horizontal = 0
-            meta_passos_horizontais = random.randint(3, 5) # Anda mais para a lateral antes de descer
+            meta_passos_horizontais = random.randint(8, 10) # Anda mais para a lateral antes de descer
         else:
             direcao_atual = 'L'
             passos_na_direcao = 0

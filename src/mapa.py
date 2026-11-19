@@ -33,9 +33,9 @@ CONFIG_FASES = {
     1: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": (2, 5),
-        "ramificacoes": 0,
-        "layout_estilo": "escalonado",
+        "salas_principais": (10,15),
+        "ramificacoes": 6,
+        "layout_estilo": "comum",
     },
     2: {
         "lateral_y": (3, 5),

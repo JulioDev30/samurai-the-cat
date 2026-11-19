@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="14">
  <tileset firstgid="1" name="mapa1" tilewidth="32" tileheight="32" tilecount="64" columns="8">
-  <image source="sprite/tile sets/tileset floresta.png" width="256" height="256"/>
+  <image source="../sprites/tile sets/tileset floresta.png" width="256" height="256"/>
  </tileset>
  <tileset firstgid="65" name="mapa1_arvore" tilewidth="32" tileheight="32" tilecount="64" columns="8">
-  <image source="sprite/tile sets/tile_sets_arvores_fase_1.png" width="256" height="256"/>
+  <image source="../sprites/tile sets/tile_sets_arvores_fase_1.png" width="256" height="256"/>
  </tileset>
  <layer id="2" name="fundo" width="42" height="20">
   <data encoding="csv">

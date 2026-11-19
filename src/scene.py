@@ -122,7 +122,6 @@ class Scene:
             if spawns is not None:
                 spawns.atualizar(dt)
 
-
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
                 if entidade.scene is None or entidade.scene != self:
@@ -202,7 +201,7 @@ class Scene:
 
         # 4. Cria o gerador passando explicitamente a nova fase (SEM parâmetros de salas/ramificações!)
         from sala import GeradorMapaDeadCells
-        gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)  # <--- Correção aqui!
+        gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)  
         self.salas = gerador.gerar()
         
         # 5. Reseta a posição do jogador para o início da nova fase
@@ -271,7 +270,6 @@ class Scene:
                         self.mapaGerado = True
                     if obj.type == "saida":
                         self.final = True
-
 
             else:
                 for y in range(len(sala.grid)):
@@ -383,7 +381,3 @@ class Scene:
     def desenhar(self,screen,dt):
             self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
             self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
-
-
-
-
