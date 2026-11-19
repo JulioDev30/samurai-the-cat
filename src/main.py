@@ -23,7 +23,7 @@ def main():
     clock = pygame.time.Clock()
 
     while rodando:
-        dt = min(clock.tick(60) / 1000.0, DT_MIN_MS.get(MAX_FPS, 0.016))  # Limita o delta time para evitar grandes saltos de tempo
+        dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))  # Limita o delta time para evitar grandes saltos de tempo
         scene.window_moved = False  # Reseta a flag de movimento da janela a cada frame
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
