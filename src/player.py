@@ -32,7 +32,12 @@ class PlayerStates(Enum):
 
 class Player:
     def __init__(self, x, y):
-        
+
+        self.vida_maxima = 100
+        self.vida = 100
+        self.moedas = 0
+        self.manekinekos = 0
+        self.aneis = []
         self.width = 64
         self.height = 85
         self.last_width = self.width
@@ -124,8 +129,15 @@ class Player:
             self.no_chao = False
             
     def take_damage(self, amount):
-        # Implementar lógica de redução de vida do jogador
-        pass
+        if not self.vivo:
+            return
+        self.vida -= amount
+        if self.vida <= 0:
+            self.vida = 0
+            self.vivo = False
+            if self.scene:
+                self.scene.morte = True
+
 
     def sala_atual_coord(self):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
