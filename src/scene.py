@@ -113,7 +113,7 @@ class Scene:
                 if entidade.scene is None or entidade.scene != self:
                     entidade.scene = self
             if isinstance(entidade, Player):
-                entidade.atualizar(dt, self.salas)
+                entidade.atualizar(dt)
             elif hasattr(entidade, 'atualizar'):
                 entidade.atualizar(dt)
             
