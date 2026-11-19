@@ -1,7 +1,14 @@
 GAME_TITLE = "Samurai the Cat"#provisorio
 
 MAX_FPS = 60  # Limite de frames por segundo
-FRAME_RATE = 60  # Taxa de atualização do jogo
+
+DT_MIN_MS = {
+    120: 0.008,  # Aproximadamente 8 ms por frame
+    60: 0.016,  # Aproximadamente 16 ms por frame
+    30: 0.033,  # Aproximadamente 33 ms por frame
+    20: 0.05,   # Aproximadamente 50 ms por frame
+    
+}
 
 # --- Configurações Gerais ---
 LARGURA_TELA = 1200

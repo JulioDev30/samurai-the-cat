@@ -23,13 +23,12 @@ def main():
     clock = pygame.time.Clock()
 
     while rodando:
-        dt = min(clock.tick(60) / 1000.0, 0.05)
+        dt = min(clock.tick(60) / 1000.0, DT_MIN_MS.get(MAX_FPS, 0.016))  # Limita o delta time para evitar grandes saltos de tempo
         scene.window_moved = False  # Reseta a flag de movimento da janela a cada frame
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 rodando = False
             elif evento.type == pygame.WINDOWMOVED:
-                continue  # Ignora o evento de movimento da janela
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key  # Passa a tecla pressionada para a cena
