@@ -31,6 +31,7 @@ class Scene:
         
         self.keydown = None  # Variável para armazenar a tecla pressionada
         self.mouseDown = 0  # Variável para armazenar o botão do mouse pressionado
+        self.window_moved = False  # Variável para indicar se a janela foi movida
         
         self.rects_portais = {}  # Inicializa o dicionário de retângulos dos portais
 
@@ -161,13 +162,17 @@ class Scene:
         elif(self.keydown == pygame.K_t):
             self.Tile_colision_debug = not self.Tile_colision_debug
         if (self.mouseDown == 1):
-            print(f"Mouse button {self.mouseDown} pressed at position {pygame.mouse.get_pos()}")
-            for coord_sala, rect_portal in self.rects_portais.items():
-                     if rect_portal.collidepoint(pygame.mouse.get_pos()):
-                         if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
-                             self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
-                             self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
-                         break
+            pass
+            if self.window_moved:
+                print("Window moved, ignoring mouse click.")
+            else:
+                print(f"Mouse button {self.mouseDown} pressed at position {pygame.mouse.get_pos()}")
+                for coord_sala, rect_portal in self.rects_portais.items():
+                        if rect_portal.collidepoint(pygame.mouse.get_pos()):
+                            if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
+                                self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
+                                self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+                            break
         
         self.update_camera2()
         

@@ -54,7 +54,7 @@ class Enemy:
             # Adicione outras animações aqui conforme necessário
         }
         
-        self.current_animation = self.animations["walking_right"]
+        self.current_animation = self.animations["idle"]
         
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         
@@ -93,6 +93,8 @@ class Enemy:
         self.sprite = self.current_animation.get_current_frame()
         
     def draw(self, tela, cam_x = 0, cam_y = 0):
+        if not self.vivo:
+            return  # Se o inimigo estiver morto, não desenha nada
         # Calcula a posição visual na tela aplicando o deslocamento da câmera
         rect_img_tela = pygame.Rect(
             self.image_rect.x - cam_x, 
