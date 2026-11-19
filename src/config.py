@@ -3,11 +3,6 @@ GAME_TITLE = "Samurai the Cat"#provisorio
 MAX_FPS = 60  # Limite de frames por segundo
 FRAME_RATE = 60  # Taxa de atualização do jogo
 
-ALL_COLISION_DEBUG = True  # Ativa/desativa a exibição de informações de colisão
-ENTITIES_colision_DEBUG = False  # Ativa/desativa a exibição de informações de colisão para entidades
-COLETABLES_COLISION_DEBUG = False  # Ativa/desativa a exibição de informações de colisão para coletáveis
-TILE_COLISION_DEBUG = False  # Ativa/desativa a exibição de informações de colisão para tiles
-
 # --- Configurações Gerais ---
 LARGURA_TELA = 1200
 ALTURA_TELA = 22*24
