@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="13">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="13">
+ <properties>
+  <property name="in" value=""/>
+  <property name="out" value=""/>
+ </properties>
  <tileset firstgid="1" name="mapa3" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="../sprites/tile sets/tile set fase final.png" width="256" height="256"/>
  </tileset>
@@ -29,21 +33,11 @@
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
   <object id="1" name="player" type="spawn" x="92.3459" y="381.815"/>
-  <object id="2" x="1151.29" y="31.926" width="0.651551">
-   <capsule/>
-  </object>
-  <object id="6" name="moeda" type="coletavel" x="1183.87" y="65.1551">
-   <capsule/>
-  </object>
-  <object id="7" name="moeda" type="coletavel" x="1151.94" y="63.852">
-   <capsule/>
-  </object>
-  <object id="8" name="moeda" type="coletavel" x="1152.12" y="32.2966">
-   <capsule/>
-  </object>
-  <object id="9" name="moeda" type="coletavel" x="1184.26" y="31.9904">
-   <capsule/>
-  </object>
+  <object id="2" x="1151.29" y="31.926" width="0.651551"/>
+  <object id="6" name="moeda" type="coletavel" x="1183.87" y="65.1551"/>
+  <object id="7" name="moeda" type="coletavel" x="1151.94" y="63.852"/>
+  <object id="8" name="moeda" type="coletavel" x="1152.12" y="32.2966"/>
+  <object id="9" name="moeda" type="coletavel" x="1184.26" y="31.9904"/>
   <object id="10" name="inimigo" type="enemy" x="1086.47" y="81.0628"/>
   <object id="12" name="inimigo" type="enemy" x="1275.61" y="86.6922"/>
  </objectgroup>

@@ -5,14 +5,15 @@ import pygame
 import spritesheet
 
 class Coletavel:
-    def __init__(self, x, y,w,h,tipo):
+    def __init__(self, x, y,w,h,tipo,scale=0.3):
         self.x = x
         self.y = y
-        self.rect = pygame.Rect(x, y, w, h)  # Define o tamanho do coletável
+        self.rect = pygame.Rect(x, y, w*scale, h*scale)  # Define o tamanho do coletável
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
         self.coletado = False
-        sprite_sheet = spritesheet.Spritesheet("assets/sprites/Coletaveis/Moeda_coletavel.png")
-        self.sprite = sprite_sheet.get_scaled_image(0, 0, 91, 93, 0.3)
+        self.scale = scale
+        self.sprite_sheet: spritesheet.Spritesheet|None = None
+        self.sprite: pygame.Surface|None = None
 
 
     def coletar(self):
@@ -32,12 +33,19 @@ class Coletavel:
     def draw(self, tela, cam_x = 0, cam_y = 0):
         if self.coletado:
             return  # Não desenha se o coletável já foi coletado
+        if not self.sprite:
+            return  # Não desenha se o sprite não estiver definido
         #rect_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
         #Stela.blit(pygame.image.load("assets/sprites/Coletaveis/Moeda_coletavel.png"), rect_tela)  # Desenha o coletável como uma imagem
         rect_img_tela = pygame.Rect(
                     self.rect.x - cam_x, 
                     self.rect.y - cam_y, 
-                    self.rect.width, 
-                    self.rect.height
+                    self.rect.width*self.scale, 
+                    self.rect.height*self.scale
                 )
         tela.blit(self.sprite, rect_img_tela)
+        if not self.scene:
+            return  # Se a cena não estiver definida, não faz nada
+        if self.scene.All_colision_debug or self.scene.Coletables_colision_debug:
+            rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+            pygame.draw.rect(tela, (0, 255, 0), rect_c_tela, 1)

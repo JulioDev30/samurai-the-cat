@@ -1,5 +1,5 @@
 import pygame
-from config import TILE_SIZE, SALA_LARGURA_TILES, SALA_ALTURA_TILES,COR_JOGADOR
+from config import *
 
 from enum import Enum
 
@@ -32,7 +32,12 @@ class PlayerStates(Enum):
 
 class Player:
     def __init__(self, x, y):
-        
+
+        self.vida_maxima = 100
+        self.vida = 100
+        self.moedas = 0
+        self.manekinekos = 0
+        self.aneis = []
         self.width = 64
         self.height = 85
         self.last_width = self.width
@@ -41,7 +46,7 @@ class Player:
         self.scale = 0.7  # Escala para reduzir o tamanho do sprite
         
         self.c_width = 40
-        self.c_height = 80
+        self.c_height = 65
         self.c_offset_x = 0
         self.c_offset_y = 0
         
@@ -124,8 +129,15 @@ class Player:
             self.no_chao = False
             
     def take_damage(self, amount):
-        # Implementar lógica de redução de vida do jogador
-        pass
+        if not self.vivo:
+            return
+        self.vida -= amount
+        if self.vida <= 0:
+            self.vida = 0
+            self.vivo = False
+            if self.scene:
+                self.scene.morte = True
+
 
     def sala_atual_coord(self):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
@@ -157,12 +169,16 @@ class Player:
                 for ty in range(ty_min, ty_max + 1):
                     for tx in range(tx_min, tx_max + 1):
                         tipo = sala.grid[ty][tx]
-                        if tipo != 0:
-                            rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                        if tipo not in TILES_ESPECIAIS: 
+                            if tipo not in TILES_MEIO_SOLIDOS:
+                                rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+
+                            else:
+                                rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                             tiles.append((tipo, rect, sala, tx, ty))
         return tiles
 
-    def atualizar(self,dt:float, salas):
+    def atualizar(self,dt:float):
         #evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
 
         
@@ -215,22 +231,25 @@ class Player:
         
         self.pos_x += self.vel_x * dt
         self.rect.x = int(self.pos_x)
-        tiles = self.obter_tiles_proximos(salas)
+        assert self.scene is not None
+        tiles = self.obter_tiles_proximos(self.scene.salas)
 
         tocando_escada = False
         
         for tipo, tile_rect, sala, tx, ty in tiles:
-            if tipo == 1 and self.rect.colliderect(tile_rect):
+            # CORREÇÃO X: Qualquer tile maior que 0 e que não seja especial, é sólido
+            if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
                 if self.vel_x > 0:
                     self.rect.right = tile_rect.left
                 elif self.vel_x < 0:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
-            elif tipo == 3 and self.rect.colliderect(tile_rect):
-                tocando_escada = True
-            elif tipo == 5 and self.rect.colliderect(tile_rect):
-                sala.grid[ty][tx] = 0
-                self.baus_coletados += 1
+                 
+            # elif tipo == 3 and self.rect.colliderect(tile_rect):
+            #     tocando_escada = True
+            # elif tipo == 5 and self.rect.colliderect(tile_rect):
+            #     sala.grid[ty][tx] = 0
+            #     self.baus_coletados += 1
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
@@ -255,9 +274,9 @@ class Player:
         self.rect.y = int(self.pos_y)
         self.no_chao = False
 
-        tiles = self.obter_tiles_proximos(salas)
+        tiles = self.obter_tiles_proximos(self.scene.salas)
         for tipo, tile_rect, _, _, _ in tiles:
-            if tipo == 1 and self.rect.colliderect(tile_rect):
+            if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
                 if self.vel_y > 0:
                     self.rect.bottom = tile_rect.top
                     self.vel_y = 0
@@ -266,19 +285,20 @@ class Player:
                 elif self.vel_y < 0:
                     self.rect.top = tile_rect.bottom
                     self.vel_y = 0
-                self.pos_y = float(self.rect.y) #sicroniza a posição vertical com o retângulo após a colisão
-            elif tipo == 2 and self.vel_y > 0 and not descendo:
-                plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
-                if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
-                    self.rect.bottom = plat_rect.top
-                    self.vel_y = 0
-                    self.no_chao = True
-                    self.pulos_restantes = 2
-                    self.pos_y = float(self.rect.y) #sicroniza a posição vertical com o retângulo após a colisão
+                self.pos_y = float(self.rect.y) 
+            #escada
+            # elif tipo == -3 and self.vel_y > 0 and not descendo:
+            #     plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
+            #     if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
+            #         self.rect.bottom = plat_rect.top
+            #         self.vel_y = 0
+            #         self.no_chao = True
+            #         self.pulos_restantes = 2
+            #         self.pos_y = float(self.rect.y) 
 
         coord_atual = self.sala_atual_coord()
-        if coord_atual in salas:
-            salas[coord_atual].descoberta = True
+        if coord_atual in self.scene.salas:
+            self.scene.salas[coord_atual].descoberta = True
             
         # Mantém o rect visual sempre alinhado à hitbox após todo o movimento/colisão
         self.image_rect = spritesheet.align_image_to_collision(
@@ -302,8 +322,11 @@ class Player:
         )
         tela.blit(self.sprite, rect_img_tela)
 
-        rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
-        pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
+        if not self.scene:
+            return  # Se a cena não estiver definida, não faz nada
+        if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
+            rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+            pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
         
         if self.sword:
             self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir
