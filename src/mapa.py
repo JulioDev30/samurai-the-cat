@@ -31,22 +31,22 @@ CONFIG_FASES = {
     1: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": (10, 15),
-        "ramificacoes": 6,
+        "salas_principais": (6,9),
+        "ramificacoes": 5,
         "layout_estilo": "comum",
     },
     2: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": 15,
+        "salas_principais": (10,15),
         "ramificacoes": 10,
         "layout_estilo": "comum",
     },
     3: {
         "lateral_y": (7, 9),
         "vertical_x": (30, 32),
-        "salas_principais": 20,
-        "ramificacoes": 18,
+        "salas_principais": (15,20),
+        "ramificacoes": 10,
         "layout_estilo": "comum",
     },
 }
