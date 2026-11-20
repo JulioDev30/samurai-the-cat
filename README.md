@@ -1,4 +1,4 @@
-# Miyamoto Meowsashi
+# Miyamoto Meowsashi: O caminho das garras
 - Jogo Desenvolvido por estudantes Engenharia da Computação do CIN-UFPE para a matéria de Introdução a Programação
 
 ## Desenvolvedores
