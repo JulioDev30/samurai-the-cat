@@ -5,10 +5,10 @@
   <property name="out" value="L"/>
  </properties>
  <tileset firstgid="1" name="mapa1" tilewidth="32" tileheight="32" tilecount="64" columns="8">
-  <image source="spritesheet/tilemap_mapa1.jpeg" width="256" height="256"/>
+  <image source="spritesheet/tileset floresta.png" width="256" height="256"/>
  </tileset>
  <tileset firstgid="65" name="mapa2" tilewidth="32" tileheight="32" tilecount="64" columns="8">
-  <image source="spritesheet/tilemap_mapa2.jpeg" width="256" height="256"/>
+  <image source="spritesheet/tile set campo de batalha.png" width="256" height="256"/>
  </tileset>
  <layer id="1" name="fundo" width="42" height="20">
   <data encoding="csv">

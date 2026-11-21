@@ -1,7 +1,6 @@
 from enum import Enum
 import glob
 import os
-import random
 import pytmx
 
 class TipoSala(Enum):
@@ -54,8 +53,8 @@ CONFIG_FASES = {
     1: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": (6, 9),
-        "ramificacoes": 5,
+        "salas_principais": (8, 12),
+        "ramificacoes": 10,
         "layout_estilo": "comum",
     },
     2: {
@@ -77,16 +76,8 @@ CONFIG_FASES = {
 FASE_ATIVA = CONFIG_FASES.get(fase, CONFIG_FASES[1])
 CACHE_TMX_INDIVIDUAIS = {}
 
-def carregar_tmx_individual(tipo_sala, fase_alvo=None):
-    fase_usar = fase_alvo if fase_alvo is not None else fase
-    candidatos = _descobrir_arquivos_tipo(tipo_sala, fase_usar)
-
-    if not candidatos:
-        return None
-
-    arquivo_tmx = random.choice(candidatos)
+def _carregar_arquivo_tmx(arquivo_tmx, fase_usar, tipo_sala):
     chave_cache = (fase_usar, tipo_sala, arquivo_tmx)
-
     if chave_cache in CACHE_TMX_INDIVIDUAIS:
         return CACHE_TMX_INDIVIDUAIS[chave_cache]
 
@@ -98,3 +89,19 @@ def carregar_tmx_individual(tipo_sala, fase_alvo=None):
         except Exception as e:
             print(f"[ERRO] Falha ao carregar '{arquivo_tmx}': {e}")
     return None
+
+def carregar_tmx_candidatos(tipo_sala, fase_alvo=None):
+    """Retorna uma lista de (caminho_arquivo, mapa_tmx) para todas as variantes da fase."""
+    fase_usar = fase_alvo if fase_alvo is not None else fase
+    arquivos = _descobrir_arquivos_tipo(tipo_sala, fase_usar)
+    candidatos = []
+    for arq in arquivos:
+        dados = _carregar_arquivo_tmx(arq, fase_usar, tipo_sala)
+        if dados is not None:
+            candidatos.append((arq, dados))
+    return candidatos
+
+def carregar_tmx_individual(tipo_sala, fase_alvo=None):
+    """Mantido por compatibilidade: retorna o primeiro TMX encontrado."""
+    candidatos = carregar_tmx_candidatos(tipo_sala, fase_alvo)
+    return candidatos[0][1] if candidatos else None
