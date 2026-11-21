@@ -255,7 +255,13 @@ class Scene:
                                     tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
                                     if (self.All_colision_debug or self.Tile_colision_debug) and  not (layer.name == "camada de blocos 1" or "fundo" in layer.name or "background" in layer.name):
                                         tile_id = sala.tmx_data.get_tile_gid(x, y, layer_idx)
-                                        if tile_id != 0:
+                                        original_tile_id = sala.tmx_data.get_tile_gid(x, y, layer_idx)
+                                        if original_tile_id != 0:
+                                            
+                                            # if original_tile_id in TILES_MEIO_SOLIDOS:
+                                            #     rect_c_tela = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE//2)
+                                            #     pygame.draw.rect(tela, (255, 165, 0), rect_c_tela, 1)
+                                            # else:
                                             rect_c_tela = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE)
                                             pygame.draw.rect(tela, (255, 255, 0), rect_c_tela, 1)
 
