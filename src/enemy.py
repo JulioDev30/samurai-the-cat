@@ -1,0 +1,110 @@
+import pygame
+from Animation import Animation
+from config import TILE_SIZE, COR_INIMIGO
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scene import Scene
+    
+import spritesheet
+
+class Enemy:
+    def __init__(self, x, y):
+        
+        self.width = 64
+        self.height = 64
+        self.last_width = self.width
+        self.last_height = self.height
+        
+        self.scale = 0.7  # Escala para reduzir o tamanho do sprite
+        
+        self.c_width = 40
+        self.c_height = 65
+        self.c_offset_x = 0
+        self.c_offset_y = 0
+        
+        
+        self.rect = pygame.Rect(x + self.c_offset_x, y + self.c_offset_y, self.c_width * self.scale, self.c_height * self.scale)
+
+        self.pos_x = float(x)
+        self.pos_y = float(y)
+
+        self.vida = 10  # Vida inicial do inimigo
+        self.cor = COR_INIMIGO  # Cor do inimigo, definida no arquivo de configuração
+        
+        self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
+        
+        sprite_sheet = spritesheet.Spritesheet("assets/sprites/sprites_inimigos/sprites_inimigo.png")
+        self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
+        
+        self.vivo = True  # Estado de vida do inimigo, inicialmente vivo
+        
+        self.anchor = spritesheet.Anchor.BOTTOM_CENTER
+        spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
+        
+        # IMPORTANTE: Atualiza pos_x e pos_y com o novo topleft calculado pela âncora
+        self.pos_x = float(self.rect.x)
+        self.pos_y = float(self.rect.y)
+        
+        self.animations = {
+            "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
+            "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
+            "walking_right": Animation(sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
+            # Adicione outras animações aqui conforme necessário
+        }
+        
+        self.current_animation = self.animations["idle"]
+        
+        self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
+        
+    def set_sprite_and_sprite_sheet(self, sprite_sheet_path, sprite_x, sprite_y, sprite_width, sprite_height):
+        sprite_sheet = spritesheet.Spritesheet(sprite_sheet_path)
+        self.sprite = sprite_sheet.get_scaled_image(sprite_x, sprite_y, sprite_width, sprite_height, self.scale)
+        
+    def new_animations(self,Animation_dict:dict[str, Animation]):
+        self.animations = Animation_dict
+        self.current_animation = self.animations["idle"] # type: ignore
+
+
+    def die(self):
+        self.cor = (0, 255, 0)  # Muda a cor do inimigo para preto quando ele morre
+        self.vivo = False  # Marca o inimigo como morto
+    def take_damage(self, amount):
+        if not self.vivo:
+            return  # Se o inimigo já estiver morto, não faz nada
+        print(f"Inimigo recebeu {amount} de dano.")
+        self.vida -= amount
+        if self.vida <= 0:
+            self.vida = 0
+            self.die()  # Chama o método de morte quando a vida chega a zero, para evitar matar o inimigo mais de uma vez
+            print(self.__hash__())
+            
+    def atualizar(self, dt):
+        if not self.vivo:
+            return  # Se o inimigo estiver morto, não atualiza nada
+        self.image_rect = spritesheet.align_image_to_collision(
+                    self.sprite, 
+                    self.rect, 
+                    self.anchor, 
+                    (self.c_offset_x, self.c_offset_y)
+                )
+        self.current_animation.update(dt)
+        self.sprite = self.current_animation.get_current_frame()
+        
+    def draw(self, tela, cam_x = 0, cam_y = 0):
+        if not self.vivo:
+            return  # Se o inimigo estiver morto, não desenha nada
+        # Calcula a posição visual na tela aplicando o deslocamento da câmera
+        rect_img_tela = pygame.Rect(
+            self.image_rect.x - cam_x, 
+            self.image_rect.y - cam_y, 
+            self.image_rect.width, 
+            self.image_rect.height
+        )
+        tela.blit(self.sprite, rect_img_tela)
+        if not self.scene:
+            return  # Se a cena não estiver definida, não faz nada
+        if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
+            rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
+            pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
