@@ -51,16 +51,8 @@ class Scene:
         self.Infinite_jump_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
-
-    def update_camera(self):
-        if self.jogador is None:
-            return
-        alvo_cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
-        alvo_cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
-        self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
-        self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
         
-    def update_camera2(self):
+    def update_camera(self):
         if self.jogador is None:
             return
         sala_w_px = SALA_LARGURA_TILES * TILE_SIZE
@@ -190,7 +182,7 @@ class Scene:
         
         self.Keyboard()
         
-        self.update_camera2()
+        self.update_camera()
 
         self.keydown = None
         self.mouseDown = 0
