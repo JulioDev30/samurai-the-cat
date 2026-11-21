@@ -299,7 +299,7 @@ class Scene:
                             pygame.draw.rect(tela, COR_BAU, (rect.x + 3, rect.y + 8, TILE_SIZE - 6, TILE_SIZE - 8))
                         elif tile == 6:
                             pygame.draw.rect(tela, COR_PORTAL, (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8), border_radius=4)
-                        elif tile == 7:
+                        elif tile == TILE_SAIDA:
                             COR_PORTA_SAIDA = (255, 140, 0)
                             pygame.draw.rect(tela, COR_PORTA_SAIDA, (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8), border_radius=4)
 

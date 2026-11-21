@@ -6,6 +6,7 @@ from config import (
     SALA_LARGURA_TILES,
     SALA_ALTURA_TILES,
     TILE_PORTAL,
+    TILE_SAIDA,
 )
 from mapa import TipoSala, carregar_tmx_individual, CONFIG_FASES
 
@@ -166,7 +167,8 @@ class Sala:
             ty = SALA_ALTURA_TILES - 2
 
             if ty < len(self.grid) and tx < len(self.grid[ty]):
-                self.grid[ty][tx] = 7 if self.tipo == TipoSala.SAIDA else TILE_PORTAL
+                self.grid[ty][tx] = TILE_SAIDA if self.tipo == TipoSala.SAIDA else TILE_PORTAL
+                
                 self.tem_portal = True
                 self.pos_portal = (tx, ty)
 
