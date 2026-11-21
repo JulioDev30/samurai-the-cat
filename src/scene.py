@@ -228,6 +228,7 @@ class Scene:
         cores_tipo = {
             TipoSala.INICIO: COR_INICIO,
             TipoSala.COMBATE: COR_COMBATE,
+            TipoSala.COMBATE_FINAL: COR_COMBATE_FINAL,
             TipoSala.TESOURO: COR_TESOURO,
             TipoSala.LOJA: COR_LOJA,
             TipoSala.SAIDA: COR_SAIDA,
@@ -326,6 +327,7 @@ class Scene:
         cores_tipo = {
             TipoSala.INICIO: COR_INICIO,
             TipoSala.COMBATE: COR_COMBATE,
+            TipoSala.COMBATE_FINAL: COR_COMBATE_FINAL,
             TipoSala.TESOURO: COR_TESOURO,
             TipoSala.LOJA: COR_LOJA,
             TipoSala.SAIDA: COR_SAIDA,
