@@ -1,5 +1,5 @@
-# samurai-the-cat (titulo não oficial)
-- Jogo Desenvolvido por estudantes EC do CIN-UFPE para a materia Introduçao a programação
+# Miyamoto Meowsashi: O caminho das garras
+- Jogo Desenvolvido por estudantes Engenharia da Computação do CIN-UFPE para a matéria de Introdução a Programação
 
 ## Desenvolvedores
 * Julio Daniel Silva do Carmo - [jdsc3](mailto:jdsc3@cin.ufpe.br)
