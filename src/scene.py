@@ -49,7 +49,8 @@ class Scene:
         self.Coletables_colision_debug = False
         self.Tile_colision_debug = False
         self.Infinite_jump_debug = False
-        self.ocultar_mapa = False
+        self.Ocultar_mapa = False
+        self.Enquadrar_camera_Sala = True
 
     def update_camera(self):
         if self.jogador is None:
@@ -89,6 +90,24 @@ class Scene:
 
         self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
         self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
+        
+        #enquadrando a camera dentro dos limites da sala atual
+        coord_atual = self.jogador.sala_atual_coord()
+        
+        if coord_atual in self.salas and self.Enquadrar_camera_Sala:
+            sala_atual = self.salas[coord_atual]
+            base_x = coord_atual[0] * SALA_LARGURA_TILES * TILE_SIZE
+            base_y = coord_atual[1] * SALA_ALTURA_TILES * TILE_SIZE
+            
+            min_cam_x = base_x
+            max_cam_x = base_x + sala_w_px - LARGURA_TELA
+            min_cam_y = base_y
+            max_cam_y = base_y + sala_h_px - ALTURA_TELA
+            
+            self.cam_x = max(min(self.cam_x, max_cam_x), min_cam_x)
+            self.cam_y = max(min(self.cam_y, max_cam_y), min_cam_y)
+        else:
+            print(f"[WARN] Jogador está em coordenadas de sala inválidas: {coord_atual}. Não é possível enquadrar a câmera.")
 
     def _reiniciar_estado_cena(self):
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
@@ -101,6 +120,46 @@ class Scene:
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
         self.final = False
+
+
+    def Keyboard(self):
+        if self.jogador is None:
+            return
+
+        if self.keydown == pygame.K_m:
+            self.mostrar_mapa_completo = not self.mostrar_mapa_completo
+        elif self.keydown == pygame.K_r:
+            import mapa
+            from sala import GeradorMapaDeadCells
+            
+            print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
+            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
+            self.salas = gerador.gerar()
+            self._reiniciar_estado_cena()
+        elif self.keydown == pygame.K_e:
+            self.Entities_colision_debug = not self.Entities_colision_debug
+        elif self.keydown == pygame.K_c:
+            self.Coletables_colision_debug = not self.Coletables_colision_debug
+        elif self.keydown == pygame.K_p:
+            self.All_colision_debug = not self.All_colision_debug
+        elif self.keydown == pygame.K_t:
+            self.Tile_colision_debug = not self.Tile_colision_debug
+        elif self.keydown == pygame.K_j:
+            self.Infinite_jump_debug = not self.Infinite_jump_debug
+        if self.keydown == pygame.K_F1:
+            self.Ocultar_mapa = not self.Ocultar_mapa
+        if self.keydown == pygame.K_F2:
+            self.Enquadrar_camera_Sala = not self.Enquadrar_camera_Sala
+        if self.mouseDown == 1:
+            if self.window_moved:
+                print("Window moved, ignoring mouse click.")
+            else:
+                for coord_sala, rect_portal in self.rects_portais.items():
+                    if rect_portal.collidepoint(pygame.mouse.get_pos()):
+                        if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
+                            self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
+                            self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+                        break
 
     def atualizar(self, dt):
         if self.jogador is None:
@@ -129,38 +188,7 @@ class Scene:
         self.jogador.keydown = self.keydown
         self.jogador.mouseDown = self.mouseDown
         
-        if self.keydown == pygame.K_m:
-            self.mostrar_mapa_completo = not self.mostrar_mapa_completo
-        elif self.keydown == pygame.K_r:
-            import mapa
-            from sala import GeradorMapaDeadCells
-            
-            print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
-            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
-            self.salas = gerador.gerar()
-            self._reiniciar_estado_cena()
-        elif self.keydown == pygame.K_e:
-            self.Entities_colision_debug = not self.Entities_colision_debug
-        elif self.keydown == pygame.K_c:
-            self.Coletables_colision_debug = not self.Coletables_colision_debug
-        elif self.keydown == pygame.K_p:
-            self.All_colision_debug = not self.All_colision_debug
-        elif self.keydown == pygame.K_t:
-            self.Tile_colision_debug = not self.Tile_colision_debug
-        elif self.keydown == pygame.K_j:
-            self.Infinite_jump_debug = not self.Infinite_jump_debug
-        if self.keydown == pygame.K_F1:
-            self.ocultar_mapa = not self.ocultar_mapa
-        if self.mouseDown == 1:
-            if self.window_moved:
-                print("Window moved, ignoring mouse click.")
-            else:
-                for coord_sala, rect_portal in self.rects_portais.items():
-                    if rect_portal.collidepoint(pygame.mouse.get_pos()):
-                        if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
-                            self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
-                            self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
-                        break
+        self.Keyboard()
         
         self.update_camera2()
 
@@ -356,5 +384,5 @@ class Scene:
     
     def desenhar(self, screen, dt):
         self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
-        if not self.ocultar_mapa:
+        if not self.Ocultar_mapa:
             self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
