@@ -162,6 +162,9 @@ class Scene:
         for spawns in self.spawn_enemies:
             if spawns is not None:
                 spawns.atualizar(dt)
+                if spawns.scene is None:
+                    spawns.scene = self
+                    
 
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
@@ -324,6 +327,11 @@ class Scene:
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
                 coletavel.draw(tela, cam_x, cam_y)
+                
+                
+        for spawn in self.spawn_enemies:
+            if spawn is not None:
+                spawn.draw(tela, cam_x, cam_y)
 
     def desenhar_minimapa(self, tela, salas, jogador, mostrar_tudo, fonte_mini):
         cores_tipo = {
