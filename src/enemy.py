@@ -58,6 +58,10 @@ class Enemy:
         
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         
+        self.atk_cooldown = 1.0  # Cooldown de ataque em segundos
+        self.atk_timer = 0.0  # Timer para controlar o cooldown de ataque
+        self.atacou = False  # Flag para indicar se o inimigo atacou recentemente
+        
     def set_sprite_and_sprite_sheet(self, sprite_sheet_path, sprite_x, sprite_y, sprite_width, sprite_height):
         sprite_sheet = spritesheet.Spritesheet(sprite_sheet_path)
         self.sprite = sprite_sheet.get_scaled_image(sprite_x, sprite_y, sprite_width, sprite_height, self.scale)
@@ -83,6 +87,26 @@ class Enemy:
     def atualizar(self, dt):
         if not self.vivo:
             return  # Se o inimigo estiver morto, não atualiza nada
+        
+        if self.atk_timer > 0:
+            self.atk_timer -= dt
+        
+        if self.atk_timer <= 0 and not self.atacou:
+            self.atacou = True
+            self.atk_timer = self.atk_cooldown  # Reinicia o cooldown
+
+        if self.scene :  # Verifica se a cena e a lista de entidades existem
+            for entidade in self.scene.entidades:
+                if entidade is not self and not isinstance(entidade, Enemy) and self.rect.colliderect(entidade.rect):
+                    if hasattr(entidade, 'take_damage'):
+                        if self.atacou:
+                            entidade.take_damage(10)  # Causa 1 de dano à entidade
+                            print(f"Inimigo {self.__hash__()} atacou a entidade {entidade.__hash__()}.")
+                            self.atacou = False  # Reseta a flag de ataque
+        else:
+            print("Cena não definida para o inimigo.")
+
+
         self.image_rect = spritesheet.align_image_to_collision(
                     self.sprite, 
                     self.rect, 
