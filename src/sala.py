@@ -8,7 +8,7 @@ from config import (
     TILE_PORTAL,
     TILE_SAIDA,
 )
-from mapa import TipoSala, carregar_tmx_individual, CONFIG_FASES
+from mapa import TipoSala, carregar_tmx_individual, carregar_tmx_candidatos, CONFIG_FASES
 
 
 # ==========================================================
@@ -18,7 +18,7 @@ from mapa import TipoSala, carregar_tmx_individual, CONFIG_FASES
 class Sala:
     DIRECOES_VALIDAS = {'N', 'S', 'O', 'L'}
 
-    def __init__(self, gx, gy, tipo, fase_alvo=None):
+    def __init__(self, gx, gy, tipo, fase_alvo=None, tmx_data=None):
         self.gx = gx
         self.gy = gy
         self.tipo = tipo
@@ -32,15 +32,16 @@ class Sala:
         self.pos_portal = None
 
         self.grid = []
-        self.tmx_data = None
+        self.tmx_data = tmx_data
         self.objetos = []
 
         self.direcoes_in = set()
         self.direcoes_out = set()
 
-        self.carregar_dados_sala()
+        self.carregar_dados_sala(tmx_data_fornecido=tmx_data)
 
-    def _interpretar_direcoes(self, valor):
+    @classmethod
+    def interpretar_direcoes_estatico(cls, valor):
         if valor is None:
             return set()
 
@@ -55,42 +56,53 @@ class Sala:
             if str(d).strip()
         }
 
-        invalidas = resultado - self.DIRECOES_VALIDAS
+        invalidas = resultado - cls.DIRECOES_VALIDAS
         if invalidas:
-            raise ValueError(
-                f"Direções inválidas na sala {self.tipo}: {invalidas}"
-            )
+            raise ValueError(f"Direções inválidas: {invalidas}")
 
         return resultado
 
-    def carregar_dados_sala(self):
+    @classmethod
+    def extrair_in_out_tmx(cls, tmx_data):
+        if tmx_data is None:
+            return cls.DIRECOES_VALIDAS.copy(), cls.DIRECOES_VALIDAS.copy()
+
+        propriedades = tmx_data.properties or {}
+        direcoes_in = (
+            cls.interpretar_direcoes_estatico(propriedades.get('in'))
+            if 'in' in propriedades
+            else cls.DIRECOES_VALIDAS.copy()
+        )
+        direcoes_out = (
+            cls.interpretar_direcoes_estatico(propriedades.get('out'))
+            if 'out' in propriedades
+            else cls.DIRECOES_VALIDAS.copy()
+        )
+        return direcoes_in, direcoes_out
+
+    def _interpretar_direcoes(self, valor):
+        return self.interpretar_direcoes_estatico(valor)
+
+    def carregar_dados_sala(self, tmx_data_fornecido=None):
         self.grid = []
         self.objetos = []
         self.tem_portal = False
         self.pos_portal = None
 
-        try:
-            self.tmx_data = carregar_tmx_individual(self.tipo, self.fase_alvo)
-        except FileNotFoundError:
-            self.tmx_data = None
-        except Exception as erro:
-            raise RuntimeError(
-                f"Erro ao carregar o mapa da sala {self.tipo}: {erro}"
-            ) from erro
+        if tmx_data_fornecido is not None:
+            self.tmx_data = tmx_data_fornecido
+        else:
+            try:
+                self.tmx_data = carregar_tmx_individual(self.tipo, self.fase_alvo)
+            except FileNotFoundError:
+                self.tmx_data = None
+            except Exception as erro:
+                raise RuntimeError(
+                    f"Erro ao carregar o mapa da sala {self.tipo}: {erro}"
+                ) from erro
 
         if self.tmx_data is not None:
-            propriedades = self.tmx_data.properties
-
-            # Se 'in' ou 'out' não estiverem definidos no TMX, libera todas as direções por padrão
-            if 'in' in propriedades:
-                self.direcoes_in = self._interpretar_direcoes(propriedades.get('in'))
-            else:
-                self.direcoes_in = self.DIRECOES_VALIDAS.copy()
-
-            if 'out' in propriedades:
-                self.direcoes_out = self._interpretar_direcoes(propriedades.get('out'))
-            else:
-                self.direcoes_out = self.DIRECOES_VALIDAS.copy()
+            self.direcoes_in, self.direcoes_out = self.extrair_in_out_tmx(self.tmx_data)
 
             for y in range(SALA_ALTURA_TILES):
                 linha = []
@@ -168,7 +180,6 @@ class Sala:
 
             if ty < len(self.grid) and tx < len(self.grid[ty]):
                 self.grid[ty][tx] = TILE_SAIDA if self.tipo == TipoSala.SAIDA else TILE_PORTAL
-                
                 self.tem_portal = True
                 self.pos_portal = (tx, ty)
 
@@ -237,11 +248,38 @@ class GeradorMapaDeadCells:
         self.salas_isoladas = []
         self.salas = {}
 
+    def _escolher_sala_compativel(self, gx, gy, tipo, sala_origem, direcao_saida):
+        """Escolhe aleatoriamente entre as variantes TMX do tipo cuja entrada 'in' aceita a conexão."""
+        if direcao_saida not in sala_origem.direcoes_out:
+            return None
+
+        oposta = self.DIRECOES[direcao_saida][2]
+        candidatos = carregar_tmx_candidatos(tipo, self.fase_atual)
+
+        # Caso não existam arquivos TMX para esse tipo/fase, cria sala com grid padrão
+        if not candidatos:
+            return Sala(gx, gy, tipo, fase_alvo=self.fase_atual, tmx_data=None)
+
+        compativeis = []
+        for _, tmx_data in candidatos:
+            dir_in, _ = Sala.extrair_in_out_tmx(tmx_data)
+            if oposta in dir_in:
+                compativeis.append(tmx_data)
+
+        if not compativeis:
+            return None
+
+        # Se houver 2 ou mais opções compatíveis, sorteia aleatoriamente entre elas
+        tmx_escolhido = random.choice(compativeis)
+        return Sala(gx, gy, tipo, fase_alvo=self.fase_atual, tmx_data=tmx_escolhido)
+
     def _gerar_layout_fase_zero(self):
         self.salas.clear()
 
         sala_inicio = Sala(0, 0, TipoSala.INICIO, fase_alvo=self.fase_atual)
-        sala_saida = Sala(1, 0, TipoSala.SAIDA, fase_alvo=self.fase_atual)
+        sala_saida = self._escolher_sala_compativel(1, 0, TipoSala.SAIDA, sala_inicio, 'L')
+        if sala_saida is None:
+            sala_saida = Sala(1, 0, TipoSala.SAIDA, fase_alvo=self.fase_atual)
 
         self._conectar(sala_inicio, sala_saida, 'L')
 
@@ -254,7 +292,6 @@ class GeradorMapaDeadCells:
         return self.salas
 
     def gerar(self):
-        # Atualiza a quantidade de salas principais a cada nova geração (ex: tecla R)
         config_salas = self.config_fase.get("salas_principais", 15)
         if isinstance(config_salas, tuple):
             self.num_salas_principais = random.randint(config_salas[0], config_salas[1])
@@ -424,9 +461,8 @@ class GeradorMapaDeadCells:
             else:
                 tipo = TipoSala.COMBATE
 
-            nova_sala = Sala(nx, ny, tipo, fase_alvo=self.fase_atual)
-
-            if not self._pode_conectar(sala_atual, nova_sala, direcao):
+            nova_sala = self._escolher_sala_compativel(nx, ny, tipo, sala_atual, direcao)
+            if nova_sala is None:
                 continue
 
             self._conectar(sala_atual, nova_sala, direcao)
@@ -495,13 +531,10 @@ class GeradorMapaDeadCells:
                         else TipoSala.COMBATE
                     )
 
-                    candidata = Sala(nx, ny, tipo, fase_alvo=self.fase_atual)
-
-                    if self._pode_conectar(
-                        self.salas[(cx, cy)],
-                        candidata,
-                        direcao
-                    ):
+                    candidata = self._escolher_sala_compativel(
+                        nx, ny, tipo, self.salas[(cx, cy)], direcao
+                    )
+                    if candidata is not None:
                         dir_galho = direcao
                         primeira_sala = candidata
                         break
@@ -533,14 +566,16 @@ class GeradorMapaDeadCells:
                         else TipoSala.COMBATE
                     )
 
+                    sala_atual = self.salas[(atual_x, atual_y)]
+
                     if passo == 0:
                         nova_sala = primeira_sala
                     else:
-                        nova_sala = Sala(nx, ny, tipo_nova, fase_alvo=self.fase_atual)
+                        nova_sala = self._escolher_sala_compativel(
+                            nx, ny, tipo_nova, sala_atual, direcao
+                        )
 
-                    sala_atual = self.salas[(atual_x, atual_y)]
-
-                    if not self._pode_conectar(sala_atual, nova_sala, direcao):
+                    if nova_sala is None:
                         falhou = True
                         break
 
