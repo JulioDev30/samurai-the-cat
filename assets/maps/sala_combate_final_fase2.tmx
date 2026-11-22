@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="30">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="30">
+ <properties>
+  <property name="in" value="O"/>
+  <property name="out" value="L"/>
+ </properties>
  <tileset firstgid="1" name="mapa1" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="spritesheet/tileset floresta.png" width="256" height="256"/>
  </tileset>
@@ -89,57 +93,23 @@
   <object id="9" name="inimigo" type="enemy" x="299.802" y="49.554"/>
   <object id="10" name="inimigo" type="enemy" x="562.262" y="86.828"/>
   <object id="11" name="inimigo" type="enemy" x="106.825" y="279.229"/>
-  <object id="12" name="moeda" type="coletavel" x="117.807" y="18.7656">
-   <capsule/>
-  </object>
-  <object id="14" name="moeda" type="coletavel" x="150.125" y="20.8507">
-   <capsule/>
-  </object>
-  <object id="15" name="moeda" type="coletavel" x="114.679" y="48.9992">
-   <capsule/>
-  </object>
-  <object id="16" name="moeda" type="coletavel" x="150.125" y="50.0417">
-   <capsule/>
-  </object>
-  <object id="17" name="moeda" type="coletavel" x="67.7648" y="186.614">
-   <capsule/>
-  </object>
-  <object id="18" name="moeda" type="coletavel" x="99.0409" y="188.699">
-   <capsule/>
-  </object>
-  <object id="19" name="moeda" type="coletavel" x="70.8924" y="215.805">
-   <capsule/>
-  </object>
-  <object id="20" name="moeda" type="coletavel" x="96.9558" y="218.932">
-   <capsule/>
-  </object>
-  <object id="21" name="moeda" type="coletavel" x="654.712" y="56.2969">
-   <capsule/>
-  </object>
-  <object id="22" name="moeda" type="coletavel" x="997.706" y="87.573">
-   <capsule/>
-  </object>
-  <object id="23" name="moeda" type="coletavel" x="1038.37" y="92.7857">
-   <capsule/>
-  </object>
-  <object id="24" name="moeda" type="coletavel" x="1202.04" y="40.6589">
-   <capsule/>
-  </object>
-  <object id="25" name="moeda" type="coletavel" x="1243.74" y="50.0417">
-   <capsule/>
-  </object>
-  <object id="26" name="moeda" type="coletavel" x="1223.94" y="161.593">
-   <capsule/>
-  </object>
-  <object id="27" name="moeda" type="coletavel" x="1253.13" y="162.636">
-   <capsule/>
-  </object>
-  <object id="28" name="moeda" type="coletavel" x="1025.85" y="365.93">
-   <capsule/>
-  </object>
-  <object id="29" name="moeda" type="coletavel" x="992.494" y="365.93">
-   <capsule/>
-  </object>
+  <object id="12" name="moeda" type="coletavel" x="117.807" y="18.7656"/>
+  <object id="14" name="moeda" type="coletavel" x="150.125" y="20.8507"/>
+  <object id="15" name="moeda" type="coletavel" x="114.679" y="48.9992"/>
+  <object id="16" name="moeda" type="coletavel" x="150.125" y="50.0417"/>
+  <object id="17" name="moeda" type="coletavel" x="67.7648" y="186.614"/>
+  <object id="18" name="moeda" type="coletavel" x="99.0409" y="188.699"/>
+  <object id="19" name="moeda" type="coletavel" x="70.8924" y="215.805"/>
+  <object id="20" name="moeda" type="coletavel" x="96.9558" y="218.932"/>
+  <object id="21" name="moeda" type="coletavel" x="654.712" y="56.2969"/>
+  <object id="22" name="moeda" type="coletavel" x="997.706" y="87.573"/>
+  <object id="23" name="moeda" type="coletavel" x="1038.37" y="92.7857"/>
+  <object id="24" name="moeda" type="coletavel" x="1202.04" y="40.6589"/>
+  <object id="25" name="moeda" type="coletavel" x="1243.74" y="50.0417"/>
+  <object id="26" name="moeda" type="coletavel" x="1223.94" y="161.593"/>
+  <object id="27" name="moeda" type="coletavel" x="1253.13" y="162.636"/>
+  <object id="28" name="moeda" type="coletavel" x="1025.85" y="365.93"/>
+  <object id="29" name="moeda" type="coletavel" x="992.494" y="365.93"/>
  </objectgroup>
  <layer id="2" name="Camada de Blocos 1" width="42" height="20">
   <data encoding="csv">
