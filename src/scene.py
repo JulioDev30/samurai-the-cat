@@ -1,5 +1,7 @@
 from coletaveis.coletavel import Coletavel
 from coletaveis.moeda import Moeda
+from coletaveis.nigiri import Nigiri
+from coletaveis.bau import Bau
 import pygame
 from config import *
 from sala import TipoSala
@@ -51,16 +53,8 @@ class Scene:
         self.Infinite_jump_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
-
-    def update_camera(self):
-        if self.jogador is None:
-            return
-        alvo_cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
-        alvo_cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
-        self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
-        self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
         
-    def update_camera2(self):
+    def update_camera(self):
         if self.jogador is None:
             return
         sala_w_px = SALA_LARGURA_TILES * TILE_SIZE
@@ -168,6 +162,9 @@ class Scene:
         for spawns in self.spawn_enemies:
             if spawns is not None:
                 spawns.atualizar(dt)
+                if spawns.scene is None:
+                    spawns.scene = self
+                    
 
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
@@ -190,7 +187,7 @@ class Scene:
         
         self.Keyboard()
         
-        self.update_camera2()
+        self.update_camera()
 
         self.keydown = None
         self.mouseDown = 0
@@ -279,9 +276,18 @@ class Scene:
                             if self.jogador is not None:
                                 self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
                         elif obj.type == "coletavel":
-                            coletavel = Moeda(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, valor=1)
-                            coletavel.scene = self
-                            self.coletaveis.append(coletavel)
+                            if obj.name == "moeda":
+                                coletavel = Moeda(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, valor=1)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
+                            elif obj.name == "nigiri":
+                                coletavel = Nigiri(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, 10)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
+                            elif obj.name == "bau":
+                                coletavel = Bau(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
 
                     if obj_idx == len(objetos_tmx) - 1:
                         self.mapaGerado = True
@@ -322,6 +328,11 @@ class Scene:
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
                 coletavel.draw(tela, cam_x, cam_y)
+                
+                
+        for spawn in self.spawn_enemies:
+            if spawn is not None:
+                spawn.draw(tela, cam_x, cam_y)
 
     def desenhar_minimapa(self, tela, salas, jogador, mostrar_tudo, fonte_mini):
         cores_tipo = {
