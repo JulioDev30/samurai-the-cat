@@ -66,10 +66,11 @@ def main():
         hud_debug2 = fonte_ui.render(f"[F2] Enquadrar Camera na Sala: {'[X]' if scene.Enquadrar_camera_Sala else '[ ]'}", True, COR_TEXTO)
         tela.blit(hud_debug2, (20, 96))
         vida_atual = getattr(scene.jogador, 'vida', 0)
-        hud_status = fonte_ui.render(f"Vida: {vida_atual}", True, COR_VIDA)
+        moedas_atuais = getattr(scene.jogador, 'moedas', 0)
+        manekis = getattr(scene.jogador, 'manekinekos', 0)
+        hud_status = fonte_ui.render(f"Vida: {vida_atual} | Moedas: {moedas_atuais} | Maneki-nekos: {manekis}", True, COR_VIDA)
         tela.blit(hud_status, (20, 70))
         
-
         pygame.display.flip()
 
     pygame.quit()

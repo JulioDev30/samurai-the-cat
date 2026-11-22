@@ -9,5 +9,5 @@ class ManekiNeko(Coletavel):
         if not self.scene or not self.scene.jogador:
             return 
         
-        if hasattr(self.scene.jogador, 'maneki_neko'):
-            self.scene.jogador.maneki_neko += 1# type: ignore
+        if hasattr(self.scene.jogador, 'manekinekos'):
+            self.scene.jogador.manekinekos += 1# type: ignore

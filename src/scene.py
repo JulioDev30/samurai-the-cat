@@ -1,6 +1,7 @@
 from coletaveis.coletavel import Coletavel
 from coletaveis.moeda import Moeda
 from coletaveis.nigiri import Nigiri
+from coletaveis.manekiNeko import ManekiNeko
 from coletaveis.bau import Bau
 import pygame
 from config import *
@@ -286,6 +287,10 @@ class Scene:
                                 self.coletaveis.append(coletavel)
                             elif obj.name == "bau":
                                 coletavel = Bau(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
+                            elif obj.name == "maneki_neko":
+                                coletavel = ManekiNeko(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93)
                                 coletavel.scene = self
                                 self.coletaveis.append(coletavel)
 
