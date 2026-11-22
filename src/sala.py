@@ -157,7 +157,7 @@ class Sala:
                 TipoSala.SAIDA
             )
             or (
-                self.tipo == TipoSala.COMBATE
+                self.tipo in (TipoSala.COMBATE, TipoSala.COMBATE_FINAL)
                 and random.random() < 0.35
             )
         )
@@ -412,11 +412,17 @@ class GeradorMapaDeadCells:
                 continue
 
             eh_ultima = (len(caminho) == self.num_salas_principais - 1)
-            tipo = (
-                TipoSala.SAIDA
-                if eh_ultima and self.tem_saida
-                else TipoSala.COMBATE
+            eh_combate_final = (
+                self.num_salas_principais >= 3
+                and len(caminho) == self.num_salas_principais - 2
             )
+
+            if eh_ultima and self.tem_saida:
+                tipo = TipoSala.SAIDA
+            elif eh_combate_final:
+                tipo = TipoSala.COMBATE_FINAL
+            else:
+                tipo = TipoSala.COMBATE
 
             nova_sala = Sala(nx, ny, tipo, fase_alvo=self.fase_atual)
 

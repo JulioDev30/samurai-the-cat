@@ -5,7 +5,7 @@
   <property name="out" value="N,L"/>
  </properties>
  <tileset firstgid="1" name="mapa3" tilewidth="32" tileheight="32" tilecount="64" columns="8">
-  <image source="../sprites/tile sets/tile set fase final.png" width="256" height="256"/>
+  <image source="spritesheet/tile set fase final.png" width="256" height="256"/>
  </tileset>
  <layer id="1" name="Camada de Blocos 2" width="42" height="20">
   <data encoding="csv">

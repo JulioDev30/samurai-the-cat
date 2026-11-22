@@ -1,6 +1,8 @@
 from enum import Enum
-import pytmx
+import glob
 import os
+import random
+import pytmx
 
 class TipoSala(Enum):
     INICIO = 1
@@ -8,16 +10,37 @@ class TipoSala(Enum):
     TESOURO = 3
     LOJA = 4
     SAIDA = 5
+    COMBATE_FINAL = 6
 
 fase = 0
 
+def _descobrir_arquivos_tipo(tipo_sala, fase_atual):
+    base_dir = "./assets/maps"
+    prefixos = {
+        TipoSala.INICIO: f"sala_inicio_fase{fase_atual}",
+        TipoSala.COMBATE: f"sala_combate_fase{fase_atual}",
+        TipoSala.TESOURO: f"sala_tesouro_fase{fase_atual}",
+        TipoSala.LOJA: f"sala_loja_fase{fase_atual}",
+        TipoSala.SAIDA: f"sala_saida_fase{fase_atual}",
+        TipoSala.COMBATE_FINAL: f"sala_combate_final_fase{fase_atual}",
+    }
+    prefixo = prefixos.get(tipo_sala)
+    if not prefixo:
+        return []
+
+    padrao_numerado = os.path.join(base_dir, f"{prefixo}_*.tmx")
+    padrao_simples = os.path.join(base_dir, f"{prefixo}.tmx")
+
+    encontrados = sorted(glob.glob(padrao_numerado))
+    if os.path.exists(padrao_simples) and padrao_simples not in encontrados:
+        encontrados.append(padrao_simples)
+
+    return encontrados
+
 def obter_mapas_fase(fase_atual):
     return {
-        TipoSala.INICIO: f"./assets/maps/sala_inicio_fase{fase_atual}_1.tmx",
-        TipoSala.COMBATE: f"./assets/maps/sala_combate_fase{fase_atual}.tmx",
-        TipoSala.TESOURO: f"./assets/maps/sala_tesouro_fase{fase_atual}.tmx",
-        TipoSala.LOJA: f"./assets/maps/sala_loja_fase{fase_atual}.tmx",
-        TipoSala.SAIDA: f"./assets/maps/sala_saida_fase{fase_atual}.tmx"
+        tipo: _descobrir_arquivos_tipo(tipo, fase_atual)
+        for tipo in TipoSala
     }
 
 CONFIG_FASES = {
@@ -31,21 +54,21 @@ CONFIG_FASES = {
     1: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": (6,9),
+        "salas_principais": (6, 9),
         "ramificacoes": 5,
         "layout_estilo": "comum",
     },
     2: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": (10,15),
+        "salas_principais": (10, 15),
         "ramificacoes": 10,
         "layout_estilo": "comum",
     },
     3: {
         "lateral_y": (7, 9),
         "vertical_x": (30, 32),
-        "salas_principais": (15,20),
+        "salas_principais": (15, 20),
         "ramificacoes": 10,
         "layout_estilo": "comum",
     },
@@ -56,13 +79,17 @@ CACHE_TMX_INDIVIDUAIS = {}
 
 def carregar_tmx_individual(tipo_sala, fase_alvo=None):
     fase_usar = fase_alvo if fase_alvo is not None else fase
-    chave_cache = (fase_usar, tipo_sala)
+    candidatos = _descobrir_arquivos_tipo(tipo_sala, fase_usar)
+
+    if not candidatos:
+        return None
+
+    arquivo_tmx = random.choice(candidatos)
+    chave_cache = (fase_usar, tipo_sala, arquivo_tmx)
+
     if chave_cache in CACHE_TMX_INDIVIDUAIS:
         return CACHE_TMX_INDIVIDUAIS[chave_cache]
 
-    mapas_da_fase = obter_mapas_fase(fase_usar)
-    arquivo_tmx = mapas_da_fase.get(tipo_sala, "sala_combate.tmx")
-    
     if os.path.exists(arquivo_tmx):
         try:
             mapa_data = pytmx.load_pygame(arquivo_tmx, load_images=True)
