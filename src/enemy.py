@@ -1,7 +1,7 @@
 import pygame
 from Animation import Animation
 from config import TILE_SIZE, COR_INIMIGO
-
+from drops import gerar_drop
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -74,6 +74,7 @@ class Enemy:
     def die(self):
         self.cor = (0, 255, 0)  # Muda a cor do inimigo para preto quando ele morre
         self.vivo = False  # Marca o inimigo como morto
+        gerar_drop(self.scene, self.rect.centerx, self.rect.centery)
     def take_damage(self, amount):
         if not self.vivo:
             return  # Se o inimigo já estiver morto, não faz nada
