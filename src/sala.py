@@ -8,7 +8,12 @@ from config import (
     TILE_PORTAL,
     TILE_SAIDA,
 )
-from mapa import TipoSala, carregar_tmx_individual, carregar_tmx_candidatos, CONFIG_FASES
+from mapa import (
+    TipoSala,
+    carregar_tmx_individual,
+    encontrar_tmx_correspondente,
+    CONFIG_FASES,
+)
 
 
 # ==========================================================
@@ -18,7 +23,7 @@ from mapa import TipoSala, carregar_tmx_individual, carregar_tmx_candidatos, CON
 class Sala:
     DIRECOES_VALIDAS = {'N', 'S', 'O', 'L'}
 
-    def __init__(self, gx, gy, tipo, fase_alvo=None, tmx_data=None):
+    def __init__(self, gx, gy, tipo, fase_alvo=None, tmx_data=None, carregar_tmx=True):
         self.gx = gx
         self.gy = gy
         self.tipo = tipo
@@ -38,9 +43,10 @@ class Sala:
         self.direcoes_in = set()
         self.direcoes_out = set()
 
-        self.carregar_dados_sala(tmx_data_fornecido=tmx_data)
-        
-        
+        if carregar_tmx or tmx_data is not None:
+            self.carregar_dados_sala(tmx_data_fornecido=tmx_data)
+        else:
+            self._gerar_grid_padrao()
 
     @classmethod
     def interpretar_direcoes_estatico(cls, valor):
@@ -85,6 +91,44 @@ class Sala:
     def _interpretar_direcoes(self, valor):
         return self.interpretar_direcoes_estatico(valor)
 
+    def _gerar_grid_padrao(self):
+        self.grid = [
+            [
+                1 if (
+                    y == 0
+                    or y == SALA_ALTURA_TILES - 1
+                    or x == 0
+                    or x == SALA_LARGURA_TILES - 1
+                )
+                else 0
+                for x in range(SALA_LARGURA_TILES)
+            ]
+            for y in range(SALA_ALTURA_TILES)
+        ]
+
+    def _configurar_portal_se_necessario(self):
+        deve_ter_portal = (
+            self.tipo in (
+                TipoSala.INICIO,
+                TipoSala.LOJA,
+                TipoSala.TESOURO,
+                TipoSala.SAIDA
+            )
+            or (
+                self.tipo in (TipoSala.COMBATE, TipoSala.COMBATE_FINAL)
+                and random.random() < 0.35
+            )
+        )
+
+        if deve_ter_portal:
+            tx = SALA_LARGURA_TILES // 2 - 1
+            ty = SALA_ALTURA_TILES - 2
+
+            if ty < len(self.grid) and tx < len(self.grid[ty]):
+                self.grid[ty][tx] = TILE_SAIDA if self.tipo == TipoSala.SAIDA else TILE_PORTAL
+                self.tem_portal = True
+                self.pos_portal = (tx, ty)
+
     def carregar_dados_sala(self, tmx_data_fornecido=None):
         self.grid = []
         self.objetos = []
@@ -104,7 +148,11 @@ class Sala:
                 ) from erro
 
         if self.tmx_data is not None:
-            self.direcoes_in, self.direcoes_out = self.extrair_in_out_tmx(self.tmx_data)
+            tmx_in, tmx_out = self.extrair_in_out_tmx(self.tmx_data)
+            if not self.direcoes_in:
+                self.direcoes_in = tmx_in
+            if not self.direcoes_out:
+                self.direcoes_out = tmx_out
 
             for y in range(SALA_ALTURA_TILES):
                 linha = []
@@ -146,44 +194,13 @@ class Sala:
                             'propriedades': obj.properties
                         })
         else:
-            self.direcoes_in = self.DIRECOES_VALIDAS.copy()
-            self.direcoes_out = self.DIRECOES_VALIDAS.copy()
+            if not self.direcoes_in:
+                self.direcoes_in = self.DIRECOES_VALIDAS.copy()
+            if not self.direcoes_out:
+                self.direcoes_out = self.DIRECOES_VALIDAS.copy()
+            self._gerar_grid_padrao()
 
-            self.grid = [
-                [
-                    1 if (
-                        y == 0
-                        or y == SALA_ALTURA_TILES - 1
-                        or x == 0
-                        or x == SALA_LARGURA_TILES - 1
-                    )
-                    else 0
-                    for x in range(SALA_LARGURA_TILES)
-                ]
-                for y in range(SALA_ALTURA_TILES)
-            ]
-
-        deve_ter_portal = (
-            self.tipo in (
-                TipoSala.INICIO,
-                TipoSala.LOJA,
-                TipoSala.TESOURO,
-                TipoSala.SAIDA
-            )
-            or (
-                self.tipo in (TipoSala.COMBATE, TipoSala.COMBATE_FINAL)
-                and random.random() < 0.35
-            )
-        )
-
-        if deve_ter_portal:
-            tx = SALA_LARGURA_TILES // 2 - 1
-            ty = SALA_ALTURA_TILES - 2
-
-            if ty < len(self.grid) and tx < len(self.grid[ty]):
-                self.grid[ty][tx] = TILE_SAIDA if self.tipo == TipoSala.SAIDA else TILE_PORTAL
-                self.tem_portal = True
-                self.pos_portal = (tx, ty)
+        self._configurar_portal_se_necessario()
 
     def aplicar_conexoes(self):
         """Abre passagens nas paredes da sala utilizando os valores de vãos da fase."""
@@ -251,71 +268,62 @@ class GeradorMapaDeadCells:
         self.tem_saida = True
         self.salas_isoladas = []
         self.salas = {}
-        
-        # Registro de diagnóstico para falhas de geração
+
         self._diagnostico_falhas = []
         self._ultimo_motivo = ""
-        
-    def _validar_saidas_obrigatorias(self):
+
+    def _atribuir_in_out_das_conexoes(self, entrada_por_pos=None):
+        """
+        Define direcoes_in e direcoes_out de cada sala a partir do mapa gerado.
+        - Sala INICIO tem sempre out: {'L'}.
+        - Sala SAIDA tem sempre in: {'O'}.
+        """
+        entrada_por_pos = entrada_por_pos or {}
         for pos, sala in self.salas.items():
-            # Salas genéricas sem arquivo TMX não exigem que todas as 4 direções sejam usadas
-            if sala.tmx_data is None:
-                continue
+            dir_entrada = entrada_por_pos.get(pos)
+            if dir_entrada is not None:
+                sala.direcoes_in = {dir_entrada}
+                sala.direcoes_out = set(sala.conexoes) - {dir_entrada}
+            else:
+                sala.direcoes_in = set()
+                sala.direcoes_out = set(sala.conexoes)
 
-            faltando = sala.direcoes_out - sala.conexoes
-            if faltando:
-                self._ultimo_motivo = (
-                    f"Sala {sala.tipo.name} em {pos} deixou saídas obrigatórias sem conexão: "
-                    f"faltando={sorted(faltando)} (out={sorted(sala.direcoes_out)}, conexoes={sorted(sala.conexoes)})."
-                )
-                return False
-        return True
+            if sala.tipo == TipoSala.INICIO:
+                sala.direcoes_out = {'L'}
+                sala.conexoes.add('L')
+            elif sala.tipo == TipoSala.SAIDA:
+                sala.direcoes_in = {'O'}
+                sala.conexoes.add('O')
 
-    def _escolher_sala_compativel(self, gx, gy, tipo, sala_origem, direcao_saida):
-        """Escolhe aleatoriamente entre as variantes TMX do tipo cuja entrada 'in' aceita a conexão."""
-        if direcao_saida not in sala_origem.direcoes_out:
-            self._ultimo_motivo = (
-                f"Sala {sala_origem.tipo} em {(sala_origem.gx, sala_origem.gy)} "
-                f"não permite saída '{direcao_saida}' (out={sorted(sala_origem.direcoes_out)})."
+    def _resolver_tmxs_do_mapa(self):
+        """Após gerar o mapa e definir tipo/in/out, encontra e carrega os TMX correspondentes."""
+        for pos, sala in self.salas.items():
+            tmx_escolhido = encontrar_tmx_correspondente(
+                tipo_sala=sala.tipo,
+                direcoes_in=sala.direcoes_in,
+                direcoes_out=sala.direcoes_out,
+                extrair_in_out_fn=Sala.extrair_in_out_tmx,
+                fase_alvo=self.fase_atual,
             )
-            return None
-
-        oposta = self.DIRECOES[direcao_saida][2]
-        candidatos = carregar_tmx_candidatos(tipo, self.fase_atual)
-
-        if not candidatos:
-            return Sala(gx, gy, tipo, fase_alvo=self.fase_atual, tmx_data=None)
-
-        compativeis = []
-        entradas_encontradas = []
-        for nome_arq, tmx_data in candidatos:
-            dir_in, _ = Sala.extrair_in_out_tmx(tmx_data)
-            entradas_encontradas.append(f"{nome_arq}: in={sorted(dir_in)}")
-            if oposta in dir_in:
-                compativeis.append(tmx_data)
-
-        if not compativeis:
-            self._ultimo_motivo = (
-                f"Nenhum TMX de '{tipo.name}' (fase {self.fase_atual}) possui entrada '{oposta}' "
-                f"para conectar vindo de '{direcao_saida}'. Disponíveis: {', '.join(entradas_encontradas)}"
-            )
-            return None
-
-        tmx_escolhido = random.choice(compativeis)
-        return Sala(gx, gy, tipo, fase_alvo=self.fase_atual, tmx_data=tmx_escolhido)
+            if tmx_escolhido is not None:
+                sala.carregar_dados_sala(tmx_data_fornecido=tmx_escolhido)
+            else:
+                sala._gerar_grid_padrao()
+                sala._configurar_portal_se_necessario()
 
     def _gerar_layout_fase_zero(self):
         self.salas.clear()
 
-        sala_inicio = Sala(0, 0, TipoSala.INICIO, fase_alvo=self.fase_atual)
-        sala_saida = self._escolher_sala_compativel(1, 0, TipoSala.SAIDA, sala_inicio, 'L')
-        if sala_saida is None:
-            sala_saida = Sala(1, 0, TipoSala.SAIDA, fase_alvo=self.fase_atual)
+        sala_inicio = Sala(0, 0, TipoSala.INICIO, fase_alvo=self.fase_atual, carregar_tmx=False)
+        sala_saida = Sala(1, 0, TipoSala.SAIDA, fase_alvo=self.fase_atual, carregar_tmx=False)
 
         self._conectar(sala_inicio, sala_saida, 'L')
 
         self.salas[(0, 0)] = sala_inicio
         self.salas[(1, 0)] = sala_saida
+
+        self._atribuir_in_out_das_conexoes({(1, 0): 'O'})
+        self._resolver_tmxs_do_mapa()
 
         for sala in self.salas.values():
             sala.aplicar_conexoes()
@@ -323,8 +331,6 @@ class GeradorMapaDeadCells:
         return self.salas
 
     def gerar(self):
-        from collections import Counter
-
         config_salas = self.config_fase.get("salas_principais", 15)
         if isinstance(config_salas, tuple):
             self.num_salas_principais = random.randint(config_salas[0], config_salas[1])
@@ -340,13 +346,11 @@ class GeradorMapaDeadCells:
             self.salas.clear()
             self._ultimo_motivo = "Layout principal atingiu limite de iterações ou ficou sem espaço."
 
-            if (
-                self._tentar_gerar_layout()
-                and self._validar_caminho_ate_saida()
-                and self._validar_saidas_obrigatorias()
-            ):
+            if self._tentar_gerar_layout() and self._validar_caminho_ate_saida():
                 for tipo, gx, gy in self.salas_isoladas:
                     self.adicionar_sala_isolada(tipo, gx, gy)
+
+                self._resolver_tmxs_do_mapa()
 
                 for sala in self.salas.values():
                     sala.aplicar_conexoes()
@@ -356,21 +360,9 @@ class GeradorMapaDeadCells:
             self._diagnostico_falhas.append(self._ultimo_motivo)
 
         self.salas.clear()
-        contagem = Counter(self._diagnostico_falhas).most_common(5)
-        resumo_erros = "\n".join(
-            f"  - [{qtd}x] {motivo}" for motivo, qtd in contagem
-        )
         raise RuntimeError(
             f"Não foi possível gerar um mapa válido para a Fase {self.fase_atual} "
-            f"após {self.max_tentativas} tentativas.\n"
-            f"Principais motivos de falha:\n{resumo_erros}"
-        )
-
-    def _pode_conectar(self, origem, destino, direcao):
-        oposta = self.DIRECOES[direcao][2]
-        return (
-            direcao in origem.direcoes_out
-            and oposta in destino.direcoes_in
+            f"após {self.max_tentativas} tentativas."
         )
 
     def _conectar(self, origem, destino, direcao):
@@ -424,12 +416,7 @@ class GeradorMapaDeadCells:
                 f"Posição {(gx, gy)} ocupada ou adjacente a outra sala."
             )
 
-        sala = Sala(gx, gy, tipo, fase_alvo=self.fase_atual)
-        if sala.direcoes_in or sala.direcoes_out:
-            raise ValueError(
-                f"A sala isolada {tipo} precisa ter in e out vazios."
-            )
-
+        sala = Sala(gx, gy, tipo, fase_alvo=self.fase_atual, carregar_tmx=False)
         self.salas[(gx, gy)] = sala
         return sala
 
@@ -455,16 +442,22 @@ class GeradorMapaDeadCells:
         }
 
     def _tentar_gerar_layout(self):
-        self.salas[(0, 0)] = Sala(0, 0, TipoSala.INICIO, fase_alvo=self.fase_atual)
+        self.salas[(0, 0)] = Sala(0, 0, TipoSala.INICIO, fase_alvo=self.fase_atual, carregar_tmx=False)
         caminho = [(0, 0)]
-
-        if not self.salas[(0, 0)].direcoes_out:
-            return True
+        entradas_mapa = {}
 
         if self.num_salas_principais == 1:
+            self._atribuir_in_out_das_conexoes(entradas_mapa)
             return True
 
-        pilha = [self._criar_estado((0, 0), 'L', 0)]
+        # Sala INICIO sai sempre por 'L'
+        pilha = [{
+            'posicao': (0, 0),
+            'direcao': 'L',
+            'passos': 0,
+            'direcoes': ['L'],
+            'indice': 0
+        }]
         iteracoes = 0
         max_iteracoes = 3000
 
@@ -480,13 +473,14 @@ class GeradorMapaDeadCells:
 
                 pilha.pop()
                 posicao_removida = caminho.pop()
+                entradas_mapa.pop(posicao_removida, None)
                 self._remover_sala(posicao_removida)
                 continue
 
             direcao = estado['direcoes'][estado['indice']]
             estado['indice'] += 1
 
-            dx, dy, _ = self.DIRECOES[direcao]
+            dx, dy, oposta = self.DIRECOES[direcao]
             nx = cx + dx
             ny = cy + dy
 
@@ -499,6 +493,10 @@ class GeradorMapaDeadCells:
                 and len(caminho) == self.num_salas_principais - 2
             )
 
+            # Garante que a sala SAIDA receba entrada sempre por 'O' (logo, vinda de 'L')
+            if eh_ultima and self.tem_saida and oposta != 'O':
+                continue
+
             if eh_ultima and self.tem_saida:
                 tipo = TipoSala.SAIDA
             elif eh_combate_final:
@@ -506,16 +504,16 @@ class GeradorMapaDeadCells:
             else:
                 tipo = TipoSala.COMBATE
 
-            nova_sala = self._escolher_sala_compativel(nx, ny, tipo, sala_atual, direcao)
-            if nova_sala is None:
-                continue
-
+            nova_sala = Sala(nx, ny, tipo, fase_alvo=self.fase_atual, carregar_tmx=False)
             self._conectar(sala_atual, nova_sala, direcao)
             self.salas[(nx, ny)] = nova_sala
+            entradas_mapa[(nx, ny)] = oposta
             caminho.append((nx, ny))
 
             if eh_ultima:
-                self._gerar_ramificacoes()
+                self._atribuir_in_out_das_conexoes(entradas_mapa)
+                self._gerar_ramificacoes(entradas_mapa)
+                self._atribuir_in_out_das_conexoes(entradas_mapa)
                 return True
 
             novos_passos = (
@@ -530,110 +528,83 @@ class GeradorMapaDeadCells:
 
         return False
 
-    def _criar_ramo_na_direcao(self, cx, cy, dir_galho, tamanho_ala, recompensa_final):
-        dx, dy, _ = self.DIRECOES[dir_galho]
-        nx, ny = cx + dx, cy + dy
-
-        if not self._pode_posicionar(nx, ny, cx, cy):
-            return False
-
-        tipo_inicial = recompensa_final if tamanho_ala == 1 else TipoSala.COMBATE
-        primeira_sala = self._escolher_sala_compativel(
-            nx, ny, tipo_inicial, self.salas[(cx, cy)], dir_galho
-        )
-        if primeira_sala is None:
-            return False
-
-        atual_x, atual_y = cx, cy
-        direcao = dir_galho
-        coordenadas_criadas = []
-
-        for passo in range(tamanho_ala):
-            if passo == 1 and direcao in ('N', 'S'):
-                direcao = random.choice(['L', 'O'])
-
-            dx, dy, _ = self.DIRECOES[direcao]
-            nx, ny = atual_x + dx, atual_y + dy
-
-            if not self._pode_posicionar(nx, ny, atual_x, atual_y):
-                self._remover_ramo(coordenadas_criadas)
-                return False
-
-            eh_ponta = (passo == tamanho_ala - 1)
-            tipo_nova = recompensa_final if eh_ponta else TipoSala.COMBATE
-            sala_atual = self.salas[(atual_x, atual_y)]
-
-            nova_sala = (
-                primeira_sala
-                if passo == 0
-                else self._escolher_sala_compativel(nx, ny, tipo_nova, sala_atual, direcao)
+    def _gerar_ramificacoes(self, entradas_mapa):
+        for i in range(self.qtd_ramificacoes):
+            recompensa_final = (
+                TipoSala.TESOURO
+                if i % 3 != 0
+                else TipoSala.LOJA
             )
 
-            if nova_sala is None:
-                self._remover_ramo(coordenadas_criadas)
-                return False
+            tamanho_ala = random.choices(
+                [1, 2, 3, 4],
+                weights=[2, 4, 3, 2]
+            )[0]
 
-            self._conectar(sala_atual, nova_sala, direcao)
-            self.salas[(nx, ny)] = nova_sala
-            coordenadas_criadas.append((nx, ny))
-
-            atual_x, atual_y = nx, ny
-
-        return True
-
-    def _gerar_ramificacoes(self):
-        ramificacoes_criadas = 0
-
-        # 1. OBRIGATÓRIO: Preenche todas as saídas 'out' que ficaram abertas
-        # Usa um loop while porque novas salas criadas no ramo também podem ter múltiplos 'out'
-        while True:
-            pendencias = [
-                (pos, direcao)
-                for pos, sala in self.salas.items()
-                if sala.tmx_data is not None
-                for direcao in (sala.direcoes_out - sala.conexoes)
-            ]
-            if not pendencias:
-                break
-
-            algo_criado = False
-            for (cx, cy), direcao in pendencias:
-                recompensa = TipoSala.TESOURO if ramificacoes_criadas % 3 != 0 else TipoSala.LOJA
-                tamanho = random.choices([1, 2, 3], weights=[3, 4, 2])[0]
-
-                if self._criar_ramo_na_direcao(cx, cy, direcao, tamanho, recompensa):
-                    ramificacoes_criadas += 1
-                    algo_criado = True
-                else:
-                    # Se não couber um ramo maior, tenta fechar imediatamente com sala de 1 bloco (Tesouro/Loja)
-                    if self._criar_ramo_na_direcao(cx, cy, direcao, 1, recompensa):
-                        ramificacoes_criadas += 1
-                        algo_criado = True
-
-            # Se houver pendência impossível de resolver (bloqueada por vizinhos), aborta para tentar outro layout
-            if not algo_criado:
-                break
-
-        # 2. OPCIONAL: Completa com ramificações extras até atingir qtd_ramificacoes
-        for i in range(ramificacoes_criadas, self.qtd_ramificacoes):
-            recompensa_final = TipoSala.TESOURO if i % 3 != 0 else TipoSala.LOJA
-            tamanho_ala = random.choices([1, 2, 3, 4], weights=[2, 4, 3, 2])[0]
-
+            # INICIO tem apenas out: 'L', então ramificações partem de COMBATE
             candidatos = [
-                pos for pos, sala in self.salas.items()
-                if sala.tipo in (TipoSala.COMBATE, TipoSala.INICIO)
+                posicao
+                for posicao, sala in self.salas.items()
+                if sala.tipo == TipoSala.COMBATE
                 and len(sala.conexoes) <= 2
             ]
+
+            if not candidatos:
+                continue
+
             random.shuffle(candidatos)
 
             for cx, cy in candidatos:
-                dirs_iniciais = list(self.salas[(cx, cy)].direcoes_out - self.salas[(cx, cy)].conexoes)
+                dirs_iniciais = ['L', 'O', 'S', 'N']
                 random.shuffle(dirs_iniciais)
 
-                if any(
-                    self._criar_ramo_na_direcao(cx, cy, d, tamanho_ala, recompensa_final)
-                    for d in dirs_iniciais
-                ):
+                dir_galho = None
+                for d in dirs_iniciais:
+                    dx, dy, _ = self.DIRECOES[d]
+                    if self._pode_posicionar(cx + dx, cy + dy, cx, cy):
+                        dir_galho = d
+                        break
+
+                if dir_galho is None:
+                    continue
+
+                atual_x, atual_y = cx, cy
+                direcao = dir_galho
+                coordenadas_criadas = []
+                falhou = False
+
+                for passo in range(tamanho_ala):
+                    if passo == 1 and direcao in ('N', 'S'):
+                        direcao = random.choice(['L', 'O'])
+
+                    dx, dy, oposta = self.DIRECOES[direcao]
+                    nx = atual_x + dx
+                    ny = atual_y + dy
+
+                    if not self._pode_posicionar(nx, ny, atual_x, atual_y):
+                        falhou = True
+                        break
+
+                    eh_ponta = (passo == tamanho_ala - 1)
+                    tipo_nova = recompensa_final if eh_ponta else TipoSala.COMBATE
+
+                    sala_atual = self.salas[(atual_x, atual_y)]
+                    nova_sala = Sala(nx, ny, tipo_nova, fase_alvo=self.fase_atual, carregar_tmx=False)
+
+                    self._conectar(sala_atual, nova_sala, direcao)
+                    self.salas[(nx, ny)] = nova_sala
+                    entradas_mapa[(nx, ny)] = oposta
+                    coordenadas_criadas.append((nx, ny))
+
+                    atual_x, atual_y = nx, ny
+
+                if falhou:
+                    for coord in reversed(coordenadas_criadas):
+                        entradas_mapa.pop(coord, None)
+                    self._remover_ramo(coordenadas_criadas)
+                    continue
+
+                if coordenadas_criadas:
                     break
 
     def _validar_caminho_ate_saida(self):
@@ -641,10 +612,7 @@ class GeradorMapaDeadCells:
             return True
 
         inicio = self.salas.get((0, 0))
-        if inicio is not None and not inicio.direcoes_out:
-            return True
-
-        if self.num_salas_principais == 1:
+        if inicio is not None and self.num_salas_principais == 1:
             return True
 
         visitados = {(0, 0)}

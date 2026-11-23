@@ -1,6 +1,7 @@
 from enum import Enum
 import glob
 import os
+import random
 import pytmx
 
 class TipoSala(Enum):
@@ -53,8 +54,8 @@ CONFIG_FASES = {
     1: {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
-        "salas_principais": (8, 12),
-        "ramificacoes": 10,
+        "salas_principais": 10,
+        "ramificacoes": 8,
         "layout_estilo": "comum",
     },
     2: {
@@ -67,14 +68,24 @@ CONFIG_FASES = {
     3: {
         "lateral_y": (7, 9),
         "vertical_x": (30, 32),
-        "salas_principais": (15, 20),
-        "ramificacoes": 10,
+        "salas_principais": (13, 15),
+        "ramificacoes": 15,
         "layout_estilo": "comum",
     },
 }
 
 FASE_ATIVA = CONFIG_FASES.get(fase, CONFIG_FASES[1])
 CACHE_TMX_INDIVIDUAIS = {}
+
+ESPELHO_HORIZONTAL = {
+    'O': 'L',
+    'L': 'O',
+    'N': 'N',
+    'S': 'S',
+}
+
+def _espelhar_direcoes(direcoes):
+    return {ESPELHO_HORIZONTAL.get(d, d) for d in (direcoes or ())}
 
 def _carregar_arquivo_tmx(arquivo_tmx, fase_usar, tipo_sala):
     chave_cache = (fase_usar, tipo_sala, arquivo_tmx)
@@ -105,3 +116,42 @@ def carregar_tmx_individual(tipo_sala, fase_alvo=None):
     """Mantido por compatibilidade: retorna o primeiro TMX encontrado."""
     candidatos = carregar_tmx_candidatos(tipo_sala, fase_alvo)
     return candidatos[0][1] if candidatos else None
+
+def encontrar_tmx_correspondente(tipo_sala, direcoes_in, direcoes_out, extrair_in_out_fn, fase_alvo=None):
+    """
+    Busca um TMX compatível com o tipo_sala e com os conjuntos direcoes_in e direcoes_out.
+    Prioriza correspondência exata de 'in' e 'out'; se houver múltiplas opções, escolhe aleatoriamente.
+    """
+    candidatos = carregar_tmx_candidatos(tipo_sala, fase_alvo)
+    if not candidatos:
+        return None
+
+    exatos = []
+    compativeis_parciais = []
+
+    req_in = set(direcoes_in or ())
+    req_out = set(direcoes_out or ())
+
+    for _, tmx_data in candidatos:
+        tmx_in, tmx_out = extrair_in_out_fn(tmx_data)
+
+        if tmx_in == req_in and tmx_out == req_out:
+            exatos.append(tmx_data)
+        elif req_in.issubset(tmx_in) and req_out.issubset(tmx_out):
+            compativeis_parciais.append(tmx_data)
+
+        esp_in = _espelhar_direcoes(tmx_in)
+        esp_out = _espelhar_direcoes(tmx_out)
+
+        if (tmx_in == req_in and tmx_out == req_out) or (esp_in == req_in and esp_out == req_out):
+            exatos.append(tmx_data)
+        elif (req_in.issubset(tmx_in) and req_out.issubset(tmx_out)) or (
+            req_in.issubset(esp_in) and req_out.issubset(esp_out)
+        ):
+            compativeis_parciais.append(tmx_data)
+
+    if exatos:
+        return random.choice(exatos)
+    if compativeis_parciais:
+        return random.choice(compativeis_parciais)
+    return None
