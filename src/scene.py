@@ -276,6 +276,15 @@ class Scene:
                             self.spawn_y = obj.y
                             if self.jogador is not None:
                                 self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
+                        #PROVISORIO PARA TESTAR, APAGAR DPS. Testa se o maneki neko aparece e, se for coletado, continua no inventario apos morrer
+                            neko_teste = ManekiNeko(obj.x + 60, obj.y - 30, 91, 93)
+                            neko_teste.scene = self
+                            self.coletaveis.append(neko_teste) 
+
+                        #PROVISORIO PARA TESTAR O NIGIRI
+                            nigiri_teste = Nigiri(obj.x + 60, obj.y + 50, 91, 93, 35)
+                            nigiri_teste.scene = self
+                            self.coletaveis.append(nigiri_teste)
                         elif obj.type == "coletavel":
                             if obj.name == "moeda":
                                 coletavel = Moeda(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, valor=1)
