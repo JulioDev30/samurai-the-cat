@@ -55,7 +55,7 @@ CONFIG_FASES = {
         "lateral_y": (3, 5),
         "vertical_x": (23, 25),
         "salas_principais": 10,
-        "ramificacoes": 8,
+        "ramificacoes": 10,
         "layout_estilo": "comum",
     },
     2: {
@@ -121,8 +121,10 @@ def encontrar_tmx_correspondente(tipo_sala, direcoes_in, direcoes_out, extrair_i
     """
     Busca um TMX compatível com o tipo_sala e com os conjuntos direcoes_in e direcoes_out.
     Prioriza correspondência exata de 'in' e 'out'; se houver múltiplas opções, escolhe aleatoriamente.
+    Nas fases 2 e 3, salas de TESOURO ou LOJA com entrada única 'O' ou 'L' não usam espelhamento.
     """
-    candidatos = carregar_tmx_candidatos(tipo_sala, fase_alvo)
+    fase_usar = fase_alvo if fase_alvo is not None else fase
+    candidatos = carregar_tmx_candidatos(tipo_sala, fase_usar)
     if not candidatos:
         return None
 
@@ -132,22 +134,30 @@ def encontrar_tmx_correspondente(tipo_sala, direcoes_in, direcoes_out, extrair_i
     req_in = set(direcoes_in or ())
     req_out = set(direcoes_out or ())
 
+    bloquear_espelho = (
+        fase_usar in (2, 3)
+        and tipo_sala in (TipoSala.TESOURO, TipoSala.LOJA)
+        and req_in in ({'O'}, {'L'})
+    )
+
     for _, tmx_data in candidatos:
         tmx_in, tmx_out = extrair_in_out_fn(tmx_data)
 
-        if tmx_in == req_in and tmx_out == req_out:
-            exatos.append(tmx_data)
-        elif req_in.issubset(tmx_in) and req_out.issubset(tmx_out):
-            compativeis_parciais.append(tmx_data)
+        match_exato_direto = (tmx_in == req_in and tmx_out == req_out)
+        match_parcial_direto = (req_in.issubset(tmx_in) and req_out.issubset(tmx_out))
 
-        esp_in = _espelhar_direcoes(tmx_in)
-        esp_out = _espelhar_direcoes(tmx_out)
+        match_exato_espelho = False
+        match_parcial_espelho = False
 
-        if (tmx_in == req_in and tmx_out == req_out) or (esp_in == req_in and esp_out == req_out):
+        if not bloquear_espelho:
+            esp_in = _espelhar_direcoes(tmx_in)
+            esp_out = _espelhar_direcoes(tmx_out)
+            match_exato_espelho = (esp_in == req_in and esp_out == req_out)
+            match_parcial_espelho = (req_in.issubset(esp_in) and req_out.issubset(esp_out))
+
+        if match_exato_direto or match_exato_espelho:
             exatos.append(tmx_data)
-        elif (req_in.issubset(tmx_in) and req_out.issubset(tmx_out)) or (
-            req_in.issubset(esp_in) and req_out.issubset(esp_out)
-        ):
+        elif match_parcial_direto or match_parcial_espelho:
             compativeis_parciais.append(tmx_data)
 
     if exatos:
