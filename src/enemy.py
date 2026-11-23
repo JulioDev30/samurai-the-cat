@@ -87,6 +87,18 @@ class Enemy:
     def atualizar(self, dt):
         if not self.vivo:
             return  # Se o inimigo estiver morto, não atualiza nada
+        if self.scene is not None and self.scene.jogador is not None:
+            x_jogador = self.scene.jogador.rect.centerx
+            x_inimigo = self.rect.centerx
+            if x_jogador > x_inimigo:
+                direcao_x = 1
+            elif x_jogador < x_inimigo:
+                direcao_x = -1
+            else:
+                direcao_x = 0
+            velocidade = 100
+            self.pos_x += direcao_x * velocidade * dt
+            self.rect.x = int(self.pos_x)
         
         if self.atk_timer > 0:
             self.atk_timer -= dt
