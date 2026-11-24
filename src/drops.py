@@ -18,10 +18,9 @@ def gerar_drop(scene: "Scene | None", x, y):
         item = ManekiNeko(x, y, 91, 93)
     elif valor <= 40:
         item = Nigiri(x, y, 91, 93, 20)
-    elif valor > 40:
-        n_moedas = random.randint(15, 45)
-        scene.jogador.moedas += n_moedas
-        print(f"{n_moedas} moedas recebidas")
+    n_moedas = random.randint(5, 15)
+    scene.jogador.moedas += n_moedas
+    print(f"{n_moedas} moedas recebidas")
 
     #     para quando os anéis forem implementados
     # elif valor >= 90:
