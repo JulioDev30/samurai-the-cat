@@ -240,9 +240,9 @@ class Scene:
                     base_py + SALA_ALTURA_TILES * TILE_SIZE < 0 or base_py > ALTURA_TELA):
                 continue
 
-            fundo_rect = pygame.Rect(base_px, base_py, SALA_LARGURA_TILES * TILE_SIZE, SALA_ALTURA_TILES * TILE_SIZE)
+            
             cor_tint = cores_tipo[sala.tipo]
-            pygame.draw.rect(tela, (cor_tint[0] // 6, cor_tint[1] // 6, cor_tint[2] // 6), fundo_rect)
+            
 
             if sala.tmx_data is not None:
                 for layer_idx, layer in enumerate(sala.tmx_data.layers):
