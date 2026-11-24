@@ -4,12 +4,14 @@ import mapa
 from config import *
 from sala import GeradorMapaDeadCells
 from scene import Scene
+from parallax import ParallaxBackground
 
 def main():
     pygame.init()
     tela = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA))
     pygame.display.set_caption(GAME_TITLE)
     clock = pygame.time.Clock()
+    parallax = ParallaxBackground(fase_inicial=mapa.fase)
     
     fonte_ui = pygame.font.Font(None, 24)
 
@@ -50,6 +52,7 @@ def main():
         scene.atualizar(dt)
 
         tela.fill(COR_FUNDO)
+        parallax.desenhar(tela, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
         scene.desenhar(tela, dt)
 
         hud_controles = fonte_ui.render("[A/D] Mover | [ESPAÇO] Pulo | [W/S] Escadas | [R] Novo Mapa", True, COR_TEXTO)

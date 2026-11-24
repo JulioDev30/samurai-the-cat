@@ -84,6 +84,24 @@ ESPELHO_HORIZONTAL = {
     'S': 'S',
 }
 
+FUNDO_PARALLAX_FASES = {
+    0: {"imagem": "assets/sprites/cenários/cenário vila.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (18, 22, 36)},
+    1: {"imagem": "assets/sprites/cenários/cenário fase 1 floresta.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (22, 16, 28)},
+    2: {"imagem": "assets/sprites/cenários/cenario fase 2.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (14, 24, 32)},
+    3: {"imagem": "assets/sprites/cenários/fase 3 16 bit.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (32, 14, 18)},
+}
+
+def obter_fundo_parallax(fase_atual):
+    if fase_atual in FUNDO_PARALLAX_FASES:
+        return FUNDO_PARALLAX_FASES[fase_atual]
+    fases_ordenadas = sorted(FUNDO_PARALLAX_FASES.keys())
+    return FUNDO_PARALLAX_FASES[fases_ordenadas[-1]] if fases_ordenadas else {
+        "imagem": None,
+        "fator_x": 0.15,
+        "fator_y": 0.08,
+        "cor_fallback": (20, 20, 32),
+    }
+
 def _espelhar_direcoes(direcoes):
     return {ESPELHO_HORIZONTAL.get(d, d) for d in (direcoes or ())}
 
