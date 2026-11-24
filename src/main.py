@@ -4,12 +4,14 @@ import mapa
 from config import *
 from sala import GeradorMapaDeadCells
 from scene import Scene
+from hud import HUD
 
 def main():
     pygame.init()
     tela = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA))
     pygame.display.set_caption(GAME_TITLE)
     clock = pygame.time.Clock()
+    hud = HUD()
     
     fonte_ui = pygame.font.Font(None, 24)
 
@@ -51,26 +53,8 @@ def main():
 
         tela.fill(COR_FUNDO)
         scene.desenhar(tela, dt)
+        hud.desenhar(tela, scene)
 
-        hud_controles = fonte_ui.render("[A/D] Mover | [ESPAÇO] Pulo | [W/S] Escadas | [R] Novo Mapa", True, COR_TEXTO)
-        tela.blit(hud_controles, (20, 20))
-        
-        inf_jump_status = "[J] [X] Infinite Jump" if scene.Infinite_jump_debug else "[J] [ ] Infinite Jump"
-        deb_all_status = "[P] [X] All" if scene.All_colision_debug else "[P] [ ] All"
-        deb_tile_status = "[T] [X] Tiles" if scene.Tile_colision_debug else "[T] [ ] Tiles"
-        deb_entities_status = "[E] [X] Entities" if scene.Entities_colision_debug else "[E] [ ] Entities"
-        deb_coletables_status = "[C] [X] Coletables" if scene.Coletables_colision_debug else "[C] [ ] Coletables"
-        hud_debug = fonte_ui.render(f"Debug: {deb_all_status} | {deb_tile_status} | {deb_entities_status} | {deb_coletables_status} | {inf_jump_status} | [F1] Ocultar Mapa", True, COR_TEXTO)
-        tela.blit(hud_debug, (20, 48))        
-        
-        hud_debug2 = fonte_ui.render(f"[F2] Enquadrar Camera na Sala: {'[X]' if scene.Enquadrar_camera_Sala else '[ ]'}", True, COR_TEXTO)
-        tela.blit(hud_debug2, (20, 96))
-        vida_atual = getattr(scene.jogador, 'vida', 0)
-        moedas_atuais = getattr(scene.jogador, 'moedas', 0)
-        manekis = getattr(scene.jogador, 'manekinekos', 0)
-        hud_status = fonte_ui.render(f"Vida: {vida_atual} | Moedas: {moedas_atuais} | Maneki-nekos: {manekis}", True, COR_VIDA)
-        tela.blit(hud_status, (20, 70))
-        
         pygame.display.flip()
 
     pygame.quit()
