@@ -7,10 +7,12 @@ from config import (
     SALA_ALTURA_TILES,
     TILE_PORTAL,
     TILE_SAIDA,
+    obter_tiles_especiais
 )
 from mapa import (
     TipoSala,
     carregar_tmx_individual,
+    carregar_tmx_individual_com_caminho,
     encontrar_tmx_correspondente,
     CONFIG_FASES,
 )
@@ -39,6 +41,9 @@ class Sala:
         self.grid = []
         self.tmx_data = tmx_data
         self.objetos = []
+        
+        self.arquivo_tmx = None
+        self.tiles_especiais = obter_tiles_especiais(None)
 
         self.direcoes_in = set()
         self.direcoes_out = set()
@@ -129,7 +134,10 @@ class Sala:
                 self.tem_portal = True
                 self.pos_portal = (tx, ty)
 
-    def carregar_dados_sala(self, tmx_data_fornecido=None):
+    def carregar_dados_sala(self, tmx_data_fornecido=None,arquivo_tmx=None):
+        if arquivo_tmx is not None:
+            self.arquivo_tmx = arquivo_tmx
+        self.tiles_especiais = obter_tiles_especiais(arquivo_tmx)
         self.grid = []
         self.objetos = []
         self.tem_portal = False
@@ -139,7 +147,8 @@ class Sala:
             self.tmx_data = tmx_data_fornecido
         else:
             try:
-                self.tmx_data = carregar_tmx_individual(self.tipo, self.fase_alvo)
+                self.arquivo_tmx, self.tmx_data = carregar_tmx_individual_com_caminho(self.tipo,self.fase_alvo)
+                self.tiles_especiais = obter_tiles_especiais(self.arquivo_tmx)
             except FileNotFoundError:
                 self.tmx_data = None
             except Exception as erro:
@@ -298,15 +307,16 @@ class GeradorMapaDeadCells:
     def _resolver_tmxs_do_mapa(self):
         """Após gerar o mapa e definir tipo/in/out, encontra e carrega os TMX correspondentes."""
         for pos, sala in self.salas.items():
-            tmx_escolhido = encontrar_tmx_correspondente(
+            candidato = encontrar_tmx_correspondente(
                 tipo_sala=sala.tipo,
                 direcoes_in=sala.direcoes_in,
                 direcoes_out=sala.direcoes_out,
                 extrair_in_out_fn=Sala.extrair_in_out_tmx,
                 fase_alvo=self.fase_atual,
             )
-            if tmx_escolhido is not None:
-                sala.carregar_dados_sala(tmx_data_fornecido=tmx_escolhido)
+            if candidato is not None:
+                arquivo_tmx,tmx_escolhido = candidato
+                sala.carregar_dados_sala(tmx_data_fornecido=tmx_escolhido,arquivo_tmx=arquivo_tmx)
             else:
                 sala._gerar_grid_padrao()
                 sala._configurar_portal_se_necessario()

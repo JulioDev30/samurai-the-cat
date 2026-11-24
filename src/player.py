@@ -156,7 +156,9 @@ class Player:
         tiles = []
         for gx in range(gx_min, gx_max + 1):
             for gy in range(gy_min, gy_max + 1):
-                sala = salas.get((gx, gy))
+                if TYPE_CHECKING:
+                    from sala import Sala #serve somente para o intelisense do python, sem impacto no codigo
+                sala: Sala = salas.get((gx, gy))
                 if not sala:
                     continue
                 base_x = gx * sala_largura_px
@@ -169,7 +171,7 @@ class Player:
                 for ty in range(ty_min, ty_max + 1):
                     for tx in range(tx_min, tx_max + 1):
                         tipo = sala.grid[ty][tx]
-                        if tipo not in TILES_ESPECIAIS: 
+                        if tipo not in sala.tiles_especiais: 
                             if tipo not in TILES_MEIO_SOLIDOS:
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
 
@@ -240,7 +242,7 @@ class Player:
         
         for tipo, tile_rect, sala, tx, ty in tiles:
             # CORREÇÃO X: Qualquer tile maior que 0 e que não seja especial, é sólido
-            if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
+            if tipo > 0 and tipo not in sala.tiles_especiais and self.rect.colliderect(tile_rect):
                 if self.vel_x > 0:
                     self.rect.right = tile_rect.left
                 elif self.vel_x < 0:
@@ -277,8 +279,8 @@ class Player:
         self.no_chao = False
 
         tiles = self.obter_tiles_proximos(self.scene.salas)
-        for tipo, tile_rect, _, _, _ in tiles:
-            if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
+        for tipo, tile_rect, sala, tx, ty in tiles:
+            if tipo > 0 and tipo not in sala.tiles_especiais and self.rect.colliderect(tile_rect):
                 if self.vel_y > 0:
                     self.rect.bottom = tile_rect.top
                     self.vel_y = 0

@@ -117,6 +117,10 @@ def carregar_tmx_individual(tipo_sala, fase_alvo=None):
     candidatos = carregar_tmx_candidatos(tipo_sala, fase_alvo)
     return candidatos[0][1] if candidatos else None
 
+def carregar_tmx_individual_com_caminho(tipo_sala, fase_alvo=None):
+    candidatos = carregar_tmx_candidatos(tipo_sala, fase_alvo)
+    return candidatos[0] if candidatos else (None, None)
+
 def encontrar_tmx_correspondente(tipo_sala, direcoes_in, direcoes_out, extrair_in_out_fn, fase_alvo=None):
     """
     Busca um TMX compatível com o tipo_sala e com os conjuntos direcoes_in e direcoes_out.
@@ -140,7 +144,7 @@ def encontrar_tmx_correspondente(tipo_sala, direcoes_in, direcoes_out, extrair_i
         and req_in in ({'O'}, {'L'})
     )
 
-    for _, tmx_data in candidatos:
+    for arquivo_tmx, tmx_data in candidatos:
         tmx_in, tmx_out = extrair_in_out_fn(tmx_data)
 
         match_exato_direto = (tmx_in == req_in and tmx_out == req_out)
@@ -156,9 +160,9 @@ def encontrar_tmx_correspondente(tipo_sala, direcoes_in, direcoes_out, extrair_i
             match_parcial_espelho = (req_in.issubset(esp_in) and req_out.issubset(esp_out))
 
         if match_exato_direto or match_exato_espelho:
-            exatos.append(tmx_data)
+            exatos.append((arquivo_tmx, tmx_data))
         elif match_parcial_direto or match_parcial_espelho:
-            compativeis_parciais.append(tmx_data)
+            compativeis_parciais.append((arquivo_tmx, tmx_data))
 
     if exatos:
         return random.choice(exatos)

@@ -53,3 +53,59 @@ TILE_SAIDA = -4
 TILES_MEIO_SOLIDOS= (17, 18, 19)  # IDs de tiles que são meio sólidos
 
 TILES_ESPECIAIS = (TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_ESCADA, TILE_ESCADA_2, TILE_SAIDA, TILE_ESPINHO, TILE_ESPINHO_2, TILE_ESPINHO_CIMA, TILE_ESPINHO_CIMA_2)# IDs de tiles que não são sólidos
+
+TILES_ESPECIAIS_PADRAO = frozenset((
+    TILE_VAZIO,
+    TILE_PORTAL,
+    TILE_CONEXAO,
+    TILE_SAIDA,
+    TILE_ESPINHO,
+    TILE_ESPINHO_2,
+    TILE_ESPINHO_CIMA,
+    TILE_ESPINHO_CIMA_2,
+))
+
+TILES_ESPECIAIS_PADRAO2 = frozenset((
+    TILE_VAZIO,
+    TILE_PORTAL,
+    TILE_CONEXAO,
+    TILE_SAIDA
+))
+
+TILES_ESPECIAIS_COMBATE_FASE_1 = frozenset((
+    TILE_VAZIO,
+    TILE_PORTAL,
+    TILE_CONEXAO,
+    TILE_SAIDA,
+    TILE_ESPINHO,
+    TILE_ESPINHO_2,
+    TILE_ESPINHO_CIMA,
+    TILE_ESPINHO_CIMA_2,
+    TILE_ESCADA,
+    TILE_ESCADA_2,
+))
+
+TILES_ESPECIAIS_POR_MAPA = {
+    "sala_combate_fase1_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_4.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_5.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_6.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_7.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_8.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_9.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_10.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_11.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_14.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+}
+
+def obter_tiles_especiais(arquivo_tmx):
+    import os
+    nome_arquivo = os.path.basename(arquivo_tmx) if arquivo_tmx else None
+    return TILES_ESPECIAIS_POR_MAPA.get(
+        nome_arquivo,#type:ignore
+        TILES_ESPECIAIS_PADRAO2,
+    ) # type: ignore
