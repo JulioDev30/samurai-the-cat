@@ -178,7 +178,7 @@ class Player:
                             else:
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                             tiles.append((tipo, rect, sala, tx, ty))
-                        elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4):
+                        elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6):
                             rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
                             tiles.append((tipo, rect, sala, tx, ty))
                                 
@@ -253,7 +253,7 @@ class Player:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
                  
-            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4) and self.rect.colliderect(tile_rect):
+            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6) and self.rect.colliderect(tile_rect):
                 print("Tocando escada")
                 tocando_escada = True
             # elif tipo == 5 and self.rect.colliderect(tile_rect):
@@ -296,7 +296,7 @@ class Player:
                     self.vel_y = 0
                 self.pos_y = float(self.rect.y) 
             #escada
-            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4) and self.vel_y > 0 and not descendo:
+            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6) and self.vel_y > 0 and not descendo:
                 plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
                 if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
                     self.rect.bottom = plat_rect.top
