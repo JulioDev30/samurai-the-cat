@@ -66,7 +66,7 @@ CONFIG_FASES = {
         "layout_estilo": "comum",
     },
     3: {
-        "lateral_y": (7, 9),
+        "lateral_y": (14, 21),
         "vertical_x": (30, 32),
         "salas_principais": (13, 15),
         "ramificacoes": 15,

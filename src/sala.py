@@ -41,7 +41,7 @@ class Sala:
         self.grid = []
         self.tmx_data = tmx_data
         self.objetos = []
-        
+
         self.arquivo_tmx = None
         self.tiles_especiais = obter_tiles_especiais(None)
 
@@ -134,7 +134,7 @@ class Sala:
                 self.tem_portal = True
                 self.pos_portal = (tx, ty)
 
-    def carregar_dados_sala(self, tmx_data_fornecido=None,arquivo_tmx=None):
+    def carregar_dados_sala(self, tmx_data_fornecido=None, arquivo_tmx=None):
         if arquivo_tmx is not None:
             self.arquivo_tmx = arquivo_tmx
         self.tiles_especiais = obter_tiles_especiais(arquivo_tmx)
@@ -147,7 +147,7 @@ class Sala:
             self.tmx_data = tmx_data_fornecido
         else:
             try:
-                self.arquivo_tmx, self.tmx_data = carregar_tmx_individual_com_caminho(self.tipo,self.fase_alvo)
+                self.arquivo_tmx, self.tmx_data = carregar_tmx_individual_com_caminho(self.tipo, self.fase_alvo)
                 self.tiles_especiais = obter_tiles_especiais(self.arquivo_tmx)
             except FileNotFoundError:
                 self.tmx_data = None
@@ -208,6 +208,9 @@ class Sala:
             if not self.direcoes_out:
                 self.direcoes_out = self.DIRECOES_VALIDAS.copy()
             self._gerar_grid_padrao()
+
+        if self.tipo == TipoSala.INICIO and self.fase_alvo == 3:
+            self.direcoes_out = {'L', 'N'}
 
         self._configurar_portal_se_necessario()
 
@@ -281,10 +284,48 @@ class GeradorMapaDeadCells:
         self._diagnostico_falhas = []
         self._ultimo_motivo = ""
 
+    def _saidas_inicio_padrao(self):
+        if self.fase_atual == 3:
+            return {'L', 'N'}
+        return {'L'}
+
+    def _garantir_conexoes_inicio_fase_tres(self, entradas_mapa):
+        """
+        Na fase 3, garante que a sala INICIO em (0, 0) tenha conexão efetiva
+        tanto para 'L' quanto para 'N'.
+        """
+        if self.fase_atual != 3:
+            return True
+
+        sala_inicio = self.salas.get((0, 0))
+        if sala_inicio is None:
+            return False
+
+        for direcao in ('L', 'N'):
+            if direcao in sala_inicio.conexoes:
+                continue
+
+            dx, dy, oposta = self.DIRECOES[direcao]
+            nx, ny = dx, dy
+
+            if not self._pode_posicionar(nx, ny, 0, 0):
+                self._ultimo_motivo = (
+                    f"Não foi possível posicionar sala conectada à saída '{direcao}' "
+                    f"do INICIO na Fase 3."
+                )
+                return False
+
+            nova_sala = Sala(nx, ny, TipoSala.COMBATE, fase_alvo=self.fase_atual, carregar_tmx=False)
+            self._conectar(sala_inicio, nova_sala, direcao)
+            self.salas[(nx, ny)] = nova_sala
+            entradas_mapa[(nx, ny)] = oposta
+
+        return True
+
     def _atribuir_in_out_das_conexoes(self, entrada_por_pos=None):
         """
         Define direcoes_in e direcoes_out de cada sala a partir do mapa gerado.
-        - Sala INICIO tem sempre out: {'L'}.
+        - Sala INICIO tem out: {'L', 'N'} na fase 3 e {'L'} nas demais.
         - Sala SAIDA tem sempre in: {'O'}.
         """
         entrada_por_pos = entrada_por_pos or {}
@@ -298,8 +339,9 @@ class GeradorMapaDeadCells:
                 sala.direcoes_out = set(sala.conexoes)
 
             if sala.tipo == TipoSala.INICIO:
-                sala.direcoes_out = {'L'}
-                sala.conexoes.add('L')
+                saidas_inicio = self._saidas_inicio_padrao()
+                sala.direcoes_out = set(saidas_inicio)
+                sala.conexoes.update(saidas_inicio)
             elif sala.tipo == TipoSala.SAIDA:
                 sala.direcoes_in = {'O'}
                 sala.conexoes.add('O')
@@ -315,8 +357,8 @@ class GeradorMapaDeadCells:
                 fase_alvo=self.fase_atual,
             )
             if candidato is not None:
-                arquivo_tmx,tmx_escolhido = candidato
-                sala.carregar_dados_sala(tmx_data_fornecido=tmx_escolhido,arquivo_tmx=arquivo_tmx)
+                arquivo_tmx, tmx_escolhido = candidato
+                sala.carregar_dados_sala(tmx_data_fornecido=tmx_escolhido, arquivo_tmx=arquivo_tmx)
             else:
                 sala._gerar_grid_padrao()
                 sala._configurar_portal_se_necessario()
@@ -457,15 +499,20 @@ class GeradorMapaDeadCells:
         entradas_mapa = {}
 
         if self.num_salas_principais == 1:
+            if not self._garantir_conexoes_inicio_fase_tres(entradas_mapa):
+                return False
             self._atribuir_in_out_das_conexoes(entradas_mapa)
             return True
 
-        # Sala INICIO sai sempre por 'L'
+        saidas_inicio = list(self._saidas_inicio_padrao())
+        random.shuffle(saidas_inicio)
+        dir_inicial = saidas_inicio[0]
+
         pilha = [{
             'posicao': (0, 0),
-            'direcao': 'L',
+            'direcao': dir_inicial,
             'passos': 0,
-            'direcoes': ['L'],
+            'direcoes': saidas_inicio,
             'indice': 0
         }]
         iteracoes = 0
@@ -521,6 +568,8 @@ class GeradorMapaDeadCells:
             caminho.append((nx, ny))
 
             if eh_ultima:
+                if not self._garantir_conexoes_inicio_fase_tres(entradas_mapa):
+                    return False
                 self._atribuir_in_out_das_conexoes(entradas_mapa)
                 self._gerar_ramificacoes(entradas_mapa)
                 self._atribuir_in_out_das_conexoes(entradas_mapa)
@@ -551,7 +600,6 @@ class GeradorMapaDeadCells:
                 weights=[2, 4, 3, 2]
             )[0]
 
-            # INICIO tem apenas out: 'L', então ramificações partem de COMBATE
             candidatos = [
                 posicao
                 for posicao, sala in self.salas.items()
