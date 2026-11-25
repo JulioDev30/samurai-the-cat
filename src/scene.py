@@ -1,6 +1,7 @@
 from coletaveis.coletavel import Coletavel
 from coletaveis.moeda import Moeda
 from coletaveis.nigiri import Nigiri
+from coletaveis.manekiNeko import ManekiNeko
 from coletaveis.bau import Bau
 import pygame
 from config import *
@@ -314,7 +315,53 @@ class Scene:
                                             rect_c_tela = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE)
                                             pygame.draw.rect(tela, (255, 255, 0), rect_c_tela, 1)
 
-                
+                objetos_tmx = list(sala.tmx_data.objects)
+                for obj_idx, obj in enumerate(objetos_tmx):
+                    if not self.mapaGerado:
+                        if obj.type == "enemy":
+                            spawn = SpawnPoint(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE)
+                            spawn.scene = self
+                            self.spawn_enemies.append(spawn)
+                        elif obj.type == "spawn" and sala.tipo == TipoSala.INICIO:
+                            self.spawn_x = obj.x
+                            self.spawn_y = obj.y
+                            if self.jogador is not None:
+                                self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
+
+                                #TESTES 
+                        # #PROVISORIO PARA TESTAR, APAGAR DPS. Testa se o maneki neko aparece e, se for coletado, continua no inventario apos morrer
+                        #     neko_teste = ManekiNeko(obj.x + 60, obj.y - 30, 91, 93)
+                        #     neko_teste.scene = self
+                        #     self.coletaveis.append(neko_teste) 
+
+                        # #PROVISORIO PARA TESTAR O NIGIRI
+                        #     nigiri_teste = Nigiri(obj.x + 60, obj.y + 50, 91, 93, 35)
+                        #     nigiri_teste.scene = self
+                        #     self.coletaveis.append(nigiri_teste)
+
+
+                        elif obj.type == "coletavel":
+                            if obj.name == "moeda":
+                                coletavel = Moeda(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, valor=1)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
+                            elif obj.name == "nigiri":
+                                coletavel = Nigiri(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, 10)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
+                            elif obj.name == "bau":
+                                coletavel = Bau(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
+                            elif obj.name == "maneki_neko":
+                                coletavel = ManekiNeko(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93)
+                                coletavel.scene = self
+                                self.coletaveis.append(coletavel)
+
+                    if obj_idx == len(objetos_tmx) - 1:
+                        self.mapaGerado = True
+                    if obj.type == "saida":
+                        self.final = True
             else:
                 for y in range(len(sala.grid)):
                     for x in range(len(sala.grid[y])):
