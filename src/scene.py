@@ -102,7 +102,7 @@ class Scene:
             self.cam_y = max(min(self.cam_y, max_cam_y), min_cam_y)
         else:
             pass
-            print(f"[WARN] Jogador está em coordenadas de sala inválidas: {coord_atual}. Não é possível enquadrar a câmera.")
+            # print(f"[WARN] Jogador está em coordenadas de sala inválidas: {coord_atual}. Não é possível enquadrar a câmera.")
 
     def _reiniciar_estado_cena(self):
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
