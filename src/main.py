@@ -1,7 +1,7 @@
 import pygame
 
 import mapa
-from audio import GerenciadorMusica
+from audio import GerenciadorMusica, GerenciarSFX
 from config import *
 from sala import GeradorMapaDeadCells
 from scene import Scene
@@ -15,6 +15,7 @@ def main():
     
     fonte_ui = pygame.font.Font(None, 24)
     musica = GerenciadorMusica()
+    sfx = GerenciarSFX()
 
     gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
     salas = gerador.gerar()
@@ -55,6 +56,11 @@ def main():
 
         scene.atualizar(dt)
         musica.atualizar(mapa.fase)
+        jogador = scene.jogador
+
+        if jogador is not None:
+            andando = jogador.vel_x != 0 and not jogador.na_escada
+            sfx.atualizar_passos(dt, andando, jogador.no_chao)
 
         tela.fill(COR_FUNDO)
         scene.desenhar(tela, dt)
