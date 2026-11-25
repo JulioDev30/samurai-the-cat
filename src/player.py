@@ -178,6 +178,10 @@ class Player:
                             else:
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                             tiles.append((tipo, rect, sala, tx, ty))
+                        elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4):
+                            rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                            tiles.append((tipo, rect, sala, tx, ty))
+                                
         return tiles
 
     def atualizar(self,dt:float):
@@ -249,8 +253,9 @@ class Player:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
                  
-            # elif tipo == 3 and self.rect.colliderect(tile_rect):
-            #     tocando_escada = True
+            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4) and self.rect.colliderect(tile_rect):
+                print("Tocando escada")
+                tocando_escada = True
             # elif tipo == 5 and self.rect.colliderect(tile_rect):
             #     sala.grid[ty][tx] = 0
             #     self.baus_coletados += 1
@@ -291,14 +296,14 @@ class Player:
                     self.vel_y = 0
                 self.pos_y = float(self.rect.y) 
             #escada
-            # elif tipo == -3 and self.vel_y > 0 and not descendo:
-            #     plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
-            #     if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
-            #         self.rect.bottom = plat_rect.top
-            #         self.vel_y = 0
-            #         self.no_chao = True
-            #         self.pulos_restantes = 2
-            #         self.pos_y = float(self.rect.y) 
+            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4) and self.vel_y > 0 and not descendo:
+                plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
+                if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
+                    self.rect.bottom = plat_rect.top
+                    self.vel_y = 0
+                    self.no_chao = True
+                    self.pulos_restantes = 2
+                    self.pos_y = float(self.rect.y) 
 
         coord_atual = self.sala_atual_coord()
         if coord_atual in self.scene.salas:
