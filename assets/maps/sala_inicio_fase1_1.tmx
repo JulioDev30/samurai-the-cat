@@ -4,10 +4,10 @@
   <property name="out" value="L"/>
  </properties>
  <tileset firstgid="1" name="mapa1" tilewidth="32" tileheight="32" tilecount="64" columns="8">
-  <image source="../../../Desktop/MAPAS IP/Tilesets/tileset floresta.png" width="256" height="256"/>
+  <image source="spritesheet/tileset floresta.png" width="256" height="256"/>
  </tileset>
  <tileset firstgid="65" name="mapa1_arvore" tilewidth="32" tileheight="32" tilecount="64" columns="8">
-  <image source="../../../Desktop/MAPAS IP/Tilesets/tile_sets_arvores_fase_1.png" width="256" height="256"/>
+  <image source="spritesheet/tile_sets_arvores_fase_1.png" width="256" height="256"/>
  </tileset>
  <layer id="2" name="fundo" width="42" height="20">
   <data encoding="csv">
