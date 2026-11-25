@@ -46,6 +46,8 @@ TILE_ESCADA = 116
 TILE_ESCADA_2 = 124
 TILE_ESCADA_3 = 52
 TILE_ESCADA_4 = 60
+TILE_ESCADA_3 = 188
+TILE_ESCADA_4 = 180
 TILE_ESPINHO = 29
 TILE_ESPINHO_2 = 30
 TILE_ESPINHO_CIMA = 31
@@ -99,6 +101,19 @@ TILES_ESPECIAIS_COMBATE_FASE_1_2 = frozenset((
     TILE_ESCADA_4,
 ))
 
+TILES_ESPECIAIS_COMBATE_FASE_1_3 = frozenset((
+    TILE_VAZIO,
+    TILE_PORTAL,
+    TILE_CONEXAO,
+    TILE_SAIDA,
+    TILE_ESPINHO,
+    TILE_ESPINHO_2,
+    TILE_ESPINHO_CIMA,
+    TILE_ESPINHO_CIMA_2,
+    TILE_ESCADA_3,
+    TILE_ESCADA_4,
+))
+
 TILES_ESPECIAIS_POR_MAPA = {
     "sala_combate_fase1_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
@@ -115,13 +130,13 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_combate_fase1_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_14.tmx": TILES_ESPECIAIS_COMBATE_FASE_1_2,
     "sala_combate_final_fase1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase1_loja_1.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_loja_1.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1_3,
     "sala_combate_fase1_loja_2.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_loja_3.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_loja_4.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase1_loja_5.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_loja_5.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1_3,
     "sala_combate_fase1_loja_6.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase1_tesouro_1.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_tesouro_1.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1_3,
     "sala_combate_fase1_tesouro_2.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_tesouro_3.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_tesouro_4.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
