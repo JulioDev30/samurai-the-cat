@@ -181,6 +181,9 @@ class Player:
                         elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6):
                             rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
                             tiles.append((tipo, rect, sala, tx, ty))
+                        elif (tipo == TILE_ESPINHO or tipo == TILE_ESPINHO_2 or tipo == TILE_ESPINHO_FASE_2 or tipo == TILE_ESPINHO_FASE_3_1 or tipo == TILE_ESPINHO_FASE_3_2):
+                            rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
+                            tiles.append((tipo, rect, sala, tx, ty))
                                 
         return tiles
 
@@ -259,6 +262,16 @@ class Player:
             # elif tipo == 5 and self.rect.colliderect(tile_rect):
             #     sala.grid[ty][tx] = 0
             #     self.baus_coletados += 1
+            elif (tipo == TILE_ESPINHO or tipo == TILE_ESPINHO_2 or tipo == TILE_ESPINHO_FASE_2 or tipo == TILE_ESPINHO_FASE_3_1 or tipo == TILE_ESPINHO_FASE_3_2) and self.rect.colliderect(tile_rect):
+                print("Tocando espinho")
+                plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
+                if self.rect.colliderect(plat_rect):
+                    self.rect.bottom = plat_rect.top
+                    self.vel_y = self.forca_pulo
+                    self.no_chao = True
+                    self.pulos_restantes = 2
+                    self.pos_y = float(self.rect.y) 
+                    self.take_damage(1)
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
@@ -304,6 +317,7 @@ class Player:
                     self.no_chao = True
                     self.pulos_restantes = 2
                     self.pos_y = float(self.rect.y) 
+            
 
         coord_atual = self.sala_atual_coord()
         if coord_atual in self.scene.salas:
