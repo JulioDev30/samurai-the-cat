@@ -3,7 +3,7 @@ import spritesheet
 
 class Nigiri(Coletavel):
     def __init__(self, x, y, w, h, percentual_cura):
-        super().__init__(x, y, w, h, "Nigiri")
+        super().__init__(x, y, w, h, "Nigiri", 0.4)
         self.percentual_cura = percentual_cura
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/Coletaveis/sushi_coletavel.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, w, h, 0.4)

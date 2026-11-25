@@ -18,7 +18,7 @@ class Melee:
             "Player": 10,  # Dano causado ao jogador
             "Enemy": 20    # Dano causado ao inimigo
         }
-        self.atk = False  # Variável para controlar se o ataque está ativo ou não
+        self.atk = True  # Variável para controlar se o ataque está ativo ou não
         
         
     def get_area(self):
