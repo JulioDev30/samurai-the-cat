@@ -54,6 +54,7 @@ class Scene:
         self.Infinite_jump_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
+        self._gerar_objetos_tmx()
         
     def update_camera(self):
         if self.jogador is None:
@@ -102,7 +103,8 @@ class Scene:
             self.cam_x = max(min(self.cam_x, max_cam_x), min_cam_x)
             self.cam_y = max(min(self.cam_y, max_cam_y), min_cam_y)
         else:
-            print(f"[WARN] Jogador está em coordenadas de sala inválidas: {coord_atual}. Não é possível enquadrar a câmera.")
+            pass
+            # print(f"[WARN] Jogador está em coordenadas de sala inválidas: {coord_atual}. Não é possível enquadrar a câmera.")
 
     def _reiniciar_estado_cena(self):
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
@@ -115,6 +117,7 @@ class Scene:
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
         self.final = False
+        self._gerar_objetos_tmx()
 
 
     def Keyboard(self):
@@ -222,6 +225,54 @@ class Scene:
         self.salas = gerador.gerar()
         self._reiniciar_estado_cena()
         
+    def _gerar_objetos_tmx(self):
+        self.spawn_enemies.clear()
+        self.coletaveis.clear()
+        self.final = False
+
+        spawn_jogador = None
+
+        for (gx, gy), sala in self.salas.items():
+            if sala.tmx_data is None:
+                continue
+
+            base_x = gx * SALA_LARGURA_TILES * TILE_SIZE
+            base_y = gy * SALA_ALTURA_TILES * TILE_SIZE
+
+            for obj in sala.tmx_data.objects:
+                x_mundo = obj.x + base_x
+                y_mundo = obj.y + base_y
+
+                if obj.type == "enemy":
+                    spawn = SpawnPoint(x_mundo, y_mundo)
+                    spawn.scene = self
+                    self.spawn_enemies.append(spawn)
+
+                elif obj.type == "spawn" and sala.tipo == TipoSala.INICIO:
+                    spawn_jogador = (x_mundo, y_mundo)
+
+                elif obj.type == "coletavel":
+                    if obj.name == "moeda":
+                        coletavel = Moeda(x_mundo, y_mundo, 91, 93, valor=1)
+                    elif obj.name == "nigiri":
+                        coletavel = Nigiri(x_mundo, y_mundo, 91, 93, 10)
+                    elif obj.name == "bau":
+                        coletavel = Bau(x_mundo, y_mundo, 91, 93)
+                    else:
+                        continue
+
+                    coletavel.scene = self
+                    self.coletaveis.append(coletavel)
+
+                if obj.type == "saida":
+                    self.final = True
+
+        if spawn_jogador is not None:
+            self.spawn_x, self.spawn_y = spawn_jogador
+
+        if self.jogador is not None:
+            self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
+        
     def desenhar_mundo(self, tela, salas, jogador, cam_x, cam_y, fonte):
         cores_tipo = {
             TipoSala.INICIO: COR_INICIO,
@@ -240,9 +291,9 @@ class Scene:
                     base_py + SALA_ALTURA_TILES * TILE_SIZE < 0 or base_py > ALTURA_TELA):
                 continue
 
-            fundo_rect = pygame.Rect(base_px, base_py, SALA_LARGURA_TILES * TILE_SIZE, SALA_ALTURA_TILES * TILE_SIZE)
+            
             cor_tint = cores_tipo[sala.tipo]
-            pygame.draw.rect(tela, (cor_tint[0] // 6, cor_tint[1] // 6, cor_tint[2] // 6), fundo_rect)
+            
 
             if sala.tmx_data is not None:
                 for layer_idx, layer in enumerate(sala.tmx_data.layers):

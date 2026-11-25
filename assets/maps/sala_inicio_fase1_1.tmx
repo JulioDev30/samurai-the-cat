@@ -9,7 +9,7 @@
  <tileset firstgid="65" name="mapa1_arvore" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="spritesheet/tile_sets_arvores_fase_1.png" width="256" height="256"/>
  </tileset>
- <layer id="2" name="fundo" width="42" height="20" visible="0">
+ <layer id="2" name="fundo" width="42" height="20">
   <data encoding="csv">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -57,7 +57,7 @@
 20,0,0,0,0,0,0,0,0,0,0,20,21,21,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,21
 </data>
  </layer>
- <objectgroup id="3" name="Camada de Objetos 1" visible="0">
+ <objectgroup id="3" name="Camada de Objetos 1">
   <object id="1" name="player" type="spawn" x="47.7074" y="225.285"/>
   <object id="2" name="inimigo" type="enemy" x="1151.6" y="253.114"/>
   <object id="3" name="inimigo" type="enemy" x="1279.99" y="256.378"/>
@@ -89,7 +89,7 @@
    <capsule/>
   </object>
  </objectgroup>
- <layer id="5" name="Camada de Blocos 4" width="42" height="20" visible="0">
+ <layer id="5" name="Camada de Blocos 4" width="42" height="20">
   <data encoding="csv">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
