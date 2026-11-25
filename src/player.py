@@ -174,8 +174,10 @@ class Player:
                         if tipo not in sala.tiles_especiais: 
                             if tipo not in TILES_MEIO_SOLIDOS:
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-
+    
                             else:
+                                if tipo in TILES_MEIO_SOLIDOS_INVERSO:
+                                    rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE // 2, TILE_SIZE, TILE_SIZE // 2)
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                             tiles.append((tipo, rect, sala, tx, ty))
                         elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6):
@@ -184,6 +186,7 @@ class Player:
                         elif (tipo == TILE_ESPINHO or tipo == TILE_ESPINHO_2 or tipo == TILE_ESPINHO_FASE_2 or tipo == TILE_ESPINHO_FASE_3_1 or tipo == TILE_ESPINHO_FASE_3_2):
                             rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                             tiles.append((tipo, rect, sala, tx, ty))
+            
                                 
         return tiles
 
