@@ -1,9 +1,11 @@
 import pygame
 
 import mapa
+from audio import GerenciadorMusica
 from config import *
 from sala import GeradorMapaDeadCells
 from scene import Scene
+
 
 def main():
     pygame.init()
@@ -12,9 +14,11 @@ def main():
     clock = pygame.time.Clock()
     
     fonte_ui = pygame.font.Font(None, 24)
+    musica = GerenciadorMusica()
 
     gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
     salas = gerador.gerar()
+    musica.atualizar(mapa.fase)
     rodando = True
     
     scene = Scene(salas)
@@ -35,6 +39,7 @@ def main():
         if scene.final:
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
+            musica.atualizar(mapa.fase)
             scene = Scene(salas)
 
         if scene.morte:
@@ -43,11 +48,13 @@ def main():
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
+            musica.atualizar(mapa.fase)
             scene = Scene(salas)
             if scene.jogador is not None and hasattr(scene.jogador, 'manekinekos'):
                 scene.jogador.manekinekos = manekis_salvos
 
         scene.atualizar(dt)
+        musica.atualizar(mapa.fase)
 
         tela.fill(COR_FUNDO)
         scene.desenhar(tela, dt)
@@ -68,11 +75,11 @@ def main():
         vida_atual = getattr(scene.jogador, 'vida', 0)
         hud_status = fonte_ui.render(f"Vida: {vida_atual}", True, COR_VIDA)
         tela.blit(hud_status, (20, 70))
-        
 
         pygame.display.flip()
 
     pygame.quit()
+
 
 if __name__ == "__main__":
     main()
