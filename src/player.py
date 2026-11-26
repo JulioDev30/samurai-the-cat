@@ -193,6 +193,7 @@ class Player:
                                 
     #     return tiles
 
+    tilesnaotratados = set()  # Conjunto para armazenar os tipos de tiles não tratados
     def atualizar(self,dt:float):
         #evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
 
@@ -286,6 +287,10 @@ class Player:
                     self.pulos_restantes = 2
                     self.pos_y = float(self.rect.y) 
                     self.take_damage(1)
+            elif self.rect.colliderect(tile_rect):
+                if tipo not in self.tilesnaotratados:
+                    self.tilesnaotratados.add(tipo)
+                    print(f"Tile não tratado: {tipo}")
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]

@@ -154,11 +154,10 @@ TILES_ESPECIAIS_COMBATE_FASE_1_3 = criar_config_tiles({
 
 TILES_ESPECIAIS_LOJA_FASE_1 = criar_config_tiles({
     "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
 })
 
-TILES_ESPECIAIS_POR_MAPA = {
+TILES_ESPECIAIS_POR_MAPA = {    
     "sala_combate_fase1_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
