@@ -1,5 +1,5 @@
 from coletaveis.coletavel import Coletavel
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 
 class Moeda(Coletavel):
     def __init__(self, x, y, w, h, valor):

@@ -5,7 +5,7 @@ from enum import Enum
 
 from typing import TYPE_CHECKING
 
-from Animation import Animation
+from arte_e_animacao.Animation import Animation
 
 if TYPE_CHECKING:
     from scene import Scene
@@ -18,7 +18,7 @@ from combat.sword import Sword
     @todo: adicionar sistema de status ao jogador (vida, stamina, etc)
 """
 
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 
 class PlayerStates(Enum):
     IDLE      = 0

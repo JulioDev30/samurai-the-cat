@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from scene import Scene
 import pygame
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 
 class Coletavel:
     def __init__(self, x, y,w,h,tipo,scale=0.3):
