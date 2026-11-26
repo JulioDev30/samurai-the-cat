@@ -132,33 +132,30 @@ TILES_ESPECIAIS_PADRAO = criar_config_tiles({
 
 TILES_ESPECIAIS_COMBATE_FASE_1 = criar_config_tiles({
     "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {12, 13, 14},
-    "meio_solidos_inverso": {15, 16},
+    "meio_solidos": {17, 18, 19},
+    "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA, TILE_ESCADA_2},
     "espinho": {TILE_ESPINHO, TILE_ESPINHO_2},
-    "decoracao": {40, 41, 42},  # tiles que estão na camada, mas o player atravessa
 })
 
 TILES_ESPECIAIS_COMBATE_FASE_1_2 = criar_config_tiles({
     "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {12, 13, 14, 20},
+    "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_3, TILE_ESCADA_4},
     "espinho": {TILE_ESPINHO, TILE_ESPINHO_FASE_2},
 })
 
 TILES_ESPECIAIS_COMBATE_FASE_1_3 = criar_config_tiles({
     "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {12, 13, 14, 20},
+    "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
     "espinho": {TILE_ESPINHO, TILE_ESPINHO_FASE_2, TILE_ESPINHO_FASE_3_1, TILE_ESPINHO_FASE_3_2},
-    "decoracao": {40, 41, 42},
 })
 
 TILES_ESPECIAIS_LOJA_FASE_1 = criar_config_tiles({
     "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {50, 51},
+    "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
-    "decoracao": {52, 53, 54},
 })
 
 TILES_ESPECIAIS_POR_MAPA = {
