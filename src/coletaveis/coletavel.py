@@ -19,6 +19,8 @@ class Coletavel:
         self.scale = scale
         self.sprite_sheet: spritesheet.Spritesheet|None = None
         self.sprite: pygame.Surface|None = None
+        self.anchor = spritesheet.Anchor.BOTTOM_CENTER
+        spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
         
     
     def set_sprite_for_Sprite_sheet(self, sprite_sheet: spritesheet.Spritesheet):
