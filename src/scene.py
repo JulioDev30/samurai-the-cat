@@ -54,6 +54,9 @@ class Scene:
         self.Infinite_jump_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
+        self.Imortal_debug = False
+        
+        
         self._gerar_objetos_tmx()
         
     def update_camera(self):
@@ -144,6 +147,8 @@ class Scene:
             self.Tile_colision_debug = not self.Tile_colision_debug
         elif self.keydown == pygame.K_j:
             self.Infinite_jump_debug = not self.Infinite_jump_debug
+        elif self.keydown == pygame.K_i:
+            self.Imortal_debug = not self.Imortal_debug
         if self.keydown == pygame.K_F1:
             self.Ocultar_mapa = not self.Ocultar_mapa
         if self.keydown == pygame.K_F2:

@@ -196,8 +196,14 @@ class Player:
     def atualizar(self,dt:float):
         #evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
 
-        if self.scene is not None:
-            self.sword.others = self.scene.entidades  # Atualiza a lista de outros jogadores ou inimigos na cena
+        if self.scene is None:
+            return
+
+        if self.scene.Imortal_debug:
+            self.vida = 100    
+        self.sword.others = self.scene.entidades  # Atualiza a lista de outros jogadores ou inimigos na cena
+
+
         if self.sword:
             self.sword.atualizar(dt)
         self.vel_x = 0

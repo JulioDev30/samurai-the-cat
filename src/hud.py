@@ -31,7 +31,10 @@ class HUD:
         hud_debug = self.fonte_ui.render(f"Debug: {deb_all_status} | {deb_tile_status} | {deb_entities_status} | {deb_coletables_status} | {inf_jump_status} | [F1] Ocultar Mapa", True, self.cor_texto)
         tela.blit(hud_debug, (20, 48))        
         
-        hud_debug2 = self.fonte_ui.render(f"[F2] Enquadrar Camera na Sala: {'[X]' if scene.Enquadrar_camera_Sala else '[ ]'}", True, self.cor_texto)
+        
+        enq_camera_status = "[F2] [X] Enquadrar Camera na Sala" if scene.Enquadrar_camera_Sala else "[F2] [ ] Enquadrar Camera na Sala"
+        imortal_status = "[ I ] [X] Imortal" if scene.Imortal_debug else "[ I ] [ ] Imortal"
+        hud_debug2 = self.fonte_ui.render(f"Debug: {enq_camera_status} | {imortal_status}", True, self.cor_texto)
         tela.blit(hud_debug2, (20, 96))
         vida_atual = getattr(scene.jogador, 'vida', 0)
         moedas_atuais = getattr(scene.jogador, 'moedas', 0)
