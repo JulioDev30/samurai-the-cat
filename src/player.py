@@ -10,7 +10,7 @@ from Animation import Animation
 if TYPE_CHECKING:
     from scene import Scene
     
-from sword import Sword
+from combat.sword import Sword
 
 """
     @todo: adicionar animações e sprites para o jogador
@@ -102,7 +102,7 @@ class Player:
         self.current_animation = self.animations["idle"]
         
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
-        self.sword = Sword(self, x, y, 30, 10, 0.2)
+        self.sword = Sword(self, x, y, self.c_width, self.c_height, 0.2)
         self.atacando = False
         
     def resetar_posicao(self, x, y):
