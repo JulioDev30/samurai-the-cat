@@ -96,7 +96,7 @@ class Enemy:
                 direcao_x = -1
             else:
                 direcao_x = 0
-            velocidade = 100
+            velocidade = 150
             self.pos_x += direcao_x * velocidade * dt
             self.rect.x = int(self.pos_x)
         
