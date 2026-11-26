@@ -8,12 +8,22 @@ class Coletavel:
     def __init__(self, x, y,w,h,tipo,scale=0.3):
         self.x = x
         self.y = y
-        self.rect = pygame.Rect(x, y, w*scale, h*scale)  # Define o tamanho do coletável
+        self.tipo = tipo
+        self.width = w
+        self.height = h
+        self.scale = scale
+        self.spr_scale = scale
+        self.rect = pygame.Rect(x, y, self.width*scale, self.height*scale)  # Define o tamanho do coletável
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
         self.coletado = False
         self.scale = scale
         self.sprite_sheet: spritesheet.Spritesheet|None = None
         self.sprite: pygame.Surface|None = None
+        
+    
+    def set_sprite_for_Sprite_sheet(self, sprite_sheet: spritesheet.Spritesheet):
+        self.sprite_sheet = sprite_sheet
+        self.sprite = self.sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.spr_scale)
 
 
     def coletar(self):
@@ -26,6 +36,7 @@ class Coletavel:
     def atualizar(self, dt):
         if not self.scene or not self.scene.jogador:
             return  # Se a cena ou o jogador não estiver definido, não faz nada
+        
         if self.rect.colliderect(self.scene.jogador.rect) and not self.coletado:
             self.coletar()  # Chama o método coletar quando o jogador colide com o coletável
     

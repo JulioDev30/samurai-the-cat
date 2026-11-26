@@ -257,7 +257,7 @@ class Scene:
                     elif obj.name == "nigiri":
                         coletavel = Nigiri(x_mundo, y_mundo, 91, 93, 10)
                     elif obj.name == "bau":
-                        coletavel = Bau(x_mundo, y_mundo, 91, 93)
+                        coletavel = Bau(x_mundo, y_mundo, 115, 101)
                     else:
                         continue
 
