@@ -2,10 +2,13 @@ import pygame
 import spritesheet
 from config import TILE_SIZE
 from typing import TYPE_CHECKING
+from subtitle import Subtitle
+
 
 if TYPE_CHECKING:
     from scene import Scene
 
+PORTAL_DISTANCE = 150
 
 class Portal:
     def __init__(self, x, y, w=TILE_SIZE * 2, h=TILE_SIZE * 3, tipo="saida", scale=1.0):
@@ -38,6 +41,7 @@ class Portal:
     def atualizar(self, dt):
         pass
 
+
     def desenhar(self, tela, cam_x=0, cam_y=0):
         rect_tela = pygame.Rect(
             self.rect.x - cam_x,
@@ -52,3 +56,9 @@ class Portal:
 
         if self.scene and (self.scene.All_colision_debug or self.scene.Coletables_colision_debug):
             pygame.draw.rect(tela, (0, 255, 200), rect_tela, 1)
+
+        fonte = getattr(self.scene, "fonte_ui", None) or pygame.font.Font(None, 24)
+        
+        # Indicador "[E] Usar" quando o jogador está perto do portal
+        if self.scene and self.scene.jogador is not None:
+            Subtitle.criar_subtitulo(self.scene.jogador, self ,PORTAL_DISTANCE, fonte, rect_tela, tela, "E", "Usar")

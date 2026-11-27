@@ -4,11 +4,13 @@ from coletaveis.nigiri import Nigiri
 from coletaveis.manekiNeko import ManekiNeko
 from coletaveis.bau import Bau
 import pygame
+import mapa
 from config import *
 from sala import TipoSala
 import random
 from spawn import SpawnPoint
 from portal import Portal
+from npc import NPC
 
 import enemy
 from player import Player
@@ -39,7 +41,8 @@ class Scene:
 
         self.spawn_portal: list[Portal] = []
         self.spawn_enemies: list[SpawnPoint | None] = []
-        self.entidades: list[Player | enemy.Enemy] = [self.jogador]
+        self.npcs: list[NPC] = []
+        self.entidades: list[Player | enemy.Enemy | NPC] = [self.jogador]
         self.coletaveis: list[Coletavel | None] = []
 
         self.final = False
@@ -111,6 +114,7 @@ class Scene:
 
         self.spawn_portal.clear()
         self.spawn_enemies.clear()
+        self.npcs.clear()
         self.coletaveis.clear()
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
@@ -124,15 +128,12 @@ class Scene:
         if self.keydown == pygame.K_m:
             self.mostrar_mapa_completo = not self.mostrar_mapa_completo
         elif self.keydown == pygame.K_r:
-            import mapa
             from sala import GeradorMapaDeadCells
 
             print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             self.salas = gerador.gerar()
             self._reiniciar_estado_cena()
-        elif self.keydown == pygame.K_e:
-            self.Entities_colision_debug = not self.Entities_colision_debug
         elif self.keydown == pygame.K_c:
             self.Coletables_colision_debug = not self.Coletables_colision_debug
         elif self.keydown == pygame.K_p:
@@ -171,6 +172,12 @@ class Scene:
                 portal.atualizar(dt)
                 if portal.scene is None:
                     portal.scene = self
+
+        for npc in self.npcs:
+            if npc is not None:
+                if npc.scene is None or npc.scene != self:
+                    npc.scene = self
+                npc.atualizar(dt)
 
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
@@ -230,7 +237,9 @@ class Scene:
     def _gerar_objetos_tmx(self):
         self.spawn_enemies.clear()
         self.spawn_portal.clear()
+        self.npcs.clear()
         self.coletaveis.clear()
+        self.entidades = [self.jogador] if self.jogador else []
         self.final = False
 
         spawn_jogador = None
@@ -282,6 +291,22 @@ class Scene:
 
                     coletavel.scene = self
                     self.coletaveis.append(coletavel)
+
+                elif obj.type == "npc":
+                    props = getattr(obj, "properties", None) or {}
+                    arquivo_fala = props.get("arquivo") or props.get("fala")
+
+                    if not arquivo_fala:
+                        if sala.tipo == TipoSala.LOJA:
+                            indice_loja = random.randint(1, 1)
+                            arquivo_fala = f"loja_fase{mapa.fase}_{indice_loja}.npc"
+                        else:
+                            arquivo_fala =  "tutorial_vila.npc"
+
+                    caminho_sprite = props.get("sprite")
+                    npc_obj = NPC(x_mundo, y_mundo, arquivo_fala, sprite_path=caminho_sprite)
+                    npc_obj.scene = self
+                    self.npcs.append(npc_obj)
 
                 if obj.type == "saida":
                     self.final = True
@@ -340,34 +365,6 @@ class Scene:
 
                 objetos_tmx = list(sala.tmx_data.objects)
                 for obj_idx, obj in enumerate(objetos_tmx):
-                    if not self.mapaGerado:
-                        if obj.type == "enemy":
-                            spawn = SpawnPoint(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE)
-                            spawn.scene = self
-                            self.spawn_enemies.append(spawn)
-                        elif obj.type == "spawn" and sala.tipo == TipoSala.INICIO:
-                            self.spawn_x = obj.x
-                            self.spawn_y = obj.y
-                            if self.jogador is not None:
-                                self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
-                        elif obj.type == "coletavel":
-                            if obj.name == "moeda":
-                                coletavel = Moeda(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, valor=1)
-                                coletavel.scene = self
-                                self.coletaveis.append(coletavel)
-                            elif obj.name == "nigiri":
-                                coletavel = Nigiri(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93, 10)
-                                coletavel.scene = self
-                                self.coletaveis.append(coletavel)
-                            elif obj.name == "bau":
-                                coletavel = Bau(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93)
-                                coletavel.scene = self
-                                self.coletaveis.append(coletavel)
-                            elif obj.name == "maneki_neko":
-                                coletavel = ManekiNeko(obj.x + gx * SALA_LARGURA_TILES * TILE_SIZE, obj.y + gy * SALA_ALTURA_TILES * TILE_SIZE, 91, 93)
-                                coletavel.scene = self
-                                self.coletaveis.append(coletavel)
-
                     if obj_idx == len(objetos_tmx) - 1:
                         self.mapaGerado = True
                     if obj.type == "saida":
@@ -401,6 +398,10 @@ class Scene:
         for portal in self.spawn_portal:
             if portal is not None:
                 portal.desenhar(tela, cam_x, cam_y)
+
+        for npc in self.npcs:
+            if npc is not None:
+                npc.desenhar(tela, cam_x, cam_y)
 
         for entidade in self.entidades:
             if isinstance(entidade, Player):

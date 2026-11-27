@@ -62,7 +62,7 @@
   <object id="8" name="moeda" type="coletavel" x="826.852" y="65.4932">
    <capsule/>
   </object>
-  <object id="9" name="vendedor" type="vendedor" x="897.844" y="575.821"/>
+  <object id="9" name="lojista" type="npc" x="897.844" y="575.821"/>
   <object id="10" name="item" type="item" x="832.256" y="546.46"/>
   <object id="11" name="item" type="item" x="767.629" y="547.178"/>
   <object id="12" name="item" type="item" x="704.438" y="546.46"/>
