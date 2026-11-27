@@ -4,7 +4,7 @@ import arte_e_animacao.spritesheet as spritesheet
 class Moeda(Coletavel):
     def __init__(self, x, y, w, h, valor):
         super().__init__(x, y, w, h, "Moeda Iene", 0.3)
-        self.valor = valor
+        self.valor = 10 #valor de cada moeda do mapa
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/Coletaveis/Moeda_coletavel.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, w, h, 0.3)
 
