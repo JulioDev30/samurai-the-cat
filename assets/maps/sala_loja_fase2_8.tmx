@@ -10,7 +10,7 @@
   <image source="spritesheet/tile_sets_arvores_fase_1.png" width="256" height="256"/>
  </tileset>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="5" name="vendedor" type="vendedor" x="96.2619" y="125.227"/>
+  <object id="5" name="lojista" type="npc" x="96.2619" y="125.227"/>
   <object id="6" name="item" type="item" x="241.29" y="119.926"/>
   <object id="7" name="item" type="item" x="177.31" y="120.464"/>
   <object id="8" name="item" type="item" x="290.802" y="124.163"/>

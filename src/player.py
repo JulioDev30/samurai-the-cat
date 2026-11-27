@@ -39,6 +39,7 @@ class Player:
         self.moedas = 0
         self.manekinekos = 0
         self.nigiris = 0
+        self.tem_tocha = False
         self.aneis = []
         self.width = 64
         self.height = 85
@@ -85,8 +86,7 @@ class Player:
         
         self.vivo = True  # Estado de vida do jogador, inicialmente vivo
         
-        
-        
+    
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
         

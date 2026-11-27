@@ -1,0 +1,157 @@
+import os
+import pygame
+import spritesheet
+from subtitle import Subtitle
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scene import Scene
+
+
+NPC_FOLDER_LOCATION = "assets/falas_npc"
+NPC_TALK_DISTANCE = 150
+
+
+class NPC:
+    def __init__(
+        self,
+        x,
+        y,
+        npc_file,
+        largura=40,
+        altura=60,
+        cor=(100, 200, 255),
+        sprite_path=None,
+        scale=1.0,
+    ):
+        self.x = float(x)
+        self.y = float(y)
+        self.largura = int(largura)
+        self.altura = int(altura)
+        self.scale = float(scale)
+        self.cor = cor
+        self.rect = pygame.Rect(
+            int(self.x),
+            int(self.y),
+            max(1, int(self.largura * self.scale)),
+            max(1, int(self.altura * self.scale)),
+        )
+
+        self.npc_file = npc_file
+        self.scene: Scene | None = None
+        self.sprite_sheet: spritesheet.Spritesheet | None = None
+        self.sprite: pygame.Surface | None = self._carregar_sprite(sprite_path)
+
+        self.falas: list[str] = self._carregar_falas(npc_file)
+        self.indice_fala: int = 0
+        self.dialogo_ativo: bool = False
+        self._tecla_e_anterior: bool = False
+
+    def _carregar_sprite(self, sprite_path: str | None) -> pygame.Surface | None:
+        if not sprite_path or not os.path.exists(sprite_path):
+            return None
+        try:
+            self.sprite_sheet = spritesheet.Spritesheet(sprite_path)
+            imagem = self.sprite_sheet.get_scaled_image(
+                0, 0, self.largura, self.altura, self.scale
+            )
+            if imagem is not None:
+                self.rect = imagem.get_rect(topleft=(int(self.x), int(self.y)))
+            return imagem
+        except Exception as erro:
+            print(f"[AVISO] Falha ao carregar sprite do NPC '{sprite_path}': {erro}")
+            return None
+
+    def _resolver_caminho_fala(self, npc_file: str) -> str:
+        if os.path.isabs(npc_file) or npc_file.startswith(NPC_FOLDER_LOCATION):
+            return npc_file
+        return os.path.join(NPC_FOLDER_LOCATION, npc_file)
+
+    def _carregar_falas(self, npc_file: str) -> list[str]:
+        caminho = self._resolver_caminho_fala(npc_file)
+        if not os.path.exists(caminho):
+            print(f"[AVISO] Arquivo de fala não encontrado: '{caminho}'")
+            return ["..."]
+        try:
+            with open(caminho, "r", encoding="utf-8") as arquivo:
+                linhas = [linha.strip() for linha in arquivo.read().splitlines() if linha.strip()]
+            return linhas if linhas else ["..."]
+        except Exception as erro:
+            print(f"[ERRO] Falha ao ler falas de '{caminho}': {erro}")
+            return ["..."]
+
+
+    def interagir(self, jogador):
+        if jogador is None:
+            return
+
+        distancia = Subtitle.distancia_ate_jogador(self, jogador)
+        if distancia > NPC_TALK_DISTANCE:
+            self.dialogo_ativo = False
+            if hasattr(jogador, "show_message"):
+                jogador.show_message("Preciso chegar mais perto")
+            return
+
+        if not self.dialogo_ativo:
+            self.dialogo_ativo = True
+            self.indice_fala = 0
+        else:
+            self.indice_fala += 1
+            if self.indice_fala >= len(self.falas):
+                self.indice_fala = 0
+                self.dialogo_ativo = False
+
+    def atualizar(self, dt: float):
+        if self.scene is None or self.scene.jogador is None:
+            return
+
+        jogador = self.scene.jogador
+        distancia = Subtitle.distancia_ate_jogador(self, jogador)
+
+        if self.dialogo_ativo and distancia > NPC_TALK_DISTANCE * 1.2:
+            self.dialogo_ativo = False
+
+        teclas = pygame.key.get_pressed()
+        pressionou_e = teclas[pygame.K_e] and not self._tecla_e_anterior
+        self._tecla_e_anterior = bool(teclas[pygame.K_e])
+
+        if pressionou_e and distancia <= NPC_TALK_DISTANCE:
+            self.interagir(jogador)
+
+    def desenhar(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
+        rect_tela = pygame.Rect(
+            self.rect.x - cam_x,
+            self.rect.y - cam_y,
+            self.rect.width,
+            self.rect.height,
+        )
+
+        if self.sprite is not None:
+            tela.blit(self.sprite, rect_tela)
+        else:
+            pygame.draw.rect(tela, self.cor, rect_tela, border_radius=4)
+
+        if self.scene and (self.scene.All_colision_debug or self.scene.Entities_colision_debug):
+            pygame.draw.rect(tela, (255, 255, 0), rect_tela, 1)
+
+        fonte = getattr(self.scene, "fonte_ui", None) or pygame.font.Font(None, 24)
+
+        # Indicador "[E] Falar" quando o jogador está perto e o diálogo não está aberto
+        if not self.dialogo_ativo and self.scene and self.scene.jogador is not None:
+            Subtitle.criar_subtitulo(self.scene.jogador, self, NPC_TALK_DISTANCE, fonte, rect_tela, tela, "E", "Falar")
+
+        # Caixa de fala ativa
+        if self.dialogo_ativo and self.falas:
+            texto_atual = self.falas[self.indice_fala]
+            superficie_texto = fonte.render(texto_atual, True, (255, 255, 255))
+
+            pad_x, pad_y = 12, 8
+            caixa_w = superficie_texto.get_width() + pad_x * 2
+            caixa_h = superficie_texto.get_height() + pad_y * 2
+            caixa_x = rect_tela.centerx - caixa_w // 2
+            caixa_y = rect_tela.top - caixa_h - 10
+
+            caixa_rect = pygame.Rect(caixa_x, caixa_y, caixa_w, caixa_h)
+            pygame.draw.rect(tela, (15, 18, 28), caixa_rect, border_radius=6)
+            pygame.draw.rect(tela, (220, 225, 240), caixa_rect, width=1, border_radius=6)
+            tela.blit(superficie_texto, (caixa_x + pad_x, caixa_y + pad_y))
