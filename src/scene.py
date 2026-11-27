@@ -3,6 +3,7 @@ from coletaveis.moeda import Moeda
 from coletaveis.nigiri import Nigiri
 from coletaveis.manekiNeko import ManekiNeko
 from coletaveis.bau import Bau
+from coletaveis.tocha import Tocha
 import pygame
 import mapa
 from config import *
@@ -59,7 +60,20 @@ class Scene:
         self.Infinite_jump_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
+
+        self.shader_ativo = True
+        self.intensidade_shader = 1.0
+
         self._gerar_objetos_tmx()
+
+    def obter_jogador_uv(self) -> tuple[float, float]:
+        if self.jogador is None:
+            return (0.5, 0.5)
+        tela_x = self.jogador.rect.centerx - self.cam_x
+        tela_y = self.jogador.rect.centery - self.cam_y
+        u = max(0.0, min(1.0, tela_x / max(LARGURA_TELA, 1)))
+        v = max(0.0, min(1.0, tela_y / max(ALTURA_TELA, 1)))
+        return (u, v)
 
     def update_camera(self):
         if self.jogador is None:
@@ -146,6 +160,8 @@ class Scene:
             self.Ocultar_mapa = not self.Ocultar_mapa
         if self.keydown == pygame.K_F2:
             self.Enquadrar_camera_Sala = not self.Enquadrar_camera_Sala
+        if self.keydown == pygame.K_F3:
+            self.shader_ativo = not self.shader_ativo
         if self.mouseDown == 1:
             if self.window_moved:
                 print("Window moved, ignoring mouse click.")
@@ -205,7 +221,6 @@ class Scene:
         self.keydown = None
         self.mouseDown = 0
 
-        # Verificação de passagem de fase pelo portal na sala de saída (exige pressionar E ou W)
         coord_atual = self.jogador.sala_atual_coord()
         sala_atual = self.salas.get(coord_atual)
 
@@ -221,8 +236,6 @@ class Scene:
                         return
 
     def avancar_proxima_fase(self):
-        import mapa
-
         mapa.fase += 1
         print(f"[INFO] Subindo para a Fase {mapa.fase}...")
 
@@ -286,6 +299,8 @@ class Scene:
                         coletavel = Nigiri(x_mundo, y_mundo, 91, 93, 10)
                     elif obj.name == "bau":
                         coletavel = Bau(x_mundo, y_mundo, 91, 93)
+                    elif obj.name == "tocha":
+                        coletavel = Tocha(x_mundo, y_mundo, 91, 93)
                     else:
                         continue
 
@@ -298,10 +313,10 @@ class Scene:
 
                     if not arquivo_fala:
                         if sala.tipo == TipoSala.LOJA:
-                            indice_loja = random.randint(1, 1)
+                            indice_loja = random.randint(1, 5)
                             arquivo_fala = f"loja_fase{mapa.fase}_{indice_loja}.npc"
                         else:
-                            arquivo_fala =  "tutorial_vila.npc"
+                            arquivo_fala = "tutorial_vila.npc"
 
                     caminho_sprite = props.get("sprite")
                     npc_obj = NPC(x_mundo, y_mundo, arquivo_fala, sprite_path=caminho_sprite)
@@ -488,6 +503,7 @@ class Scene:
         return True
 
     def desenhar(self, screen, dt):
+        self.screen = screen
         self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
         if not self.Ocultar_mapa:
             self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
