@@ -34,7 +34,7 @@
 </data>
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="1" name="porta" type="porta" x="1151.29" y="449.13"/>
+  <object id="1" name="portal" type="portal" x="1151.29" y="449.13"/>
   <object id="2" name="moeda" type="coletavel" x="544.017" y="514.497">
    <capsule/>
   </object>
