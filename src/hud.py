@@ -21,9 +21,9 @@ class HUD:
         self.barra_vermelha = self.carregar_escalar("assets/sprites/barra de vida jogador/vida restante.png")
         self.barra_cinza = self.carregar_escalar("assets/sprites/barra de vida jogador/vida perdida.png")
 
-        self.icone_manekineko = self.carregar_icone("assets/sprites/Coletaveis/MANEKI NEKO COLETÁVEL.png")
-        self.icone_moeda = self.carregar_icone("assets/sprites/Coletaveis/moeda hud.png")
-        self.icone_nigiri = self.carregar_icone("assets/sprites/Coletaveis/sushi_hud.png")
+        self.icone_manekineko = self.carregar_icone("assets/sprites/Coletaveis/MANEKI NEKO hud.png")
+        self.icone_moeda = self.carregar_icone("assets/sprites/Coletaveis/moeda_hud.png")
+        self.icone_nigiri = self.carregar_icone("assets/sprites/Coletaveis/onigiri_hud.png")
 
     def carregar_escalar(self, caminho): #vai escalar a barra de vida de acordo com a escala pre definida e manter a proporção
         img = pygame.image.load(caminho).convert_alpha()
@@ -31,7 +31,7 @@ class HUD:
         altura = int(img.get_height() * self.escala)
         return pygame.transform.scale(img, (largura, altura))
 
-    def carregar_icone(self, caminho, tamanho=30): #manda o icone do coletável pro código
+    def carregar_icone(self, caminho, tamanho=33): #manda o icone do coletável pro código
         img = pygame.image.load(caminho).convert_alpha()
         return pygame.transform.scale(img, (tamanho, tamanho))
 
