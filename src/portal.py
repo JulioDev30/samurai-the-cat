@@ -1,5 +1,5 @@
 import pygame
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 from config import TILE_SIZE
 from typing import TYPE_CHECKING
 from subtitle import Subtitle

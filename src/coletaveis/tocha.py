@@ -1,5 +1,5 @@
 from coletaveis.coletavel import Coletavel
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 import pygame
 from subtitle import Subtitle
 from typing import TYPE_CHECKING

@@ -1,6 +1,6 @@
 import os
 import pygame
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 from subtitle import Subtitle
 from typing import TYPE_CHECKING
 
