@@ -16,6 +16,9 @@ class Nigiri(Coletavel):
         if not hasattr(self.scene.jogador, 'vida') or not hasattr(self.scene.jogador, 'vida_maxima'):
             print("O jogador não possui atributos de vida. Não é possível coletar o Nigiri.")
             return
+        if hasattr(self.scene.jogador, 'nigiris'):
+            self.scene.jogador.nigiris += 1# type: ignore
+            print(f"nigiri coletado! Total: {self.scene.jogador.nigiris}")
         cura = int(self.scene.jogador.vida_maxima * self.percentual_cura) // 100 # type: ignore
         self.scene.jogador.vida += cura# type: ignore
         if self.scene.jogador.vida > self.scene.jogador.vida_maxima:# type: ignore

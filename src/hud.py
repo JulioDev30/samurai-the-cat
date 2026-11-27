@@ -5,13 +5,14 @@ class HUD:
         self.escala = escala
         self.modo_dev = 0  #<------------------------------- HUD USUÁRIO É 0, HUD DEV É 1
 
+        self.fonte_hud = pygame.font.SysFont("arial", 22, bold = True)
         self.fonte_ui = pygame.font.SysFont("arial", 18)  # ou a mesma fonte da main.py
         self.cor_texto = (255, 255, 255)
         self.cor_vida = (255, 100, 100)
 
         #posicao da barra de vida
-        self.hud_x = 1
-        self.hud_y = 130
+        self.hud_x = 0
+        self.hud_y = 0
 
         self.offset_x = 6 * self.escala
         self.offset_y = 6 * self.escala
@@ -20,11 +21,35 @@ class HUD:
         self.barra_vermelha = self.carregar_escalar("assets/sprites/barra de vida jogador/vida restante.png")
         self.barra_cinza = self.carregar_escalar("assets/sprites/barra de vida jogador/vida perdida.png")
 
+        self.icone_manekineko = self.carregar_icone("assets/sprites/Coletaveis/MANEKI NEKO COLETÁVEL.png")
+        self.icone_moeda = self.carregar_icone("assets/sprites/Coletaveis/moeda hud.png")
+        self.icone_nigiri = self.carregar_icone("assets/sprites/Coletaveis/sushi_hud.png")
+
     def carregar_escalar(self, caminho): #vai escalar a barra de vida de acordo com a escala pre definida e manter a proporção
         img = pygame.image.load(caminho).convert_alpha()
         largura = int(img.get_width() * self.escala)
         altura = int(img.get_height() * self.escala)
         return pygame.transform.scale(img, (largura, altura))
+
+    def carregar_icone(self, caminho, tamanho=30): #manda o icone do coletável pro código
+        img = pygame.image.load(caminho).convert_alpha()
+        return pygame.transform.scale(img, (tamanho, tamanho))
+
+    def _desenhar_contador(self, tela, icone, valor, x, y): 
+        # manda o icone pra esquerda
+        tela.blit(icone, (x, y))
+
+        valor_str = str(valor) # prepara pra printar o valor na tela
+        sombra = self.fonte_hud.render(valor_str, True, (0, 0, 0))
+        valor = self.fonte_hud.render(valor_str, True, (255, 255, 255))
+
+        # localização do valor
+        valor_x = x + icone.get_width() + 8
+        valor_y = y + (icone.get_height() - valor.get_height()) // 2
+
+        # sombreia por baixo p fazer o contorno e coloca o valor por cima
+        tela.blit(sombra, (valor_x + 2, valor_y + 2))
+        tela.blit(valor, (valor_x, valor_y))
 
     def desenhar_hud_jogador(self, tela, jogador):
         if not jogador:
@@ -38,8 +63,6 @@ class HUD:
         largura_atual = int(self.barra_vermelha.get_width() * proporcao)
         altura_barra = self.barra_vermelha.get_height()
 
-        #hud_status = self.fonte_ui.render(f"Vida: {vida_atual}")
-        #tela.blit(hud_status) #, (20, 70))
 
         tela.blit(self.barra_cinza, pos_barra) #barra cinza
 
@@ -49,6 +72,19 @@ class HUD:
 
         # moldura
         tela.blit(self.moldura, (self.hud_x, self.hud_y + 18))
+
+        col_x = self.hud_x + 8
+        col_y = self.hud_y + self.moldura.get_height() + 8
+
+        manekis = getattr(jogador, "manekinekos", 0)
+        moedas = getattr(jogador, "moedas", 0)
+        nigiris = getattr(jogador, "nigiris", 0)
+
+        #aplica o método e desenha
+        self._desenhar_contador(tela, self.icone_manekineko, manekis, col_x, col_y)
+        self._desenhar_contador(tela, self.icone_moeda, moedas, col_x, col_y + 32)
+        self._desenhar_contador(tela, self.icone_nigiri, nigiris, col_x, col_y + 64)
+
 
 
     def alternar_modo_dev(self):

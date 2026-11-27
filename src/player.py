@@ -38,6 +38,7 @@ class Player:
         self.vida = 100
         self.moedas = 0
         self.manekinekos = 0
+        self.nigiris = 0
         self.aneis = []
         self.width = 64
         self.height = 85
