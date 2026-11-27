@@ -83,8 +83,7 @@ class Player:
         
         self.vivo = True  # Estado de vida do jogador, inicialmente vivo
         
-        
-        
+    
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
         

@@ -411,7 +411,10 @@ class Scene:
 
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
-                coletavel.draw(tela, cam_x, cam_y)
+                if hasattr(coletavel, "desenhar"):
+                    coletavel.desenhar(tela, cam_x, cam_y)
+                else:
+                    coletavel.draw(tela, cam_x, cam_y)
 
         for spawn in self.spawn_enemies:
             if spawn is not None:
