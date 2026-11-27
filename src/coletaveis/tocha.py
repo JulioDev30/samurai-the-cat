@@ -1,7 +1,7 @@
 from coletaveis.coletavel import Coletavel
 import arte_e_animacao.spritesheet as spritesheet
 import pygame
-from subtitle import Subtitle
+from subtitle import criar_subtitulo, distancia_ate_jogador
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -43,4 +43,4 @@ class Tocha(Coletavel):
 
         # Indicador "[E] Abrir" quando o jogador está perto do bau
         if self.scene and self.scene.jogador is not None:
-            Subtitle.criar_subtitulo(self.scene.jogador, self, TOCHA_DISTANCE, fonte, rect_tela, tela, "E", "Abrir")
+            criar_subtitulo(self.scene.jogador, self, TOCHA_DISTANCE, fonte, rect_tela, tela, "E", "Abrir")

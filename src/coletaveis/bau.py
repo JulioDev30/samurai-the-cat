@@ -1,7 +1,7 @@
 from coletaveis.coletavel import Coletavel
 import arte_e_animacao.spritesheet as spritesheet
 import pygame
-from subtitle import Subtitle
+from subtitle import criar_subtitulo, distancia_ate_jogador
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -25,14 +25,15 @@ class Bau(Coletavel):
         if hasattr(self.scene.jogador, 'moedas_atuais'):
             self.scene.jogador.moedas_atuais += self.valor # type: ignore
             print(f"Moeda coletada! Valor: {self.valor}. Total de moedas: {self.scene.jogador.moedas_atuais}")# type: ignore
-
-    def desenhar(self, tela, cam_x=0, cam_y=0):
+    
+    def draw(self, tela, cam_x=0, cam_y=0):
+        
         rect_tela = pygame.Rect(
-                self.rect.x - cam_x,
-                self.rect.y - cam_y,
-                self.rect.width,
-                self.rect.height,
-            )
+            self.rect.x - cam_x,
+            self.rect.y - cam_y,
+            self.rect.width,
+            self.rect.height,
+        )
         if self.sprite is not None:
             tela.blit(self.sprite, rect_tela)
         else:
@@ -45,4 +46,4 @@ class Bau(Coletavel):
 
         # Indicador "[E] Abrir" quando o jogador está perto do bau
         if self.scene and self.scene.jogador is not None:
-            Subtitle.criar_subtitulo(self.scene.jogador, self, BAU_DISTANCE, fonte, rect_tela, tela, "E", "Abrir")
+            criar_subtitulo(self.scene.jogador, self, BAU_DISTANCE, fonte, rect_tela, tela, "E", "Abrir")

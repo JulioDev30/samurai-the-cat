@@ -2,7 +2,7 @@ import pygame
 import arte_e_animacao.spritesheet as spritesheet
 from config import TILE_SIZE
 from typing import TYPE_CHECKING
-from subtitle import Subtitle
+from subtitle import distancia_ate_jogador,criar_subtitulo
 
 
 if TYPE_CHECKING:
@@ -61,4 +61,4 @@ class Portal:
         
         # Indicador "[E] Usar" quando o jogador está perto do portal
         if self.scene and self.scene.jogador is not None:
-            Subtitle.criar_subtitulo(self.scene.jogador, self ,PORTAL_DISTANCE, fonte, rect_tela, tela, "E", "Usar")
+            criar_subtitulo(self.scene.jogador, self ,PORTAL_DISTANCE, fonte, rect_tela, tela, "E", "Usar")

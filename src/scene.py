@@ -320,9 +320,9 @@ class Scene:
                     if not arquivo_fala:
                         if sala.tipo == TipoSala.LOJA:
                             indice_loja = random.randint(1, 5)
-                            arquivo_fala = f"loja_fase{mapa.fase}_{indice_loja}.npc"
+                            arquivo_fala = f"loja_fase{mapa.fase}_{indice_loja}.json"
                         else:
-                            arquivo_fala = "tutorial_vila.npc"
+                            arquivo_fala = "tutorial_vila.json"
 
                     caminho_sprite = props.get("sprite")
                     npc_obj = NPC(x_mundo, y_mundo, arquivo_fala, sprite_path=caminho_sprite)
@@ -432,10 +432,7 @@ class Scene:
 
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
-                if hasattr(coletavel, "desenhar"):
-                    coletavel.desenhar(tela, cam_x, cam_y)
-                else:
-                    coletavel.draw(tela, cam_x, cam_y)
+                coletavel.draw(tela, cam_x, cam_y)
 
         for spawn in self.spawn_enemies:
             if spawn is not None:
