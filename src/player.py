@@ -5,20 +5,21 @@ from enum import Enum
 
 from typing import TYPE_CHECKING
 
-from Animation import Animation
+from arte_e_animacao.Animation import Animation
 
 if TYPE_CHECKING:
     from scene import Scene
     
-from sword import Sword
+from combat.sword import Sword
+
+import colisao
 
 """
-    @todo: adicionar animações e sprites para o jogador
-    @todo: adicionar combate ao jogador
-    @todo: adicionar sistema de status ao jogador (vida, stamina, etc)
+    @todo: adicionar sistema de status ao jogador (vida [x] stamina [ ] )
+    @todo: testar a realocação da funçao de obter_tiles_proximos para o arquivo de colisao.py, e ver se funciona corretamente,depois remover a função do player.py
 """
 
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 
 class PlayerStates(Enum):
     IDLE      = 0
@@ -102,7 +103,7 @@ class Player:
         self.current_animation = self.animations["idle"]
         
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
-        self.sword = Sword(self, x, y, 30, 10, 0.2)
+        self.sword = Sword(self, x, y, self.c_width, self.c_height, 0.2)
         self.atacando = False
         
     def resetar_posicao(self, x, y):
@@ -143,59 +144,67 @@ class Player:
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
         sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
         return (int(self.rect.centerx // sala_largura_px), int(self.rect.centery // sala_altura_px))
-
-    def obter_tiles_proximos(self, salas):
-        sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
-        sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
+    ## movido para colisao.py
+    # def obter_tiles_proximos(self, salas):
+    #     sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
+    #     sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
         
-        gx_min = int((self.rect.left - TILE_SIZE) // sala_largura_px)
-        gx_max = int((self.rect.right + TILE_SIZE) // sala_largura_px)
-        gy_min = int((self.rect.top - TILE_SIZE) // sala_altura_px)
-        gy_max = int((self.rect.bottom + TILE_SIZE) // sala_altura_px)
+    #     gx_min = int((self.rect.left - TILE_SIZE) // sala_largura_px)
+    #     gx_max = int((self.rect.right + TILE_SIZE) // sala_largura_px)
+    #     gy_min = int((self.rect.top - TILE_SIZE) // sala_altura_px)
+    #     gy_max = int((self.rect.bottom + TILE_SIZE) // sala_altura_px)
 
-        tiles = []
-        for gx in range(gx_min, gx_max + 1):
-            for gy in range(gy_min, gy_max + 1):
-                if TYPE_CHECKING:
-                    from sala import Sala #serve somente para o intelisense do python, sem impacto no codigo
-                sala: Sala = salas.get((gx, gy))
-                if not sala:
-                    continue
-                base_x = gx * sala_largura_px
-                base_y = gy * sala_altura_px
-                tx_min = max(0, int((self.rect.left - base_x) // TILE_SIZE) - 1)
-                tx_max = min(SALA_LARGURA_TILES - 1, int((self.rect.right - base_x) // TILE_SIZE) + 1)
-                ty_min = max(0, int((self.rect.top - base_y) // TILE_SIZE) - 1)
-                ty_max = min(SALA_ALTURA_TILES - 1, int((self.rect.bottom - base_y) // TILE_SIZE) + 1)
+    #     tiles = []
+    #     for gx in range(gx_min, gx_max + 1):
+    #         for gy in range(gy_min, gy_max + 1):
+    #             if TYPE_CHECKING:
+    #                 from sala import Sala #serve somente para o intelisense do python, sem impacto no codigo
+    #             sala: Sala = salas.get((gx, gy))
+    #             if not sala:
+    #                 continue
+    #             base_x = gx * sala_largura_px
+    #             base_y = gy * sala_altura_px
+    #             tx_min = max(0, int((self.rect.left - base_x) // TILE_SIZE) - 1)
+    #             tx_max = min(SALA_LARGURA_TILES - 1, int((self.rect.right - base_x) // TILE_SIZE) + 1)
+    #             ty_min = max(0, int((self.rect.top - base_y) // TILE_SIZE) - 1)
+    #             ty_max = min(SALA_ALTURA_TILES - 1, int((self.rect.bottom - base_y) // TILE_SIZE) + 1)
 
-                for ty in range(ty_min, ty_max + 1):
-                    for tx in range(tx_min, tx_max + 1):
-                        tipo = sala.grid[ty][tx]
-                        if tipo not in sala.tiles_especiais: 
-                            if tipo not in TILES_MEIO_SOLIDOS:
-                                rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-    
-                            else:
-                                if tipo in TILES_MEIO_SOLIDOS_INVERSO:
-                                    rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE // 2, TILE_SIZE, TILE_SIZE // 2)
-                                else:
-                                    rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
-                            tiles.append((tipo, rect, sala, tx, ty))
-                        elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6):
-                            rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-                            tiles.append((tipo, rect, sala, tx, ty))
-                        elif (tipo == TILE_ESPINHO or tipo == TILE_ESPINHO_2 or tipo == TILE_ESPINHO_FASE_2 or tipo == TILE_ESPINHO_FASE_3_1 or tipo == TILE_ESPINHO_FASE_3_2):
-                            rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
-                            tiles.append((tipo, rect, sala, tx, ty))
+    #             for ty in range(ty_min, ty_max + 1):
+    #                 for tx in range(tx_min, tx_max + 1):
+    #                     tipo = sala.grid[ty][tx]
+    #                     T_especiais = sala.tiles_especiais
+                        
+    #                     if tipo not in T_especiais["todos"]:
+    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+    #                         tiles.append((tipo, rect, sala, tx, ty))
+    #                     elif tipo in T_especiais["escada"]:
+    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+    #                         tiles.append((tipo, rect, sala, tx, ty))
+    #                     elif tipo in T_especiais["espinho"]:
+    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 3)
+    #                         tiles.append((tipo, rect, sala, tx, ty))
+    #                     elif tipo in T_especiais["meio_solidos"]:
+    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
+    #                         tiles.append((tipo, rect, sala, tx, ty))
+    #                     elif tipo in T_especiais["meio_solidos_inverso"]:
+    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE // 2, TILE_SIZE, TILE_SIZE // 2)
+    #                         tiles.append((tipo, rect, sala, tx, ty))
             
                                 
-        return tiles
+    #     return tiles
 
+    tilesnaotratados = set()  # Conjunto para armazenar os tipos de tiles não tratados
     def atualizar(self,dt:float):
         #evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
 
-        if self.scene is not None:
-            self.sword.others = self.scene.entidades  # Atualiza a lista de outros jogadores ou inimigos na cena
+        if self.scene is None:
+            return
+
+        if self.scene.Imortal_debug:
+            self.vida = 100    
+        self.sword.others = self.scene.entidades  # Atualiza a lista de outros jogadores ou inimigos na cena
+
+
         if self.sword:
             self.sword.atualizar(dt)
         self.vel_x = 0
@@ -247,26 +256,28 @@ class Player:
         self.pos_x += self.vel_x * dt
         self.rect.x = int(self.pos_x)
         assert self.scene is not None
-        tiles = self.obter_tiles_proximos(self.scene.salas)
+        #tiles = self.obter_tiles_proximos(self.scene.salas)
+        tiles = colisao.obter_tiles_proximos(self, self.scene.salas)
 
         tocando_escada = False
         
         for tipo, tile_rect, sala, tx, ty in tiles:
+            T_especiais = sala.tiles_especiais
             # CORREÇÃO X: Qualquer tile maior que 0 e que não seja especial, é sólido
-            if tipo > 0 and tipo not in sala.tiles_especiais and self.rect.colliderect(tile_rect):
+            if tipo > 0 and tipo not in T_especiais["todos"] and self.rect.colliderect(tile_rect):
                 if self.vel_x > 0:
                     self.rect.right = tile_rect.left
                 elif self.vel_x < 0:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
                  
-            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6) and self.rect.colliderect(tile_rect):
+            elif (tipo in T_especiais["escada"]) and self.rect.colliderect(tile_rect):
                 print("Tocando escada")
                 tocando_escada = True
             # elif tipo == 5 and self.rect.colliderect(tile_rect):
             #     sala.grid[ty][tx] = 0
             #     self.baus_coletados += 1
-            elif (tipo == TILE_ESPINHO or tipo == TILE_ESPINHO_2 or tipo == TILE_ESPINHO_FASE_2 or tipo == TILE_ESPINHO_FASE_3_1 or tipo == TILE_ESPINHO_FASE_3_2) and self.rect.colliderect(tile_rect):
+            elif (tipo in T_especiais["espinho"]) and self.rect.colliderect(tile_rect):
                 print("Tocando espinho")
                 plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
                 if self.rect.colliderect(plat_rect):
@@ -276,6 +287,10 @@ class Player:
                     self.pulos_restantes = 2
                     self.pos_y = float(self.rect.y) 
                     self.take_damage(1)
+            elif self.rect.colliderect(tile_rect):
+                if tipo not in self.tilesnaotratados:
+                    self.tilesnaotratados.add(tipo)
+                    print(f"Tile não tratado: {tipo}")
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
@@ -300,9 +315,10 @@ class Player:
         self.rect.y = int(self.pos_y)
         self.no_chao = False
 
-        tiles = self.obter_tiles_proximos(self.scene.salas)
+        tiles = colisao.obter_tiles_proximos(self, self.scene.salas)
         for tipo, tile_rect, sala, tx, ty in tiles:
-            if tipo > 0 and tipo not in sala.tiles_especiais and self.rect.colliderect(tile_rect):
+            T_especiais = sala.tiles_especiais
+            if tipo > 0 and tipo not in T_especiais["todos"] and self.rect.colliderect(tile_rect):
                 if self.vel_y > 0:
                     self.rect.bottom = tile_rect.top
                     self.vel_y = 0
@@ -313,7 +329,7 @@ class Player:
                     self.vel_y = 0
                 self.pos_y = float(self.rect.y) 
             #escada
-            elif (tipo == TILE_ESCADA or tipo == TILE_ESCADA_2 or tipo == TILE_ESCADA_3 or tipo == TILE_ESCADA_4 or tipo == TILE_ESCADA_5 or tipo == TILE_ESCADA_6) and self.vel_y > 0 and not descendo:
+            elif (tipo in T_especiais["escada"]) and self.vel_y > 0 and not descendo:
                 plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
                 if self.rect.colliderect(plat_rect) and fundo_anterior <= plat_rect.top + 6:
                     self.rect.bottom = plat_rect.top

@@ -1,4 +1,4 @@
-from melee import Melee
+from combat.melee import Melee
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from player import Player
@@ -23,16 +23,14 @@ class Sword(Melee):
             
     def atualizar(self, dt):
         super().atualizar(dt)
-        if self.ativo:
-            # Atualiza a posição do ataque corpo a corpo com base na posição do jogador
-            # Centraliza perfeitamente na vertical
-            self.rect.centery = self.owner.rect.centery
-
-            # Posiciona na esquerda ou na direita baseado para onde o dono está olhando
-            if self.owner.last_dir_x >0:  # (Substitua pela variável de direção do seu jogo)
-                self.rect.left = self.owner.rect.right
-            else:
-                self.rect.right = self.owner.rect.left
-
-            
-        
+        if self.owner is None:
+            return  # Se não houver dono, não há colisão a verificar
+        if self.owner.last_dir_x > 0:  # Se o jogador estiver virado para a direita
+            self.rect.topleft = (self.owner.rect.right, self.owner.rect.top)
+            self.rect.width = self.owner.rect.width
+            self.rect.height = self.owner.rect.height
+        else:  # Se o jogador estiver virado para a esquerda
+            self.rect.topright = (self.owner.rect.left, self.owner.rect.top)
+            self.rect.width = self.owner.rect.width
+            self.rect.height = self.owner.rect.height
+                

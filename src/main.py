@@ -4,7 +4,7 @@ import mapa
 from config import *
 from sala import GeradorMapaDeadCells
 from scene import Scene
-from parallax import ParallaxBackground
+from arte_e_animacao.parallax import ParallaxBackground
 from hud import HUD
 from shaders import ShaderManager
 

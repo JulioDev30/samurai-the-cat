@@ -1,5 +1,5 @@
 import pygame
-from Animation import Animation
+from arte_e_animacao.Animation import Animation
 from config import TILE_SIZE, COR_INIMIGO
 from drops import gerar_drop
 from typing import TYPE_CHECKING
@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from scene import Scene
     
-import spritesheet
+import arte_e_animacao.spritesheet as spritesheet
 
 class Enemy:
     def __init__(self, x, y):
