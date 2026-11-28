@@ -62,7 +62,7 @@ class Scene:
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
 
-        self.shader_ativo = True
+        self.shader_ativo = False
         self.intensidade_shader = 1.0
 
         self.Imortal_debug = False
