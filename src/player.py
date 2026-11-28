@@ -110,7 +110,7 @@ class Player:
             "jumping_walking_right": Animation(sprite_sheet.get_animation_frames(0, 85*2, self.width, self.height, 3, self.scale), frame_duration=0.2,loop=False),
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
-            "invert_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1)
+            "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1)
         }
         
         self.tempo_inicio_andar = 0.0
@@ -268,13 +268,13 @@ class Player:
                         self.current_animation.reset()
                     self.current_animation.paused = False
                 elif descendo:
-                    nova_animacao = self.animations["invert_climbing"]
+                    nova_animacao = self.animations["inverted_climbing"]
                     if self.current_animation is not nova_animacao:
                         self.current_animation = nova_animacao
                         self.current_animation.reset()
                     self.current_animation.paused = False
                 else:
-                    if self.current_animation not in (self.animations["climbing"], self.animations["invert_climbing"]):
+                    if self.current_animation not in (self.animations["climbing"], self.animations["inverted_climbing"]):
                         self.current_animation = self.animations["climbing"]
                         self.current_animation.reset()
                     self.current_animation.paused = True
