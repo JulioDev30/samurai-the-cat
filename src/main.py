@@ -69,10 +69,9 @@ def main():
 
         scene.atualizar(dt)
 
-        tela_desenho = shader.limpar_display(COR_FUNDO)
-        parallax.desenhar(tela_desenho, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
-        scene.desenhar(tela_desenho, dt)
-        hud.desenhar(tela_desenho, scene)
+        tela_mundo = shader.limpar_display(COR_FUNDO)
+        parallax.desenhar(tela_mundo, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
+        scene.desenhar(tela_mundo, dt)
 
         raio_base = 0.16
         suavidade_base = 0.08
@@ -83,7 +82,7 @@ def main():
         )
 
         raio_luz_atual = raio_base * 2.0 if tem_tocha else raio_base
-        suavidade_atual = raio_base * 2.0 if tem_tocha else suavidade_base
+        suavidade_atual = suavidade_base * 2.0 if tem_tocha else suavidade_base
 
         shader.renderizar(
             tempo=tempo,
@@ -94,6 +93,11 @@ def main():
             raio_luz=raio_luz_atual,
             suavidade_luz=suavidade_atual,
         )
+
+        tela_ui = shader.limpar_ui()
+        hud.desenhar(tela_ui, scene)
+        scene.desenhar_ui(tela_ui)
+        shader.renderizar_overlay()
 
         pygame.display.flip()
 

@@ -12,7 +12,7 @@ TOCHA_DISTANCE = 150
 
 class Tocha(Coletavel):
     def __init__(self, x, y, w, h):
-        super().__init__(x, y, w, h, "tocha", 0.3)
+        super().__init__(x, y, w, h, "tocha", 0.3, requer_interacao=True, distancia_interacao=TOCHA_DISTANCE)
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/Coletaveis/tocha_coletavel.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, w, h, 0.6)
 
@@ -24,7 +24,7 @@ class Tocha(Coletavel):
         if hasattr(self.scene.jogador, 'tem_tocha'):
             self.scene.jogador.tem_tocha = True 
 
-    def desenhar(self, tela, cam_x=0, cam_y=0):
+    def draw(self, tela, cam_x=0, cam_y=0):
         rect_tela = pygame.Rect(
                 self.rect.x - cam_x,
                 self.rect.y - cam_y,
@@ -41,6 +41,6 @@ class Tocha(Coletavel):
 
         fonte = getattr(self.scene, "fonte_ui", None) or pygame.font.Font(None, 24)
 
-        # Indicador "[E] Abrir" quando o jogador está perto do bau
+        # Indicador "[E] Pegar" quando o jogador está perto da tocha
         if self.scene and self.scene.jogador is not None:
-            criar_subtitulo(self.scene.jogador, self, TOCHA_DISTANCE, fonte, rect_tela, tela, "E", "Abrir")
+            criar_subtitulo(self.scene.jogador, self, self.distancia_interacao, fonte, rect_tela, tela, "E", "Pegar")

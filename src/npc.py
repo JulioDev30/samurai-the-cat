@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-
 import os
 import pygame
 import arte_e_animacao.spritesheet as spritesheet
-from subtitle import criar_subtitulo,distancia_ate_jogador
+from subtitle import criar_subtitulo, distancia_ate_jogador
 from typing import TYPE_CHECKING
 from dialogo import Dialogo
 from lJson import carregar_json
@@ -16,7 +15,6 @@ if TYPE_CHECKING:
 
 NPC_FOLDER_LOCATION = "assets/falas_npc"
 NPC_TALK_DISTANCE = 150
-
 
 
 class NPC:
@@ -89,7 +87,7 @@ class NPC:
         if jogador is None:
             return
 
-        distancia = distancia_ate_jogador(self,jogador)
+        distancia = distancia_ate_jogador(self, jogador)
 
         if distancia > NPC_TALK_DISTANCE:
             self.dialogo_ativo = False
@@ -123,6 +121,19 @@ class NPC:
         if pressionou_e and distancia <= NPC_TALK_DISTANCE:
             self.interagir(jogador)
 
+    def desenhar_dialogo_ui(self, tela: pygame.Surface):
+        if not self.dialogo_ativo or self.fala_atual is None:
+            return
+
+        fonte = getattr(self.scene, "fonte_ui", None) if self.scene else None
+        if fonte is None:
+            if self._fonte_padrao is None:
+                self._fonte_padrao = pygame.font.Font(None, 24)
+            fonte = self._fonte_padrao
+
+        personagem, texto = self.fala_atual
+        self._desenhar_dialogo(tela, fonte, personagem, texto)
+
     def desenhar(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
         rect_tela = self.rect.copy()
         rect_tela.topleft = (
@@ -147,11 +158,7 @@ class NPC:
                 self._fonte_padrao = pygame.font.Font(None, 24)
             fonte = self._fonte_padrao
 
-        if self.dialogo_ativo and self.fala_atual is not None:
-            personagem, texto = self.fala_atual
-            self._desenhar_dialogo(tela, fonte, personagem, texto)
-
-        elif self.scene.jogador is not None:
+        if not self.dialogo_ativo and self.scene.jogador is not None:
             criar_subtitulo(
                 self.scene.jogador,
                 self,

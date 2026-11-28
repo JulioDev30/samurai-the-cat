@@ -3,6 +3,7 @@ import arte_e_animacao.spritesheet as spritesheet
 import pygame
 from subtitle import criar_subtitulo, distancia_ate_jogador
 from typing import TYPE_CHECKING
+import drops
 
 if TYPE_CHECKING:
     from scene import Scene
@@ -13,7 +14,7 @@ BAU_DISTANCE = 150
 class Bau(Coletavel):
     def __init__(self, x, y, w, h):
         self.scale = 0.6  # Define a escala desejada para o sprite do baú
-        super().__init__(x, y, w, h, "bau", self.scale)
+        super().__init__(x, y, w, h, "bau", self.scale, requer_interacao=True, distancia_interacao=BAU_DISTANCE)
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/Coletaveis/sheet_bau_1.png")
         self.set_sprite_for_Sprite_sheet(sprite_sheet)
 
@@ -22,9 +23,7 @@ class Bau(Coletavel):
         if not self.scene or not self.scene.jogador:
             print("Cena ou jogador não definido. Não é possível coletar a moeda.")
             return
-        if hasattr(self.scene.jogador, 'moedas_atuais'):
-            self.scene.jogador.moedas_atuais += self.valor # type: ignore
-            print(f"Moeda coletada! Valor: {self.valor}. Total de moedas: {self.scene.jogador.moedas_atuais}")# type: ignore
+        drops.gerar_drop(self.scene, self.x, self.y)
     
     def draw(self, tela, cam_x=0, cam_y=0):
         

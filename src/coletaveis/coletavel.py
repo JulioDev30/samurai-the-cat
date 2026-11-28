@@ -3,9 +3,11 @@ if TYPE_CHECKING:
     from scene import Scene
 import pygame
 import arte_e_animacao.spritesheet as spritesheet
+from subtitle import distancia_ate_jogador
+
 
 class Coletavel:
-    def __init__(self, x, y,w,h,tipo,scale=0.3):
+    def __init__(self, x, y, w, h, tipo, scale=0.3, requer_interacao=False, distancia_interacao=150):
         self.x = x
         self.y = y
         self.tipo = tipo
@@ -13,34 +15,43 @@ class Coletavel:
         self.height = h
         self.scale = scale
         self.spr_scale = scale
-        self.rect = pygame.Rect(x, y, self.width*scale, self.height*scale)  # Define o tamanho do coletável
-        self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
+        self.rect = pygame.Rect(x, y, self.width * scale, self.height * scale)
+        self.scene: Scene | None = None
         self.coletado = False
-        self.scale = scale
-        self.sprite_sheet: spritesheet.Spritesheet|None = None
-        self.sprite: pygame.Surface|None = None
+        self.requer_interacao = requer_interacao
+        self.distancia_interacao = distancia_interacao
+        self._tecla_e_anterior = False
+        self.sprite_sheet: spritesheet.Spritesheet | None = None
+        self.sprite: pygame.Surface | None = None
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
-        
-    
+
     def set_sprite_for_Sprite_sheet(self, sprite_sheet: spritesheet.Spritesheet):
         self.sprite_sheet = sprite_sheet
         self.sprite = self.sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.spr_scale)
 
-
     def coletar(self):
         if not self.coletado:
             self.coletado = True
-            # Aqui você pode adicionar lógica para o que acontece quando o coletável é coletado
-            # Por exemplo, aumentar a pontuação do jogador, tocar um som, etc.
             print("Coletável coletado!")
 
     def atualizar(self, dt):
-        if not self.scene or not self.scene.jogador:
-            return  # Se a cena ou o jogador não estiver definido, não faz nada
-        
-        if self.rect.colliderect(self.scene.jogador.rect) and not self.coletado:
-            self.coletar()  # Chama o método coletar quando o jogador colide com o coletável
+        if self.coletado or not self.scene or not self.scene.jogador:
+            return
+
+        jogador = self.scene.jogador
+
+        if self.requer_interacao:
+            tecla_e = bool(pygame.key.get_pressed()[pygame.K_e])
+            pressionou_e = tecla_e and not self._tecla_e_anterior
+            self._tecla_e_anterior = tecla_e
+
+            distancia = distancia_ate_jogador(self, jogador)
+            if pressionou_e and distancia <= self.distancia_interacao:
+                self.coletar()
+        else:
+            if self.rect.colliderect(jogador.rect):
+                self.coletar()
     
 
     def draw(self, tela, cam_x = 0, cam_y = 0):

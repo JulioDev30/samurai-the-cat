@@ -15,6 +15,18 @@ void main() {
 }
 """
 
+FRAG_OVERLAY_UI = """
+#version 330 core
+
+uniform sampler2D ui_tex;
+in vec2 uvs;
+out vec4 f_color;
+
+void main() {
+    f_color = texture(ui_tex, uvs);
+}
+"""
+
 # Fase 0 (Vila): leve onda suave e realce sutil
 FRAG_FASE_0 = """
 #version 330 core
@@ -54,29 +66,24 @@ out vec4 f_color;
 void main() {
     vec4 cor = texture(tex, uvs);
 
-    // Corrige proporção para manter o círculo redondo na tela
     float aspect = resolucao.x / max(resolucao.y, 1.0);
     vec2 delta = (uvs - jogador_uv) * vec2(aspect, 1.0);
     float dist = length(delta);
 
-    // 1.0 dentro do círculo, 0.0 fora da área iluminada
     float luz = 1.0 - smoothstep(raio_luz, raio_luz + suavidade_luz, dist);
 
-    // Leve oscilação opcional na luz
     float pulso = 1.0 + sin(time * 0.04) * 0.02;
     luz = clamp(luz * pulso, 0.0, 1.0);
 
-    // Escuridão fora do círculo (ajuste 0.08 para mais ou menos escuro)
     vec3 cor_escura = cor.rgb * 0.08;
     vec3 cor_final_rgb = mix(cor_escura, cor.rgb, luz);
 
-    // Respeita a intensidade do shader (0.0 = sem efeito escuro, 1.0 = efeito total)
     vec3 resultado = mix(cor.rgb, cor_final_rgb, intensidade);
     f_color = vec4(resultado, cor.a);
 }
 """
 
-# Fase 2: contraste e leve deslocamento cromático / pulso
+# Fase 2: escuridão com círculo de luz ao redor do jogador
 FRAG_FASE_2 = """
 #version 330 core
 
@@ -161,6 +168,7 @@ class ShaderManager:
 
         self.ctx = moderngl.create_context()
         self.display = pygame.Surface((largura, altura))
+        self.ui_display = pygame.Surface((largura, altura), pygame.SRCALPHA)
 
         self.quad_buffer = self.ctx.buffer(
             data=array(
@@ -190,11 +198,19 @@ class ShaderManager:
             [k for k in self._pipelines.keys() if isinstance(k, int)]
         )
 
+        self.ui_program = self.ctx.program(
+            vertex_shader=vert_shader,
+            fragment_shader=FRAG_OVERLAY_UI,
+        )
+        self.ui_vao = self.ctx.vertex_array(
+            self.ui_program,
+            [(self.quad_buffer, "2f 2f", "vert", "texcoord")],
+        )
+
     def _obter_pipeline_fase(self, fase: int):
         if fase in self._pipelines:
             return self._pipelines[fase]
         if self._fases_ordenadas:
-            # Usa o shader da maior fase menor/igual à fase atual, ou o último disponível
             escolhida = self._fases_ordenadas[-1]
             for f in self._fases_ordenadas:
                 if f <= fase:
@@ -205,6 +221,10 @@ class ShaderManager:
     def limpar_display(self, cor=(0, 0, 0)):
         self.display.fill(cor)
         return self.display
+
+    def limpar_ui(self):
+        self.ui_display.fill((0, 0, 0, 0))
+        return self.ui_display
 
     def _surf_to_texture(self, surf: pygame.Surface):
         tex = self.ctx.texture(surf.get_size(), 4)
@@ -246,3 +266,16 @@ class ShaderManager:
 
         render_object.render(mode=moderngl.TRIANGLE_STRIP)
         frame_tex.release()
+
+    def renderizar_overlay(self):
+        self.ctx.enable(moderngl.BLEND)
+        self.ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
+
+        ui_tex = self._surf_to_texture(self.ui_display)
+        ui_tex.use(0)
+        if "ui_tex" in self.ui_program:
+            self.ui_program["ui_tex"] = 0
+
+        self.ui_vao.render(mode=moderngl.TRIANGLE_STRIP)
+        ui_tex.release()
+        self.ctx.disable(moderngl.BLEND)

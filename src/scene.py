@@ -12,6 +12,7 @@ import random
 from spawn import SpawnPoint
 from portal import Portal
 from npc import NPC
+from subtitle import distancia_ate_jogador
 
 import enemy
 from player import Player
@@ -77,6 +78,7 @@ class Scene:
         u = max(0.0, min(1.0, tela_x / max(LARGURA_TELA, 1)))
         v = max(0.0, min(1.0, tela_y / max(ALTURA_TELA, 1)))
         return (u, v)
+
 
     def update_camera(self):
         if self.jogador is None:
@@ -235,7 +237,7 @@ class Scene:
 
             if interagindo:
                 for portal in self.spawn_portal:
-                    if portal is not None and portal.tipo == "saida" and self.jogador.rect.colliderect(portal.rect):
+                    if portal is not None and portal.tipo == "saida" and distancia_ate_jogador(portal, self.jogador) <= 150:
                         print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
                         self.avancar_proxima_fase()
                         return
@@ -306,7 +308,6 @@ class Scene:
                         coletavel = Bau(x_mundo, y_mundo, 91, 93)
                     elif obj.name == "tocha":
                         coletavel = Tocha(x_mundo, y_mundo, 91, 93)
-                        coletavel = Bau(x_mundo, y_mundo, 115, 101)
                     else:
                         continue
 
@@ -508,5 +509,10 @@ class Scene:
     def desenhar(self, screen, dt):
         self.screen = screen
         self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
+
+    def desenhar_ui(self, screen):
         if not self.Ocultar_mapa:
             self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
+        for npc in self.npcs:
+            if npc is not None and hasattr(npc, "desenhar_dialogo_ui"):
+                npc.desenhar_dialogo_ui(screen)

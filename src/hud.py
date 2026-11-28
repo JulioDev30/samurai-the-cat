@@ -86,7 +86,6 @@ class HUD:
         self._desenhar_contador(tela, self.icone_nigiri, nigiris, col_x, col_y + 64)
 
 
-
     def alternar_modo_dev(self):
         self.modo_dev = not self.modo_dev
 
