@@ -10,12 +10,6 @@
   <image source="spritesheet/tile set campo de batalha.png" width="256" height="256"/>
  </tileset>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="25" name="moeda" type="coletavel" x="1084.37" y="419.421">
-   <capsule/>
-  </object>
-  <object id="26" name="moeda" type="coletavel" x="1150.83" y="421.512">
-   <capsule/>
-  </object>
   <object id="27" name="nigiri" type="coletavel" x="1121.2" y="454.817"/>
   <object id="28" name="inimigo" type="enemy" x="536.355" y="170.049"/>
   <object id="30" name="moeda" type="coletavel" x="59.6782" y="545.007">
@@ -24,14 +18,8 @@
   <object id="31" name="moeda" type="coletavel" x="91.2119" y="545.007">
    <capsule/>
   </object>
-  <object id="32" name="moeda" type="coletavel" x="58.2115" y="575.808">
-   <capsule/>
-  </object>
-  <object id="33" name="moeda" type="coletavel" x="89.0123" y="578.008">
-   <capsule/>
-  </object>
   <object id="36" name="inimigo" type="enemy" x="217.774" y="585.13"/>
-  <object id="41" name="vendedor" type="vendedor" x="1206.87" y="163.349"/>
+  <object id="41" name="lojista" type="npc" x="1206.87" y="163.349"/>
   <object id="42" name="item" type="item" x="1132.98" y="164.583"/>
   <object id="43" name="item" type="item" x="1069" y="165.121"/>
   <object id="44" name="item" type="item" x="1006.05" y="165.552"/>

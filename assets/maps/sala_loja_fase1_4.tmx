@@ -35,7 +35,7 @@
 </data>
  </layer>
  <objectgroup id="2" name="Camada de Objetos 1">
-  <object id="1" name="vendedor" type="vendedor" x="62.5633" y="511.547"/>
+  <object id="1" name="lojista" type="npc" x="62.5633" y="511.547"/>
   <object id="2" name="item" type="item" x="159.168" y="481.185"/>
   <object id="3" name="item" type="item" x="221.732" y="479.345"/>
   <object id="4" name="item" type="item" x="287.055" y="480.265"/>

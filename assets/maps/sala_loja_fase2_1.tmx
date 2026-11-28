@@ -13,19 +13,13 @@
   <image source="spritesheet/tile_sets_arvores_fase_1.png" width="256" height="256"/>
  </tileset>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="1" name="moeda" type="coletavel" x="67.8588" y="287.941">
-   <capsule/>
-  </object>
-  <object id="2" name="moeda" type="coletavel" x="96.1538" y="286.977">
-   <capsule/>
-  </object>
   <object id="3" name="moeda" type="coletavel" x="65.3401" y="319.647">
    <capsule/>
   </object>
   <object id="4" name="moeda" type="coletavel" x="95.4113" y="320.76">
    <capsule/>
   </object>
-  <object id="5" name="vendedor" type="vendedor" x="1277.73" y="320.405"/>
+  <object id="5" name="lojista" type="npc" x="1277.73" y="320.405"/>
   <object id="6" name="item" type="item" x="1215.24" y="319.4"/>
   <object id="7" name="item" type="item" x="1151.26" y="319.938"/>
   <object id="8" name="item" type="item" x="1088.31" y="320.369"/>

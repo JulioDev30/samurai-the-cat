@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="9">
+ <properties>
+  <property name="in" value="L"/>
+ </properties>
  <tileset firstgid="1" name="mapa1" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="spritesheet/tileset floresta.png" width="256" height="256"/>
  </tileset>
@@ -34,7 +37,7 @@
 </data>
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="5" name="vendedor" type="vendedor" x="58.2198" y="190.5"/>
+  <object id="5" name="lojista" type="npc" x="58.2198" y="190.5"/>
   <object id="6" name="item" type="item" x="189.88" y="185.311"/>
   <object id="7" name="item" type="item" x="125.9" y="187.133"/>
   <object id="8" name="item" type="item" x="253.083" y="186.28"/>

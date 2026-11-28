@@ -18,37 +18,7 @@
   <object id="10" name="moeda" type="coletavel" x="1154.31" y="351.501">
    <capsule/>
   </object>
-  <object id="11" name="moeda" type="coletavel" x="1153.18" y="321.517">
-   <capsule/>
-  </object>
-  <object id="12" name="moeda" type="coletavel" x="1153.52" y="290.589">
-   <capsule/>
-  </object>
-  <object id="13" name="moeda" type="coletavel" x="160.089" y="409.531">
-   <capsule/>
-  </object>
-  <object id="14" name="moeda" type="coletavel" x="184.909" y="351.204">
-   <capsule/>
-  </object>
-  <object id="15" name="moeda" type="coletavel" x="214.693" y="304.046">
-   <capsule/>
-  </object>
-  <object id="16" name="moeda" type="coletavel" x="351.204" y="356.168">
-   <capsule/>
-  </object>
   <object id="17" name="moeda" type="coletavel" x="405.808" y="402.085">
-   <capsule/>
-  </object>
-  <object id="18" name="moeda" type="coletavel" x="1072.23" y="121.618">
-   <capsule/>
-  </object>
-  <object id="19" name="moeda" type="coletavel" x="965.5" y="112.931">
-   <capsule/>
-  </object>
-  <object id="20" name="moeda" type="coletavel" x="869.943" y="143.956">
-   <capsule/>
-  </object>
-  <object id="21" name="moeda" type="coletavel" x="964.259" y="241.996">
    <capsule/>
   </object>
   <object id="22" name="moeda" type="coletavel" x="882.353" y="356.168">

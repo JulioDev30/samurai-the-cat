@@ -37,19 +37,10 @@
 </data>
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="9" name="vendedor" type="vendedor" x="1256.38" y="533.997"/>
+  <object id="9" name="lojista" type="npc" x="1256.38" y="533.997"/>
   <object id="10" name="item" type="item" x="1182.49" y="535.231"/>
   <object id="11" name="item" type="item" x="1118.51" y="535.769"/>
   <object id="12" name="item" type="item" x="1055.56" y="536.2"/>
-  <object id="13" name="moeda" type="coletavel" x="67.7907" y="385.017">
-   <capsule/>
-  </object>
-  <object id="14" name="moeda" type="coletavel" x="96.906" y="383.538">
-   <capsule/>
-  </object>
-  <object id="15" name="moeda" type="coletavel" x="130.765" y="384.705">
-   <capsule/>
-  </object>
   <object id="16" name="moeda" type="coletavel" x="63.0473" y="415.061">
    <capsule/>
   </object>

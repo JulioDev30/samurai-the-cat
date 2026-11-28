@@ -20,17 +20,11 @@
   <object id="38" name="moeda" type="coletavel" x="1152.58" y="446.826">
    <capsule/>
   </object>
-  <object id="39" name="moeda" type="coletavel" x="954.873" y="386.193">
-   <capsule/>
-  </object>
   <object id="40" name="moeda" type="coletavel" x="826.142" y="299.901">
    <capsule/>
   </object>
-  <object id="41" name="moeda" type="coletavel" x="875.654" y="347.998">
-   <capsule/>
-  </object>
   <object id="42" name="inimigo" type="enemy" x="319.706" y="161.268"/>
-  <object id="51" name="vendedor" type="vendedor" x="1225.01" y="154.821"/>
+  <object id="51" name="lojista" type="npc" x="1225.01" y="154.821"/>
   <object id="52" name="item" type="item" x="1151.12" y="156.055"/>
   <object id="53" name="item" type="item" x="1087.14" y="156.593"/>
   <object id="54" name="item" type="item" x="1024.19" y="157.024"/>

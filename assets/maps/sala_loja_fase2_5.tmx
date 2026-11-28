@@ -10,46 +10,16 @@
   <image source="spritesheet/tile_sets_arvores_fase_1.png" width="256" height="256"/>
  </tileset>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="1" name="moeda" type="coletavel" x="384.152" y="285.099">
-   <capsule/>
-  </object>
-  <object id="2" name="moeda" type="coletavel" x="384.26" y="241.372">
-   <capsule/>
-  </object>
   <object id="3" name="moeda" type="coletavel" x="415.476" y="241.372">
    <capsule/>
   </object>
   <object id="4" name="moeda" type="coletavel" x="415.476" y="285.337">
    <capsule/>
   </object>
-  <object id="5" name="moeda" type="coletavel" x="336.035" y="116.624">
+  <object id="9" name="moeda" type="coletavel" x="126.068" y="454.086">
    <capsule/>
   </object>
-  <object id="6" name="moeda" type="coletavel" x="193.714" y="256.968">
-   <capsule/>
-  </object>
-  <object id="7" name="moeda" type="coletavel" x="242.143" y="292.548">
-   <capsule/>
-  </object>
-  <object id="8" name="moeda" type="coletavel" x="188.772" y="384.463">
-   <capsule/>
-  </object>
-  <object id="9" name="moeda" type="coletavel" x="153.192" y="426.962">
-   <capsule/>
-  </object>
-  <object id="10" name="moeda" type="coletavel" x="709.626" y="549.516">
-   <capsule/>
-  </object>
-  <object id="11" name="moeda" type="coletavel" x="712.73" y="582.269">
-   <capsule/>
-  </object>
-  <object id="12" name="moeda" type="coletavel" x="962.641" y="359.755">
-   <capsule/>
-  </object>
-  <object id="13" name="moeda" type="coletavel" x="895.434" y="311.326">
-   <capsule/>
-  </object>
-  <object id="22" name="vendedor" type="vendedor" x="1234.09" y="147.152"/>
+  <object id="22" name="lojista" type="npc" x="1234.09" y="147.152"/>
   <object id="23" name="item" type="item" x="1160.2" y="148.386"/>
   <object id="24" name="item" type="item" x="1096.22" y="148.924"/>
   <object id="25" name="item" type="item" x="1033.27" y="149.355"/>
