@@ -23,7 +23,8 @@ class Bau(Coletavel):
         if not self.scene or not self.scene.jogador:
             print("Cena ou jogador não definido. Não é possível coletar a moeda.")
             return
-        drops.gerar_drop(self.scene, self.x, self.y)
+        valores = [5, 25, 90, 15, 20]
+        drops.gerar_drop(self.scene, self.x, self.y, valores)
     
     def draw(self, tela, cam_x=0, cam_y=0):
         
