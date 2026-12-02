@@ -78,6 +78,10 @@ class Player:
         
         self.keydown = None
         self.mouseDown = 0
+
+        #Cuida do player e sua movimentação na cutscene
+        self.em_cutscene = False
+        self.dir_cutscene = 0  # -1 esquerda, 0 parado, 1 direita
         
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
         
@@ -212,20 +216,23 @@ class Player:
         
         if self.scene and self.scene.Infinite_jump_debug:
             self.pulos_restantes = 2  # Permite pular infinitamente se o debug estiver ativado
-        
-        if self.keydown == pygame.K_SPACE:
-            self.pular(dt)
-        elif self.keydown == pygame.K_f:
-            self.sword.Atk()  # Ativa o ataque da espada
-            self.estado = PlayerStates.ATTACKING
 
-        
         teclas = pygame.key.get_pressed()
         #(-1,0,1)(    [0|1]         or           [0|1]       ) - (        [0|1]      or          [0|1]       )
         #dir_x=                  (1 or 0)                      -                  (1 or 0)
         dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
+
+        if self.em_cutscene:
+            dir_x = self.dir_cutscene
+        else:
+            if self.keydown == pygame.K_SPACE:
+                self.pular(dt)
+            elif self.keydown == pygame.K_f:
+                self.sword.Atk()  # Ativa o ataque da espada
+                self.estado = PlayerStates.ATTACKING
+
         
-        self.vel_x = dir_x * self.velocidade
+            self.vel_x = dir_x * self.velocidade
         
         if dir_x != 0:
             self.estado = PlayerStates.WALKING
@@ -302,14 +309,17 @@ class Player:
         elif not tocando_escada:
             self.na_escada = False
 
-        if self.na_escada:
-            self.vel_y = 0
-            if subindo:
-                self.vel_y = -self.vel_escada
-            elif descendo:
-                self.vel_y = self.vel_escada
+        if self.em_cutscene:
+                    dir_x = self.dir_cutscene
         else:
-            self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
+            if self.na_escada:
+                self.vel_y = 0
+                if subindo:
+                    self.vel_y = -self.vel_escada
+                elif descendo:
+                    self.vel_y = self.vel_escada
+            else:
+                self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
 
         fundo_anterior = self.rect.bottom
         self.pos_y += self.vel_y * dt
