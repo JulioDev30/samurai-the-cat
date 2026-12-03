@@ -2,12 +2,13 @@ import pygame
 
 import mapa
 from config import *
+from config import obter_cutscene_fase
 from sala import GeradorMapaDeadCells
 from scene import Scene
 from arte_e_animacao.parallax import ParallaxBackground
 from hud import HUD
 from shaders import ShaderManager
-from cutscene import Cutscene, PassoCutscene
+
 
 
 def main():
@@ -37,29 +38,24 @@ def main():
     tempo = 0.0
     scene = Scene(salas)
 
-    cutscene_fase1_rodou = False
+    scene = Scene(salas)
+    
+    fases_cutscene_rodaram: set[int] = set()
     ultima_fase = mapa.fase
-
+    
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
-
+    
         if mapa.fase != ultima_fase:
+            # Se saiu de uma fase, permite que a cutscene dela rode novamente se voltar depois
+            fases_cutscene_rodaram.discard(ultima_fase)
             ultima_fase = mapa.fase
-            if mapa.fase != 1:
-                cutscene_fase1_rodou = False
-
-        if mapa.fase == 1 and not cutscene_fase1_rodou and scene.jogador is not None:
-            intro_floresta = Cutscene(
-                "intro_floresta",
-                [
-                    PassoCutscene(tipo="mover_ate_x", delta_x=180, velocidade_fator=0.5),
-                    PassoCutscene(tipo="esperar", duracao=0.6),
-                    PassoCutscene(tipo="virar", direcao=-1),
-                    PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase1.json"),
-                ],
-            )
-            scene.iniciar_cutscene(intro_floresta)
-            cutscene_fase1_rodou = True
+    
+        if mapa.fase not in fases_cutscene_rodaram and scene.jogador is not None:
+            cutscene = obter_cutscene_fase(mapa.fase)
+            if cutscene is not None:
+                scene.iniciar_cutscene(cutscene)
+            fases_cutscene_rodaram.add(mapa.fase)
             
         tempo += 1.0
         scene.window_moved = False

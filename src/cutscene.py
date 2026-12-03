@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import os
 from typing import Callable, TYPE_CHECKING
 import pygame
+from arte_e_animacao.Animation import Animation
 from dialogo import Dialogo
 from lJson import carregar_json
 from player import PlayerStates
@@ -26,6 +27,13 @@ class PassoCutscene:
     animacao: str | None = None
     arquivo_fala: str | None = None
     fala: tuple[str, str] | None = None  # Fallback opcional: (personagem, texto)
+    imagem: str | None = None  # Caminho de imagem única
+    animacao_imagem: Animation | None = None  # Animação já montada com Animation
+    frames_imagem: list[str] | None = None  # Lista de caminhos de frames para montar Animation
+    duracao_frame: float = 0.12
+    loop_imagem: bool = True
+    texto_carregamento: str | None = "Carregando..."
+    esperar_condicao: Callable[[Scene], bool] | None = None
     callback: Callable[[], None] | None = None
     velocidade_fator: float = 0.6
 
@@ -45,15 +53,73 @@ class Cutscene:
         self._ultimo_x: float | None = None
         self._tempo_parado = 0.0
 
-
         self._dialogo_atual: Dialogo | None = None
         self._fala_atual: tuple[str, str] | None = None
         self._passo_dialogo_idx: int | None = None
+
+        self._anim_imagem_atual: Animation | None = None
+        self._frame_fonte_cache: pygame.Surface | None = None
+        self._frame_escalado_cache: pygame.Surface | None = None
+        self._tamanho_escalado: tuple[int, int] | None = None
+        self._passo_imagem_idx: int | None = None
 
     def _resolver_caminho_fala(self, arquivo_fala: str) -> str:
         if os.path.isabs(arquivo_fala) or arquivo_fala.startswith(DIALOGO_FOLDER_LOCATION):
             return arquivo_fala
         return os.path.join(DIALOGO_FOLDER_LOCATION, arquivo_fala)
+
+    def _montar_animacao_imagem(self, passo: PassoCutscene) -> Animation | None:
+        if passo.animacao_imagem is not None:
+            passo.animacao_imagem.reset()
+            return passo.animacao_imagem
+
+        if passo.frames_imagem:
+            frames: list[pygame.Surface] = []
+            for caminho in passo.frames_imagem:
+                if not os.path.exists(caminho):
+                    print(f"[AVISO] Frame de cutscene não encontrado: '{caminho}'")
+                    continue
+                try:
+                    frames.append(pygame.image.load(caminho).convert_alpha())
+                except Exception as erro:
+                    print(f"[AVISO] Falha ao carregar frame '{caminho}': {erro}")
+            if frames:
+                return Animation(
+                    frames=frames,
+                    frame_duration=passo.duracao_frame,
+                    loop=passo.loop_imagem,
+                )
+
+        if passo.imagem:
+            if not os.path.exists(passo.imagem):
+                print(f"[AVISO] Imagem de cutscene não encontrada: '{passo.imagem}'")
+                return None
+            try:
+                img = pygame.image.load(passo.imagem).convert_alpha()
+                return Animation(frames=[img], frame_duration=1.0, loop=True)
+            except Exception as erro:
+                print(f"[AVISO] Falha ao carregar imagem de cutscene '{passo.imagem}': {erro}")
+                return None
+
+        return None
+
+    def _obter_frame_tela(self, largura: int, altura: int) -> pygame.Surface | None:
+        if self._anim_imagem_atual is None or not self._anim_imagem_atual.frames:
+            return None
+
+        frame_atual = self._anim_imagem_atual.get_current_frame()
+        if (
+            self._frame_escalado_cache is None
+            or self._frame_fonte_cache is not frame_atual
+            or self._tamanho_escalado != (largura, altura)
+        ):
+            self._frame_escalado_cache = pygame.transform.smoothscale(
+                frame_atual, (largura, altura)
+            )
+            self._frame_fonte_cache = frame_atual
+            self._tamanho_escalado = (largura, altura)
+
+        return self._frame_escalado_cache
 
     def _preparar_passo(self, passo: PassoCutscene):
         self._dialogo_atual = None
@@ -69,6 +135,13 @@ class Cutscene:
                 self._fala_atual = self._dialogo_atual.proxima_fala()
             elif passo.fala is not None:
                 self._fala_atual = passo.fala
+
+        elif passo.tipo in ("imagem", "carregamento"):
+            self._passo_imagem_idx = self.indice_atual
+            self._frame_fonte_cache = None
+            self._frame_escalado_cache = None
+            self._tamanho_escalado = None
+            self._anim_imagem_atual = self._montar_animacao_imagem(passo)
 
     def iniciar(self, jogador: Player):
         if not self.passos:
@@ -99,6 +172,11 @@ class Cutscene:
         self._dialogo_atual = None
         self._fala_atual = None
         self._passo_dialogo_idx = None
+        self._anim_imagem_atual = None
+        self._frame_fonte_cache = None
+        self._frame_escalado_cache = None
+        self._tamanho_escalado = None
+        self._passo_imagem_idx = None
 
         jogador.em_cutscene = False
         jogador.dir_cutscene = 0
@@ -114,7 +192,9 @@ class Cutscene:
             return
 
         passo = self.passos[self.indice_atual]
-        if self._passo_dialogo_idx != self.indice_atual:
+        if self._passo_dialogo_idx != self.indice_atual and passo.tipo == "fala":
+            self._preparar_passo(passo)
+        elif self._passo_imagem_idx != self.indice_atual and passo.tipo in ("imagem", "carregamento"):
             self._preparar_passo(passo)
 
         self.tempo_passo += dt
@@ -187,6 +267,28 @@ class Cutscene:
                 else:
                     concluiu_passo = True
 
+        elif passo.tipo in ("imagem", "carregamento"):
+            jogador.dir_cutscene = 0
+            jogador.vel_x = 0
+            jogador.estado = PlayerStates.IDLE
+
+            if self._anim_imagem_atual is not None:
+                self._anim_imagem_atual.update(dt)
+
+            condicao_ok = (
+                passo.esperar_condicao(scene)
+                if passo.esperar_condicao is not None
+                else True
+            )
+            tempo_ok = (
+                self.tempo_passo >= passo.duracao
+                if passo.duracao > 0
+                else (pressionou_e and self.tempo_passo > 0.15)
+            )
+
+            if condicao_ok and tempo_ok:
+                concluiu_passo = True
+
         elif passo.tipo == "acao":
             jogador.dir_cutscene = 0
             if passo.callback:
@@ -210,11 +312,32 @@ class Cutscene:
             return
 
         largura, altura = tela.get_size()
+        passo = self.passos[self.indice_atual]
+
+        if passo.tipo in ("imagem", "carregamento"):
+            tela.fill((8, 10, 16))
+            img = self._obter_frame_tela(largura, altura)
+            if img is not None:
+                tela.blit(img, (0, 0))
+
+            if passo.texto_carregamento:
+                pontos = "." * (int(self.tempo_passo * 3) % 4)
+                texto_surf = fonte.render(
+                    f"{passo.texto_carregamento}{pontos}", True, (240, 245, 255)
+                )
+                sombra_surf = fonte.render(
+                    f"{passo.texto_carregamento}{pontos}", True, (8, 10, 16)
+                )
+                pos_x = largura - texto_surf.get_width() - 28
+                pos_y = altura - texto_surf.get_height() - 24
+                tela.blit(sombra_surf, (pos_x + 2, pos_y + 2))
+                tela.blit(texto_surf, (pos_x, pos_y))
+            return
+
         barra_h = 36
         pygame.draw.rect(tela, (8, 10, 16), (0, 0, largura, barra_h))
         pygame.draw.rect(tela, (8, 10, 16), (0, altura - barra_h, largura, barra_h))
 
-        passo = self.passos[self.indice_atual]
         if passo.tipo == "fala" and self._fala_atual is not None:
             personagem, texto = self._fala_atual
             retrato = (

@@ -238,3 +238,52 @@ def obter_tiles_especiais(arquivo_tmx):
         nome_arquivo,#type:ignore
         TILES_ESPECIAIS_PADRAO,
     ) # type: ignore
+
+
+from cutscene import Cutscene, PassoCutscene
+
+def obter_cutscene_fase(fase: int) -> Cutscene | None:
+    if fase == 1:
+        return Cutscene(
+            "intro_floresta",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/cenário fase 1 floresta.jpg",
+                    duracao=5.0,
+                    texto_carregamento="Entrando na floresta",
+                ),
+                PassoCutscene(tipo="esperar", duracao=1.5),
+                PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase1.json"),
+            ],
+        )
+    if fase == 2:
+        return Cutscene(
+            "intro_fase2",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/cenario fase 2.jpg",
+                    duracao=3.0,
+                    texto_carregamento="Entrando na caverna",
+                ),
+                PassoCutscene(tipo="esperar", duracao=1.0),
+                PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase2.json"),
+            ],
+        )
+    if fase == 3:
+            return Cutscene(
+                "intro_fase3",
+                [
+                    PassoCutscene(
+                        tipo="carregamento",
+                        imagem="assets/sprites/cenários/fase 3 16 bit.jpg",
+                        duracao=3.0,
+                        texto_carregamento="Entrando em ???",
+                    ),
+                    PassoCutscene(tipo="esperar", duracao=1.0),
+                    PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase3.json"),
+                ],
+            )
+
+    return None

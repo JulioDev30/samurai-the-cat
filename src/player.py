@@ -1,5 +1,6 @@
 import pygame
 from config import *
+from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES, TILE_SIZE
 
 from enum import Enum
 
