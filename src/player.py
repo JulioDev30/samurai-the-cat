@@ -459,7 +459,7 @@ class Player:
 
     def draw(self, tela, cam_x=0, cam_y=0):
         
-        if self.sword:
+        if self.sword and self.scene and self.scene.Entities_colision_debug:
                     
             self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir
         
