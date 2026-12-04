@@ -8,7 +8,7 @@ from scene import Scene
 from arte_e_animacao.parallax import ParallaxBackground
 from hud import HUD
 from shaders import ShaderManager
-
+import telas
 
 
 def main():
@@ -29,6 +29,8 @@ def main():
     shader = ShaderManager(LARGURA_TELA, ALTURA_TELA)
 
     clock = pygame.time.Clock()
+    telas.main_menu(shader, clock)
+
     parallax = ParallaxBackground(fase_inicial=mapa.fase)
     hud = HUD()
 
@@ -38,25 +40,22 @@ def main():
     tempo = 0.0
     scene = Scene(salas)
 
-    scene = Scene(salas)
-    
     fases_cutscene_rodaram: set[int] = set()
     ultima_fase = mapa.fase
-    
+
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
-    
+
         if mapa.fase != ultima_fase:
-            # Se saiu de uma fase, permite que a cutscene dela rode novamente se voltar depois
             fases_cutscene_rodaram.discard(ultima_fase)
             ultima_fase = mapa.fase
-    
+
         if mapa.fase not in fases_cutscene_rodaram and scene.jogador is not None:
             cutscene = obter_cutscene_fase(mapa.fase)
             if cutscene is not None:
                 scene.iniciar_cutscene(cutscene)
             fases_cutscene_rodaram.add(mapa.fase)
-            
+
         tempo += 1.0
         scene.window_moved = False
 
