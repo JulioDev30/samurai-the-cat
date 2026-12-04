@@ -108,6 +108,7 @@ class Player:
             "jumping": Animation(sprite_sheet.get_animation_frames(64*2, 85, self.width, self.height, 3, self.scale), frame_duration=0.2,loop=False),
             "jumping_walking_left": Animation(sprite_sheet.get_flipped_animation_frames(0, 85*2, self.width, self.height, 3, self.scale), frame_duration=0.2,loop=False),
             "jumping_walking_right": Animation(sprite_sheet.get_animation_frames(0, 85*2, self.width, self.height, 3, self.scale), frame_duration=0.2,loop=False),
+            "attacking_left": Animation(sprite_sheet_atk.get_flipped_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1)
@@ -246,7 +247,7 @@ class Player:
             pulou_agora = self.pular(dt)
             if pulou_agora and self.na_escada:
                 self.na_escada = False
-        elif self.keydown == pygame.K_f:
+        elif self.keydown == pygame.K_f or self.mouseDown == 1:
             self.sword.Atk()
             self.estado = PlayerStates.ATTACKING
 
@@ -317,7 +318,10 @@ class Player:
                 if not self.sword.ativo:
                     self.estado = PlayerStates.IDLE
                 else:
-                    self.current_animation = self.animations["attacking"]
+                    if self.last_dir_x < 0:
+                        self.current_animation = self.animations["attacking_left"]
+                    else:
+                        self.current_animation = self.animations["attacking"]
 
             case PlayerStates.JUMPING | PlayerStates.FALLING:
                 if self.no_chao:

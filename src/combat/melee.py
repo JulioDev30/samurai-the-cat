@@ -20,6 +20,7 @@ class Melee:
         }
         self.atk = True  # Variável para controlar se o ataque está ativo ou não
         self.atingidos = set()  # Conjunto para armazenar os inimigos atingidos
+        self.tempo_efetivo: list[float] = [0.2, 0.8]  # Intervalo de tempo em que o ataque é efetivo (20% a 80% da duração)
         
         
     def get_area(self):
@@ -59,7 +60,7 @@ class Melee:
         if self.atk:
             self.tempo_restante -= dt
             # ataque só é efetivo entre 20% e 80% do tempo de duração
-            if 0.2 * self.duracao <= self.tempo_restante <= 0.8 * self.duracao:
+            if self.tempo_efetivo[0] * self.duracao <= self.tempo_restante <= self.tempo_efetivo[1] * self.duracao:
                 self.Attack()
 
             # Fim total do ataque
