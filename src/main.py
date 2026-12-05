@@ -8,21 +8,22 @@ from scene import Scene
 
 
 def main():
+    pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=512)
     pygame.init()
     tela = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA))
     pygame.display.set_caption(GAME_TITLE)
     clock = pygame.time.Clock()
 
     fonte_ui = pygame.font.Font(None, 24)
-    musica = GerenciadorMusica()
-    sfx = GerenciarSFX()
+    musica = GerenciadorMusica(volume_musica=0.6, volume_mestre=1.0)
+    sfx = GerenciarSFX(volume_sfx=0.8, volume_mestre=1.0)
 
     gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
     salas = gerador.gerar()
     musica.atualizar(mapa.fase)
     rodando = True
 
-    scene = Scene(salas)
+    scene = Scene(salas, sfx=sfx)
 
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
@@ -41,16 +42,17 @@ def main():
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             musica.atualizar(mapa.fase)
-            scene = Scene(salas)
+            scene = Scene(salas, sfx=sfx)
 
         if scene.morte:
+            sfx.parar_todos()
             manekis_salvos = getattr(scene.jogador, 'manekinekos', 0)
             mapa.fase = 0
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             musica.atualizar(mapa.fase)
-            scene = Scene(salas)
+            scene = Scene(salas, sfx=sfx)
             if scene.jogador is not None and hasattr(scene.jogador, 'manekinekos'):
                 scene.jogador.manekinekos = manekis_salvos
 

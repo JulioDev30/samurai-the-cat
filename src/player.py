@@ -9,7 +9,7 @@ from Animation import Animation
 
 if TYPE_CHECKING:
     from scene import Scene
-    
+
 from sword import Sword
 
 """
@@ -42,69 +42,69 @@ class Player:
         self.height = 85
         self.last_width = self.width
         self.last_height = self.height
-        
+
         self.scale = 0.7  # Escala para reduzir o tamanho do sprite
-        
+
         self.c_width = 40
         self.c_height = 65
         self.c_offset_x = 0
         self.c_offset_y = 0
-        
+
         self.rect = pygame.Rect(x + self.c_offset_x, y + self.c_offset_y, self.c_width * self.scale, self.c_height * self.scale)
-        
+
         self.pos_x = float(x)
         self.pos_y = float(y)
-        
+
         self.vel_x = 0.0
         self.vel_y = 0.0
         self.last_dir_x = 1  # Última direção horizontal do jogador (1 para direita, -1 para esquerda)
-        
+
         self.velocidade = 300
-        
+
         self.forca_pulo = -690.0
         self.gravidade = 1980.0
         self.vel_terminal = 900.5
         self.vel_escada = 270.0
-        
+
         self.no_chao = False
         self.pulos_restantes = 2
-        
+
         self.na_escada = False
         self.baus_coletados = 0
         self.estado = PlayerStates.IDLE
-        
+
         self.keydown = None
         self.mouseDown = 0
-        
+
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
-        
+
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
-        
+
         self.vivo = True  # Estado de vida do jogador, inicialmente vivo
-        
-        
-        
+
+
+
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
-        
+
         # IMPORTANTE: Atualiza pos_x e pos_y com o novo topleft calculado pela âncora
         self.pos_x = float(self.rect.x)
         self.pos_y = float(self.rect.y)
-        
+
         self.animations = {
             "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
             "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64*2, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
             "walking_right": Animation(sprite_sheet.get_animation_frames(64*2, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
             # Adicione outras animações aqui conforme necessário
         }
-        
+
         self.current_animation = self.animations["idle"]
-        
+
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, 30, 10, 0.2)
         self.atacando = False
-        
+
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
         self.pos_y = float(y)
@@ -116,18 +116,24 @@ class Player:
         self.na_escada = False
         self.estado = PlayerStates.IDLE
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
-        
 
-    def pular(self,dt):
+
+    def pular(self, dt):
+        pulou = False
         if self.na_escada:
             self.na_escada = False
             self.vel_y = self.forca_pulo
             self.pulos_restantes = 1
+            pulou = True
         elif self.pulos_restantes > 0:
             self.vel_y = self.forca_pulo
             self.pulos_restantes -= 1
             self.no_chao = False
-            
+            pulou = True
+
+        if pulou and self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_pulo()
+
     def take_damage(self, amount):
         if not self.vivo:
             return
@@ -147,7 +153,7 @@ class Player:
     def obter_tiles_proximos(self, salas):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
         sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
-        
+
         gx_min = int((self.rect.left - TILE_SIZE) // sala_largura_px)
         gx_max = int((self.rect.right + TILE_SIZE) // sala_largura_px)
         gy_min = int((self.rect.top - TILE_SIZE) // sala_altura_px)
@@ -169,7 +175,7 @@ class Player:
                 for ty in range(ty_min, ty_max + 1):
                     for tx in range(tx_min, tx_max + 1):
                         tipo = sala.grid[ty][tx]
-                        if tipo not in TILES_ESPECIAIS: 
+                        if tipo not in TILES_ESPECIAIS:
                             if tipo not in TILES_MEIO_SOLIDOS:
                                 rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
 
@@ -186,29 +192,31 @@ class Player:
         if self.sword:
             self.sword.atualizar(dt)
         self.vel_x = 0
-        
+
         if self.scene and self.scene.Infinite_jump_debug:
             self.pulos_restantes = 2  # Permite pular infinitamente se o debug estiver ativado
-        
+
         if self.keydown == pygame.K_SPACE:
             self.pular(dt)
         elif self.keydown == pygame.K_f:
             self.sword.Atk()  # Ativa o ataque da espada
             self.estado = PlayerStates.ATTACKING
+            if self.scene and self.scene.sfx:
+                self.scene.sfx.tocar_espada()
 
-        
         teclas = pygame.key.get_pressed()
         #(-1,0,1)(    [0|1]         or           [0|1]       ) - (        [0|1]      or          [0|1]       )
         #dir_x=                  (1 or 0)                      -                  (1 or 0)
         dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
-        
+
         self.vel_x = dir_x * self.velocidade
-        
+
         if dir_x != 0:
-            self.estado = PlayerStates.WALKING
             self.last_dir_x = dir_x
-        
-        
+            if not self.sword.ativo:
+                self.estado = PlayerStates.WALKING
+
+
         match self.estado:
             case PlayerStates.IDLE:
                 if dir_x != 0:
@@ -229,15 +237,15 @@ class Player:
                     self.estado = PlayerStates.FALLING
             case _:
                 pass
-            
-        
+
+
         self.pos_x += self.vel_x * dt
         self.rect.x = int(self.pos_x)
         assert self.scene is not None
         tiles = self.obter_tiles_proximos(self.scene.salas)
 
         tocando_escada = False
-        
+
         for tipo, tile_rect, sala, tx, ty in tiles:
             # CORREÇÃO X: Qualquer tile maior que 0 e que não seja especial, é sólido
             if tipo > 0 and tipo not in TILES_ESPECIAIS and self.rect.colliderect(tile_rect):
@@ -246,7 +254,7 @@ class Player:
                 elif self.vel_x < 0:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
-                 
+
             # elif tipo == 3 and self.rect.colliderect(tile_rect):
             #     tocando_escada = True
             # elif tipo == 5 and self.rect.colliderect(tile_rect):
@@ -287,7 +295,7 @@ class Player:
                 elif self.vel_y < 0:
                     self.rect.top = tile_rect.bottom
                     self.vel_y = 0
-                self.pos_y = float(self.rect.y) 
+                self.pos_y = float(self.rect.y)
             #escada
             # elif tipo == -3 and self.vel_y > 0 and not descendo:
             #     plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
@@ -296,30 +304,34 @@ class Player:
             #         self.vel_y = 0
             #         self.no_chao = True
             #         self.pulos_restantes = 2
-            #         self.pos_y = float(self.rect.y) 
+            #         self.pos_y = float(self.rect.y)
+
+        if self.scene and self.scene.sfx:
+            andando = (dir_x != 0) and not self.na_escada
+            self.scene.sfx.atualizar_passos(dt, andando=andando, no_chao=self.no_chao)
 
         coord_atual = self.sala_atual_coord()
         if coord_atual in self.scene.salas:
             self.scene.salas[coord_atual].descoberta = True
-            
+
         # Mantém o rect visual sempre alinhado à hitbox após todo o movimento/colisão
         self.image_rect = spritesheet.align_image_to_collision(
-            self.sprite, 
-            self.rect, 
-            self.anchor, 
+            self.sprite,
+            self.rect,
+            self.anchor,
             (self.c_offset_x, self.c_offset_y)
         )
         self.current_animation.update(dt)
         self.sprite = self.current_animation.get_current_frame()
 
     def draw(self, tela, cam_x=0, cam_y=0):
-        
-        
+
+
         # Calcula a posição visual na tela aplicando o deslocamento da câmera
         rect_img_tela = pygame.Rect(
-            self.image_rect.x - cam_x, 
-            self.image_rect.y - cam_y, 
-            self.image_rect.width, 
+            self.image_rect.x - cam_x,
+            self.image_rect.y - cam_y,
+            self.image_rect.width,
             self.image_rect.height
         )
         tela.blit(self.sprite, rect_img_tela)
@@ -329,6 +341,6 @@ class Player:
         if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
             rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
             pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
-        
+
         if self.sword:
             self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir

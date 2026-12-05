@@ -13,24 +13,25 @@ from player import Player
 
 
 class Scene:
-    def __init__(self, salas):
+    def __init__(self, salas, sfx=None):
         self.salas = salas
+        self.sfx = sfx
         self.screen = None
-        
+
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
         self.spawn_y = (SALA_ALTURA_TILES - 4) * TILE_SIZE
         self.jogador: Player | None = Player(self.spawn_x, self.spawn_y)
-        
+
         self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
         self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
-        
+
         self.mostrar_mapa_completo = False
         self.rects_portais = {}
         self.enemies: list[enemy.Enemy] = []
         self.fonte = pygame.font.Font(None, 20)
         self.fonte_ui = pygame.font.Font(None, 24)
         self.fonte_mini = pygame.font.Font(None, 18)
-        
+
         self.keydown = None
         self.mouseDown = 0
         self.window_moved = False
@@ -45,7 +46,7 @@ class Scene:
         self.mapaGerado = False
         self.deadzone_w = 50
         self.deadzone_h = 150
-        
+
         self.All_colision_debug = False
         self.Entities_colision_debug = False
         self.Coletables_colision_debug = False
@@ -53,7 +54,7 @@ class Scene:
         self.Infinite_jump_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
-        
+
     def update_camera(self):
         if self.jogador is None:
             return
@@ -84,20 +85,20 @@ class Scene:
 
         self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
         self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
-        
+
         #enquadrando a camera dentro dos limites da sala atual
         coord_atual = self.jogador.sala_atual_coord()
-        
+
         if coord_atual in self.salas and self.Enquadrar_camera_Sala:
             sala_atual = self.salas[coord_atual]
             base_x = coord_atual[0] * SALA_LARGURA_TILES * TILE_SIZE
             base_y = coord_atual[1] * SALA_ALTURA_TILES * TILE_SIZE
-            
+
             min_cam_x = base_x
             max_cam_x = base_x + sala_w_px - LARGURA_TELA
             min_cam_y = base_y
             max_cam_y = base_y + sala_h_px - ALTURA_TELA
-            
+
             self.cam_x = max(min(self.cam_x, max_cam_x), min_cam_x)
             self.cam_y = max(min(self.cam_y, max_cam_y), min_cam_y)
         else:
@@ -125,7 +126,7 @@ class Scene:
         elif self.keydown == pygame.K_r:
             import mapa
             from sala import GeradorMapaDeadCells
-            
+
             print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             self.salas = gerador.gerar()
@@ -158,13 +159,15 @@ class Scene:
     def atualizar(self, dt):
         if self.jogador is None:
             return
-        
+
+        self.jogador.keydown = self.keydown
+        self.jogador.mouseDown = self.mouseDown
+
         for spawns in self.spawn_enemies:
             if spawns is not None:
                 spawns.atualizar(dt)
                 if spawns.scene is None:
                     spawns.scene = self
-                    
 
         for entidade in self.entidades:
             if hasattr(entidade, 'scene'):
@@ -174,19 +177,16 @@ class Scene:
                 entidade.atualizar(dt)
             elif hasattr(entidade, 'atualizar'):
                 entidade.atualizar(dt)
-            
+
         for coletavel in self.coletaveis:
             if coletavel is not None:
                 if hasattr(coletavel, 'scene'):
                     if coletavel.scene is None or coletavel.scene != self:
                         coletavel.scene = self
+
                 coletavel.atualizar(dt)
-        
-        self.jogador.keydown = self.keydown
-        self.jogador.mouseDown = self.mouseDown
-        
+
         self.Keyboard()
-        
         self.update_camera()
 
         self.keydown = None
@@ -200,19 +200,21 @@ class Scene:
             tx, ty = sala_atual.pos_portal
             base_x = coord_atual[0] * SALA_LARGURA_TILES * TILE_SIZE
             base_y = coord_atual[1] * SALA_ALTURA_TILES * TILE_SIZE
-            
+
             rect_portal = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-            
+
             if self.jogador.rect.colliderect(rect_portal):
                 print("[INFO] Jogador alcançou a porta de saída! Avançando para a próxima fase...")
+                if self.sfx is not None:
+                    self.sfx.tocar_portal()
                 self.avancar_proxima_fase()
 
     def avancar_proxima_fase(self):
         import mapa
-        
+
         mapa.fase += 1
         print(f"[INFO] Subindo para a Fase {mapa.fase}...")
-        
+
         mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[3])
         self.salas.clear()
 
@@ -220,7 +222,7 @@ class Scene:
         gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
         self.salas = gerador.gerar()
         self._reiniciar_estado_cena()
-        
+
     def desenhar_mundo(self, tela, salas, jogador, cam_x, cam_y, fonte):
         cores_tipo = {
             TipoSala.INICIO: COR_INICIO,
@@ -255,7 +257,7 @@ class Scene:
                                         tile_id = sala.tmx_data.get_tile_gid(x, y, layer_idx)
                                         original_tile_id = sala.tmx_data.get_tile_gid(x, y, layer_idx)
                                         if original_tile_id != 0:
-                                            
+
                                             # if original_tile_id in TILES_MEIO_SOLIDOS:
                                             #     rect_c_tela = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE//2)
                                             #     pygame.draw.rect(tela, (255, 165, 0), rect_c_tela, 1)
@@ -328,8 +330,8 @@ class Scene:
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
                 coletavel.draw(tela, cam_x, cam_y)
-                
-                
+
+
         for spawn in self.spawn_enemies:
             if spawn is not None:
                 spawn.draw(tela, cam_x, cam_y)
@@ -399,8 +401,12 @@ class Scene:
         jogador.vel_y = 0
         jogador.na_escada = False
         sala.descoberta = True
+
+        if self.sfx is not None:
+            self.sfx.tocar_portal()
+
         return True
-    
+
     def desenhar(self, screen, dt):
         self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
         if not self.Ocultar_mapa:
