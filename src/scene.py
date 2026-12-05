@@ -65,7 +65,7 @@ class Scene:
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
 
-        self.shader_ativo = True
+        self.shader_ativo = False
         self.intensidade_shader = 1.0
 
         self._gerar_objetos_tmx()
@@ -135,50 +135,115 @@ class Scene:
         v = max(0.0, min(1.0, tela_y / max(ALTURA_TELA, 1)))
         return (u, v)
 
-    def update_camera(self):
+
+    # def update_camera(self):
+    #     if self.jogador is None:
+    #         return
+    #     sala_w_px = SALA_LARGURA_TILES * TILE_SIZE
+    #     sala_h_px = SALA_ALTURA_TILES * TILE_SIZE
+
+    #     centro_cam_x = self.cam_x + LARGURA_TELA // 2
+    #     centro_cam_y = self.cam_y + ALTURA_TELA // 2
+
+    #     diff_x = self.jogador.rect.centerx - centro_cam_x
+    #     diff_y = self.jogador.rect.centery - centro_cam_y
+
+    #     meia_dz_w = self.deadzone_w // 2
+    #     meia_dz_h = self.deadzone_h // 2
+
+    #     if diff_x > meia_dz_w:
+    #         centro_cam_x = self.jogador.rect.centerx - meia_dz_w
+    #     elif diff_x < -meia_dz_w:
+    #         centro_cam_x = self.jogador.rect.centerx + meia_dz_w
+
+    #     if diff_y > meia_dz_h:
+    #         centro_cam_y = self.jogador.rect.centery - meia_dz_h
+    #     elif diff_y < -meia_dz_h:
+    #         centro_cam_y = self.jogador.rect.centery + meia_dz_h
+
+    #     alvo_cam_x = centro_cam_x - LARGURA_TELA // 2
+    #     alvo_cam_y = centro_cam_y - ALTURA_TELA // 2
+
+    #     self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
+    #     self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
+
+    #     coord_atual = self.jogador.sala_atual_coord()
+
+    #     if coord_atual in self.salas and self.Enquadrar_camera_Sala:
+    #         base_x = coord_atual[0] * SALA_LARGURA_TILES * TILE_SIZE
+    #         base_y = coord_atual[1] * SALA_ALTURA_TILES * TILE_SIZE
+
+    #         min_cam_x = base_x
+    #         max_cam_x = base_x + sala_w_px - LARGURA_TELA
+    #         min_cam_y = base_y
+    #         max_cam_y = base_y + sala_h_px - ALTURA_TELA
+
+    #         self.cam_x = max(min(self.cam_x, max_cam_x), min_cam_x)
+    #         self.cam_y = max(min(self.cam_y, max_cam_y), min_cam_y)
+    
+    def update_camera(self, dt=1 / 60, *, imediato=False):
         if self.jogador is None:
             return
-        sala_w_px = SALA_LARGURA_TILES * TILE_SIZE
-        sala_h_px = SALA_ALTURA_TILES * TILE_SIZE
 
-        centro_cam_x = self.cam_x + LARGURA_TELA // 2
-        centro_cam_y = self.cam_y + ALTURA_TELA // 2
+        def limitar(valor, minimo, maximo):
+            return max(minimo, min(valor, maximo))
 
-        diff_x = self.jogador.rect.centerx - centro_cam_x
-        diff_y = self.jogador.rect.centery - centro_cam_y
+        def margem_vizinha(coord, distancia):
+            if coord not in self.salas:
+                return 0
 
-        meia_dz_w = self.deadzone_w // 2
-        meia_dz_h = self.deadzone_h // 2
+            inicio = 6 * TILE_SIZE
+            faixa = 4 * TILE_SIZE
+            return TILE_SIZE * limitar((inicio - distancia) / faixa, 0, 1)
 
-        if diff_x > meia_dz_w:
-            centro_cam_x = self.jogador.rect.centerx - meia_dz_w
-        elif diff_x < -meia_dz_w:
-            centro_cam_x = self.jogador.rect.centerx + meia_dz_w
+        px, py = self.jogador.rect.center
+        centro_x = px - LARGURA_TELA // 2
+        centro_y = py - ALTURA_TELA // 2
+        zona_x = 0 if imediato else self.deadzone_w // 2
+        zona_y = 0 if imediato else self.deadzone_h // 2
 
-        if diff_y > meia_dz_h:
-            centro_cam_y = self.jogador.rect.centery - meia_dz_h
-        elif diff_y < -meia_dz_h:
-            centro_cam_y = self.jogador.rect.centery + meia_dz_h
+        alvo_x = limitar(self.cam_x, centro_x - zona_x, centro_x + zona_x)
+        alvo_y = limitar(self.cam_y, centro_y - zona_y, centro_y + zona_y)
 
-        alvo_cam_x = centro_cam_x - LARGURA_TELA // 2
-        alvo_cam_y = centro_cam_y - ALTURA_TELA // 2
+        gx, gy = self.jogador.sala_atual_coord()
+        if self.Enquadrar_camera_Sala and (gx, gy) in self.salas:
+            sala_w = SALA_LARGURA_TILES * TILE_SIZE
+            sala_h = SALA_ALTURA_TILES * TILE_SIZE
+            esquerda, topo = gx * sala_w, gy * sala_h
+            direita, fundo = esquerda + sala_w, topo + sala_h
 
-        self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
-        self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
+            margem_esq = margem_vizinha((gx - 1, gy), px - esquerda)
+            margem_dir = margem_vizinha((gx + 1, gy), direita - px)
+            margem_cima = margem_vizinha((gx, gy - 1), py - topo)
+            margem_baixo = margem_vizinha((gx, gy + 1), fundo - py)
 
-        coord_atual = self.jogador.sala_atual_coord()
+            alvo_x = limitar(
+                alvo_x,
+                esquerda - margem_esq,
+                direita - LARGURA_TELA + margem_dir,
+            )
+            alvo_y = limitar(
+                alvo_y,
+                topo - margem_cima,
+                fundo - ALTURA_TELA + margem_baixo,
+            )
 
-        if coord_atual in self.salas and self.Enquadrar_camera_Sala:
-            base_x = coord_atual[0] * SALA_LARGURA_TILES * TILE_SIZE
-            base_y = coord_atual[1] * SALA_ALTURA_TILES * TILE_SIZE
+        if imediato:
+            self.cam_x, self.cam_y = alvo_x, alvo_y
+            return
 
-            min_cam_x = base_x
-            max_cam_x = base_x + sala_w_px - LARGURA_TELA
-            min_cam_y = base_y
-            max_cam_y = base_y + sala_h_px - ALTURA_TELA
+        suavizacao = 1 - 0.88 ** (dt * 60)
+        passo_maximo = 1440 * dt
 
-            self.cam_x = max(min(self.cam_x, max_cam_x), min_cam_x)
-            self.cam_y = max(min(self.cam_y, max_cam_y), min_cam_y)
+        def aproximar(atual, alvo):
+            diferenca = alvo - atual
+            if abs(diferenca) <= 0.5:
+                return alvo
+            passo = limitar(diferenca * suavizacao, -passo_maximo, passo_maximo)
+            return atual + passo
+
+        self.cam_x = aproximar(self.cam_x, alvo_x)
+        self.cam_y = aproximar(self.cam_y, alvo_y)
 
     def _reiniciar_estado_cena(self):
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
@@ -230,8 +295,9 @@ class Scene:
                 for coord_sala, rect_portal in self.rects_portais.items():
                     if rect_portal.collidepoint(pygame.mouse.get_pos()):
                         if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
-                            self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
-                            self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+                            #self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
+                            #self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
+                            self.update_camera(imediato=True)
                         break
 
     def atualizar(self, dt):
@@ -413,6 +479,7 @@ class Scene:
         if self.jogador is not None:
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
             self.encaixar_jogador_no_chao()
+            self.update_camera(imediato=True)
 
     def desenhar_mundo(self, tela, salas, jogador, cam_x, cam_y, fonte):
         cores_tipo = {

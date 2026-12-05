@@ -8,9 +8,11 @@ class Animation:
         self.current_frame = 0
         self.elapsed_time = 0.0
         self.finished = False
+        self.paused = False
 
     def update(self,dt:float):
-        if self.finished : return
+        if self.finished or self.paused:
+            return
 
         self.elapsed_time += dt
         if self.elapsed_time > self.frame_duration:
