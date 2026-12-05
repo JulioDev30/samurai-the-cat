@@ -36,35 +36,17 @@
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
   <object id="1" name="inimigo" type="enemy" x="125.916" y="353.317"/>
-  <object id="2" name="inimigo" type="enemy" x="63.6878" y="350.789"/>
+  <object id="2" name="inimigo" type="enemy" x="47.1616" y="350.789"/>
   <object id="3" name="inimigo" type="enemy" x="317.428" y="192.074"/>
   <object id="4" name="inimigo" type="enemy" x="933.077" y="63.6878"/>
-  <object id="5" name="inimigo" type="enemy" x="991.71" y="63.6878"/>
-  <object id="6" name="moeda" type="coletavel" x="1154.47" y="160.736">
-   <capsule/>
-  </object>
-  <object id="7" name="moeda" type="coletavel" x="1196.93" y="160.736">
-   <capsule/>
-  </object>
-  <object id="8" name="moeda" type="coletavel" x="992.721" y="224.424">
-   <capsule/>
-  </object>
-  <object id="9" name="moeda" type="coletavel" x="1088.76" y="255.762">
-   <capsule/>
-  </object>
-  <object id="10" name="moeda" type="coletavel" x="1127.17" y="300.243">
+  <object id="5" name="inimigo" type="enemy" x="1016.5" y="63.6878"/>
+  <object id="9" name="moeda" type="coletavel" x="982.992" y="222.71">
    <capsule/>
   </object>
   <object id="11" name="moeda" type="coletavel" x="737.97" y="223.413">
    <capsule/>
   </object>
   <object id="12" name="moeda" type="coletavel" x="481.197" y="221.391">
-   <capsule/>
-  </object>
-  <object id="13" name="moeda" type="coletavel" x="78.8516" y="218.358">
-   <capsule/>
-  </object>
-  <object id="14" name="moeda" type="coletavel" x="46.5022" y="222.402">
    <capsule/>
   </object>
  </objectgroup>
