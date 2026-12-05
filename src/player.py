@@ -1,5 +1,6 @@
 import pygame
 from config import *
+from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES, TILE_SIZE
 
 from enum import Enum
 
@@ -81,6 +82,10 @@ class Player:
         
         self.keydown = None
         self.mouseDown = 0
+
+        #Cuida do player e sua movimentação na cutscene
+        self.em_cutscene = False
+        self.dir_cutscene = 0  # -1 esquerda, 0 parado, 1 direita
         
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
         
@@ -229,10 +234,20 @@ class Player:
         self.vel_x = 0
 
         if self.scene and self.scene.Infinite_jump_debug:
-            self.pulos_restantes = 2
+            self.pulos_restantes = 2  # Permite pular infinitamente se o debug estiver ativado
 
         teclas = pygame.key.get_pressed()
         dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
+
+        if self.em_cutscene:
+            dir_x = self.dir_cutscene
+        else:
+            if self.keydown == pygame.K_SPACE:
+                self.pular(dt)
+            elif self.keydown == pygame.K_f:
+                self.sword.Atk()  # Ativa o ataque da espada
+                self.estado = PlayerStates.ATTACKING
+
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
 
@@ -394,15 +409,17 @@ class Player:
         elif not tocando_escada:
             self.na_escada = False
 
-        # --- MOVIMENTO VERTICAL (Y) ---
-        if self.na_escada:
-            self.vel_y = 0
-            if subindo:
-                self.vel_y = -self.vel_escada
-            elif descendo:
-                self.vel_y = self.vel_escada
+        if self.em_cutscene:
+                    dir_x = self.dir_cutscene
         else:
-            self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
+            if self.na_escada:
+                self.vel_y = 0
+                if subindo:
+                    self.vel_y = -self.vel_escada
+                elif descendo:
+                    self.vel_y = self.vel_escada
+            else:
+                self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
 
         fundo_anterior = self.rect.bottom
         self.pos_y += self.vel_y * dt

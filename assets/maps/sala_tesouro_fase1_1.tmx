@@ -38,10 +38,9 @@
 </data>
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="1" name="bau" type="coletavel" x="413.954" y="417.293"/>
+  <object id="1" name="bau" type="coletavel" x="380.041" y="458.579"/>
   <object id="2" name="inimigo" type="enemy" x="303.789" y="320.481"/>
   <object id="3" name="inimigo" type="enemy" x="353.109" y="322.149"/>
-  <object id="4" name="inimigo" type="enemy" x="801.607" y="322.149"/>
   <object id="5" name="inimigo" type="enemy" x="836.75" y="321.312"/>
   <object id="6" name="inimigo" type="enemy" x="876.914" y="322.149"/>
   <object id="7" name="inimigo" type="enemy" x="809.137" y="417.538"/>

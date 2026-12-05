@@ -4,6 +4,7 @@ from coletaveis.nigiri import Nigiri
 from coletaveis.manekiNeko import ManekiNeko
 from coletaveis.bau import Bau
 from coletaveis.tocha import Tocha
+from cutscene import Cutscene
 import pygame
 import mapa
 from config import *
@@ -12,7 +13,6 @@ import random
 from spawn import SpawnPoint
 from portal import Portal
 from npc import NPC
-from subtitle import distancia_ate_jogador
 
 import enemy
 from player import Player
@@ -47,6 +47,8 @@ class Scene:
         self.entidades: list[Player | enemy.Enemy | NPC] = [self.jogador]
         self.coletaveis: list[Coletavel | None] = []
 
+        self.cutscene_atual: Cutscene | None = None
+
         self.final = False
         self.morte = False
 
@@ -59,16 +61,70 @@ class Scene:
         self.Coletables_colision_debug = False
         self.Tile_colision_debug = False
         self.Infinite_jump_debug = False
+        self.Imortal_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
 
         self.shader_ativo = False
         self.intensidade_shader = 1.0
 
-        self.Imortal_debug = False
-        
-        
         self._gerar_objetos_tmx()
+
+    def iniciar_cutscene(self, cutscene: Cutscene):
+        if self.jogador is None:
+            return
+        self.cutscene_atual = cutscene
+        self.cutscene_atual.iniciar(self.jogador)
+
+    def em_cutscene(self) -> bool:
+        return self.cutscene_atual is not None and self.cutscene_atual.ativa
+
+    def encaixar_jogador_no_chao(self, margem_tiles: int = 4):
+        if self.jogador is None:
+            return
+
+        coord = self.jogador.sala_atual_coord()
+        sala = self.salas.get(coord)
+        if sala is None:
+            return
+
+        base_x = coord[0] * SALA_LARGURA_TILES * TILE_SIZE
+        base_y = coord[1] * SALA_ALTURA_TILES * TILE_SIZE
+
+        # Coluna central do jogador em tiles locais da sala
+        tile_x = int((self.jogador.rect.centerx - base_x) // TILE_SIZE)
+        tile_y_inicial = int((self.jogador.rect.bottom - base_y) // TILE_SIZE)
+
+        limite_y = min(SALA_ALTURA_TILES - 1, tile_y_inicial + margem_tiles)
+
+        for ty in range(max(0, tile_y_inicial), limite_y + 1):
+            solido = False
+
+            if sala.tmx_data is not None:
+                for layer_idx, layer in enumerate(sala.tmx_data.layers):
+                    if hasattr(layer, "data") and 0 <= tile_x < sala.tmx_data.width and 0 <= ty < sala.tmx_data.height:
+                        nome_layer = (layer.name or "").lower()
+                        if "fundo" in nome_layer or "background" in nome_layer:
+                            continue
+                        gid = sala.tmx_data.get_tile_gid(tile_x, ty, layer_idx)
+                        if gid != 0:
+                            solido = True
+                            break
+            elif sala.grid is not None and 0 <= ty < len(sala.grid) and 0 <= tile_x < len(sala.grid[ty]):
+                # 1 = parede, 2 = plataforma
+                if sala.grid[ty][tile_x] in (1, 2):
+                    solido = True
+
+            if solido:
+                topo_chao_y = base_y + ty * TILE_SIZE
+                self.jogador.rect.bottom = topo_chao_y
+                if hasattr(self.jogador, "pos_y"):
+                    self.jogador.pos_y = float(self.jogador.rect.y)
+                if hasattr(self.jogador, "vel_y"):
+                    self.jogador.vel_y = 0.0
+                if hasattr(self.jogador, "no_chao"):
+                    self.jogador.no_chao = True
+                break
 
     def obter_jogador_uv(self) -> tuple[float, float]:
         if self.jogador is None:
@@ -199,13 +255,14 @@ class Scene:
         self.spawn_enemies.clear()
         self.npcs.clear()
         self.coletaveis.clear()
+        self.cutscene_atual = None
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
         self.final = False
         self._gerar_objetos_tmx()
 
     def Keyboard(self):
-        if self.jogador is None:
+        if self.jogador is None or self.em_cutscene():
             return
 
         if self.keydown == pygame.K_m:
@@ -225,8 +282,6 @@ class Scene:
             self.Tile_colision_debug = not self.Tile_colision_debug
         elif self.keydown == pygame.K_j:
             self.Infinite_jump_debug = not self.Infinite_jump_debug
-        elif self.keydown == pygame.K_i:
-            self.Imortal_debug = not self.Imortal_debug
         if self.keydown == pygame.K_F1:
             self.Ocultar_mapa = not self.Ocultar_mapa
         if self.keydown == pygame.K_F2:
@@ -249,6 +304,11 @@ class Scene:
         if self.jogador is None:
             return
 
+        if self.cutscene_atual is not None and self.cutscene_atual.ativa:
+            self.cutscene_atual.atualizar(dt, self.jogador, self)
+            if self.cutscene_atual.concluida:
+                self.cutscene_atual = None
+
         for spawns in self.spawn_enemies:
             if spawns is not None:
                 spawns.atualizar(dt)
@@ -265,26 +325,28 @@ class Scene:
             if npc is not None:
                 if npc.scene is None or npc.scene != self:
                     npc.scene = self
-                npc.atualizar(dt)
+                if not self.em_cutscene():
+                    npc.atualizar(dt)
 
         for entidade in self.entidades:
-            if hasattr(entidade, 'scene'):
+            if hasattr(entidade, "scene"):
                 if entidade.scene is None or entidade.scene != self:
                     entidade.scene = self
             if isinstance(entidade, Player):
                 entidade.atualizar(dt)
-            elif hasattr(entidade, 'atualizar'):
+            elif hasattr(entidade, "atualizar"):
                 entidade.atualizar(dt)
 
         for coletavel in self.coletaveis:
             if coletavel is not None:
-                if hasattr(coletavel, 'scene'):
+                if hasattr(coletavel, "scene"):
                     if coletavel.scene is None or coletavel.scene != self:
                         coletavel.scene = self
-                coletavel.atualizar(dt)
+                if not self.em_cutscene():
+                    coletavel.atualizar(dt)
 
-        self.jogador.keydown = self.keydown
-        self.jogador.mouseDown = self.mouseDown
+        self.jogador.keydown = None if self.em_cutscene() else self.keydown
+        self.jogador.mouseDown = 0 if self.em_cutscene() else self.mouseDown
 
         self.Keyboard()
 
@@ -293,19 +355,20 @@ class Scene:
         self.keydown = None
         self.mouseDown = 0
 
-        coord_atual = self.jogador.sala_atual_coord()
-        sala_atual = self.salas.get(coord_atual)
+        if not self.em_cutscene():
+            coord_atual = self.jogador.sala_atual_coord()
+            sala_atual = self.salas.get(coord_atual)
 
-        if sala_atual and sala_atual.tipo == TipoSala.SAIDA:
-            teclas_interacao = pygame.key.get_pressed()
-            interagindo = teclas_interacao[pygame.K_e] or teclas_interacao[pygame.K_w]
+            if sala_atual and sala_atual.tipo == TipoSala.SAIDA:
+                teclas_interacao = pygame.key.get_pressed()
+                interagindo = teclas_interacao[pygame.K_e] or teclas_interacao[pygame.K_w]
 
-            if interagindo:
-                for portal in self.spawn_portal:
-                    if portal is not None and portal.tipo == "saida" and distancia_ate_jogador(portal, self.jogador) <= 150:
-                        print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
-                        self.avancar_proxima_fase()
-                        return
+                if interagindo:
+                    for portal in self.spawn_portal:
+                        if portal is not None and portal.tipo == "saida" and self.jogador.rect.colliderect(portal.rect):
+                            print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
+                            self.avancar_proxima_fase()
+                            return
 
     def avancar_proxima_fase(self):
         mapa.fase += 1
@@ -385,7 +448,7 @@ class Scene:
 
                     if not arquivo_fala:
                         if sala.tipo == TipoSala.LOJA:
-                            indice_loja = random.randint(1, 5)
+                            indice_loja = random.randint(1, 1)
                             arquivo_fala = f"loja_fase{mapa.fase}_{indice_loja}.json"
                         else:
                             arquivo_fala = "tutorial_vila.json"
@@ -415,6 +478,7 @@ class Scene:
 
         if self.jogador is not None:
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
+            self.encaixar_jogador_no_chao()
             self.update_camera(imediato=True)
 
     def desenhar_mundo(self, tela, salas, jogador, cam_x, cam_y, fonte):
@@ -439,7 +503,7 @@ class Scene:
 
             if sala.tmx_data is not None:
                 for layer_idx, layer in enumerate(sala.tmx_data.layers):
-                    if hasattr(layer, 'data'):
+                    if hasattr(layer, "data"):
                         for y in range(sala.tmx_data.height):
                             for x in range(sala.tmx_data.width):
                                 img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
@@ -499,7 +563,10 @@ class Scene:
 
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
-                coletavel.draw(tela, cam_x, cam_y)
+                if hasattr(coletavel, "desenhar"):
+                    coletavel.desenhar(tela, cam_x, cam_y)
+                else:
+                    coletavel.draw(tela, cam_x, cam_y)
 
         for spawn in self.spawn_enemies:
             if spawn is not None:
@@ -541,9 +608,9 @@ class Scene:
             if not sala.descoberta:
                 cor = (cor[0] // 2, cor[1] // 2, cor[2] // 2)
 
-            if 'L' in sala.conexoes:
+            if "L" in sala.conexoes:
                 pygame.draw.rect(superficie_mini, (160, 170, 190), (rx + cel_w, ry + cel_h // 2 - 2, espaco, 4))
-            if 'S' in sala.conexoes:
+            if "S" in sala.conexoes:
                 pygame.draw.rect(superficie_mini, (160, 170, 190), (rx + cel_w // 2 - 2, ry + cel_h, 4, espaco))
 
             pygame.draw.rect(superficie_mini, cor, (rx, ry, cel_w, cel_h), border_radius=2)
@@ -572,13 +639,24 @@ class Scene:
         sala.descoberta = True
         return True
 
-    def desenhar(self, screen, dt):
-        self.screen = screen
-        self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
-
     def desenhar_ui(self, screen):
-        if not self.Ocultar_mapa:
-            self.rects_portais = self.desenhar_minimapa(screen, self.salas, self.jogador, self.mostrar_mapa_completo, self.fonte_mini)
+        if self.em_cutscene() and self.cutscene_atual is not None:
+            self.cutscene_atual.desenhar_ui(screen, self.fonte_ui)
+            return
+
+        if not self.Ocultar_mapa and self.jogador is not None:
+            self.rects_portais = self.desenhar_minimapa(
+                screen,
+                self.salas,
+                self.jogador,
+                self.mostrar_mapa_completo,
+                self.fonte_mini,
+            )
+
         for npc in self.npcs:
             if npc is not None and hasattr(npc, "desenhar_dialogo_ui"):
                 npc.desenhar_dialogo_ui(screen)
+
+    def desenhar(self, screen, dt):
+        self.screen = screen
+        self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)

@@ -172,6 +172,14 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_combate_fase1_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase1_14.tmx": TILES_ESPECIAIS_COMBATE_FASE_1_2,
+    "sala_combate_fase1_15.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_16.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_17.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_18.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_19.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_20.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_21.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase1_22.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_final_fase1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_final_fase1_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_1_2,
     "sala_loja_fase1_1.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
@@ -180,11 +188,24 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_loja_fase1_4.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
     "sala_loja_fase1_5.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
     "sala_loja_fase1_6.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
+    "sala_loja_fase1_7.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
+    "sala_loja_fase1_8.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
+    "sala_loja_fase1_9.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
+    "sala_loja_fase1_10.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
+    "sala_loja_fase1_11.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
+    "sala_loja_fase1_12.tmx" : TILES_ESPECIAIS_LOJA_FASE_1,
     "sala_tesouro_fase1_1.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1_3,
     "sala_tesouro_fase1_2.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_tesouro_fase1_3.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_tesouro_fase1_4.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_tesouro_fase1_5.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_tesouro_fase1_6.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_tesouro_fase1_7.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_tesouro_fase1_8.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_tesouro_fase1_9.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_tesouro_fase1_10.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_tesouro_fase1_11.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_tesouro_fase1_12.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_saida_fase1.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase2_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_fase2_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
@@ -238,3 +259,52 @@ def obter_tiles_especiais(arquivo_tmx):
         nome_arquivo,#type:ignore
         TILES_ESPECIAIS_PADRAO,
     ) # type: ignore
+
+
+from cutscene import Cutscene, PassoCutscene
+
+def obter_cutscene_fase(fase: int) -> Cutscene | None:
+    if fase == 1:
+        return Cutscene(
+            "intro_floresta",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/cenário fase 1 floresta.jpg",
+                    duracao=2.0,
+                    texto_carregamento="Entrando na floresta",
+                ),
+                PassoCutscene(tipo="esperar", duracao=1.5),
+                PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase1.json"),
+            ],
+        )
+    if fase == 2:
+        return Cutscene(
+            "intro_fase2",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/cenario fase 2.jpg",
+                    duracao=2.0,
+                    texto_carregamento="Entrando na caverna",
+                ),
+                PassoCutscene(tipo="esperar", duracao=1.0),
+                PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase2.json"),
+            ],
+        )
+    if fase == 3:
+            return Cutscene(
+                "intro_fase3",
+                [
+                    PassoCutscene(
+                        tipo="carregamento",
+                        imagem="assets/sprites/cenários/fase 3 16 bit.jpg",
+                        duracao=2.0,
+                        texto_carregamento="Entrando em ???",
+                    ),
+                    PassoCutscene(tipo="esperar", duracao=1.0),
+                    PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase3.json"),
+                ],
+            )
+
+    return None

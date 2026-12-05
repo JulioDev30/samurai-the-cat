@@ -1,12 +1,50 @@
+import sys
 import pygame
 
 import mapa
 from config import *
+from config import obter_cutscene_fase
 from sala import GeradorMapaDeadCells
+from saves import SaveLoadSystem
 from scene import Scene
 from arte_e_animacao.parallax import ParallaxBackground
 from hud import HUD
 from shaders import ShaderManager
+import telas
+
+
+def _capturar_estado_save(scene: Scene, fases_cutscene_rodaram: set[int]) -> dict:
+    jogador = scene.jogador
+    return {
+        "fase": mapa.fase,
+        "manekinekos": getattr(jogador, "manekinekos", 0) if jogador is not None else 0,
+    }
+
+
+def _aplicar_dados_persistentes(dados: dict, scene: Scene, fases_cutscene_rodaram: set[int]):
+    if not isinstance(dados, dict):
+        return
+
+    fases_salvas = dados.get("fases_cutscene_rodaram", [])
+    fases_cutscene_rodaram.clear()
+    fases_cutscene_rodaram.update(fases_salvas)
+
+    jogador = scene.jogador
+    if jogador is not None:
+        if "manekinekos" in dados and hasattr(jogador, "manekinekos"):
+            jogador.manekinekos = dados["manekinekos"]
+
+
+def _preparar_inicio_fase_zero(dados_save: dict | None, fases_cutscene_rodaram: set[int]):
+    mapa.fase = 0
+    mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
+    parallax = ParallaxBackground(fase_inicial=mapa.fase)
+    salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
+    scene = Scene(salas)
+    fases_cutscene_rodaram.clear()
+    if isinstance(dados_save, dict):
+        _aplicar_dados_persistentes(dados_save, scene, fases_cutscene_rodaram)
+    return parallax, scene
 
 
 def main():
@@ -25,30 +63,80 @@ def main():
     pygame.display.set_caption(GAME_TITLE)
 
     shader = ShaderManager(LARGURA_TELA, ALTURA_TELA)
-
     clock = pygame.time.Clock()
-    parallax = ParallaxBackground(fase_inicial=mapa.fase)
-    hud = HUD()
+    gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
 
-    gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
-    salas = gerador.gerar()
+    escolha_save = telas.main_menu(shader, clock, gerenciador_saves)
+    slot_ativo = escolha_save.get("slot", 1) if isinstance(escolha_save, dict) else 1
+    carregar_existente = (
+        bool(escolha_save.get("carregar_existente", False))
+        if isinstance(escolha_save, dict)
+        else False
+    )
+    dados_save = escolha_save.get("dados") if carregar_existente and isinstance(escolha_save, dict) else None
+
+    hud = HUD()
+    fases_cutscene_rodaram: set[int] = set()
+    parallax, scene = _preparar_inicio_fase_zero(dados_save, fases_cutscene_rodaram)
+
     rodando = True
     tempo = 0.0
-
-    scene = Scene(salas)
+    ultima_fase = mapa.fase
+    save_inicial_registrado = False
 
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
+
+        # Salva logo antes de iniciar a run (ao sair da Fase 0, ex.: pegar portal para Fase 1)
+        if not save_inicial_registrado and mapa.fase != 0:
+            gerenciador_saves.salvar_slot(
+                slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
+            )
+            save_inicial_registrado = True
+
+        if mapa.fase != ultima_fase:
+            fases_cutscene_rodaram.discard(ultima_fase)
+            ultima_fase = mapa.fase
+            mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
+            parallax = ParallaxBackground(fase_inicial=mapa.fase)
+
+        if mapa.fase not in fases_cutscene_rodaram and scene.jogador is not None:
+            cutscene = obter_cutscene_fase(mapa.fase)
+            if cutscene is not None:
+                scene.iniciar_cutscene(cutscene)
+            fases_cutscene_rodaram.add(mapa.fase)
+
         tempo += 1.0
         scene.window_moved = False
 
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
+                manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
+                if scene.jogador is not None:
+                    if hasattr(scene.jogador, "manekinekos"):
+                        scene.jogador.manekinekos = manekis_salvos
                 rodando = False
             elif evento.type == pygame.WINDOWMOVED:
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
+                if evento.key == pygame.K_ESCAPE:
+                    acao = telas.options_in_game(shader, clock)
+                    if acao == "menu":
+                        escolha_save = telas.main_menu(shader, clock, gerenciador_saves)
+                        if isinstance(escolha_save, dict):
+                            slot_ativo = escolha_save.get("slot", 1)
+                            carregar_existente = bool(
+                                escolha_save.get("carregar_existente", False)
+                            )
+                            dados_save = (
+                                escolha_save.get("dados") if carregar_existente else None
+                            )
+                            parallax, scene = _preparar_inicio_fase_zero(
+                                dados_save, fases_cutscene_rodaram
+                            )
+                            ultima_fase = mapa.fase
+                            save_inicial_registrado = False
             elif evento.type == pygame.MOUSEBUTTONDOWN:
                 scene.mouseDown = evento.button
 
@@ -61,11 +149,18 @@ def main():
             manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
             mapa.fase = 0
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
+            parallax = ParallaxBackground(fase_inicial=mapa.fase)
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             scene = Scene(salas)
-            if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
-                scene.jogador.manekinekos = manekis_salvos
+            if scene.jogador is not None:
+                if hasattr(scene.jogador, "manekinekos"):
+                    scene.jogador.manekinekos = manekis_salvos
+            ultima_fase = mapa.fase
+            save_inicial_registrado = False
+            gerenciador_saves.salvar_slot(
+                slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
+            )
 
         scene.atualizar(dt)
 
@@ -95,13 +190,15 @@ def main():
         )
 
         tela_ui = shader.limpar_ui()
-        hud.desenhar(tela_ui, scene)
+        if not scene.em_cutscene():
+            hud.desenhar(tela_ui, scene)
         scene.desenhar_ui(tela_ui)
         shader.renderizar_overlay()
 
         pygame.display.flip()
 
     pygame.quit()
+    sys.exit()
 
 
 if __name__ == "__main__":

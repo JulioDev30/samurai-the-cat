@@ -34,41 +34,21 @@
 </data>
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="1" name="bau" type="coletavel" x="1310.95" y="160.777"/>
-  <object id="2" name="inimigo" type="enemy" x="1098.94" y="190.813"/>
-  <object id="4" name="inimigo" type="enemy" x="1042.4" y="189.046"/>
-  <object id="5" name="inimigo" type="enemy" x="879.859" y="286.219"/>
-  <object id="6" name="inimigo" type="enemy" x="936.396" y="282.686"/>
+  <object id="1" name="bau" type="coletavel" x="1321.54" y="200.234"/>
+  <object id="4" name="inimigo" type="enemy" x="1063.57" y="192.895"/>
+  <object id="6" name="inimigo" type="enemy" x="915.224" y="280.761"/>
   <object id="7" name="inimigo" type="enemy" x="190.813" y="478.799"/>
   <object id="8" name="inimigo" type="enemy" x="95.4064" y="478.799"/>
-  <object id="9" name="moeda" type="coletavel" x="95.2306" y="415.552">
-   <capsule/>
-  </object>
-  <object id="10" name="moeda" type="coletavel" x="161.341" y="416.339">
-   <capsule/>
-  </object>
-  <object id="11" name="moeda" type="coletavel" x="188.1" y="416.339">
+  <object id="9" name="moeda" type="coletavel" x="151.048" y="416.514">
    <capsule/>
   </object>
   <object id="12" name="moeda" type="coletavel" x="63.7494" y="222.729">
    <capsule/>
   </object>
-  <object id="13" name="moeda" type="coletavel" x="96.0176" y="224.303">
-   <capsule/>
-  </object>
-  <object id="14" name="moeda" type="coletavel" x="125.138" y="223.516">
-   <capsule/>
-  </object>
-  <object id="15" name="moeda" type="coletavel" x="126.712" y="191.248">
-   <capsule/>
-  </object>
-  <object id="16" name="moeda" type="coletavel" x="96.0176" y="191.248">
-   <capsule/>
-  </object>
   <object id="17" name="moeda" type="coletavel" x="61.3883" y="191.248">
    <capsule/>
   </object>
-  <object id="18" name="inimigo" type="enemy" x="192.035" y="257.359"/>
+  <object id="18" name="inimigo" type="enemy" x="118.895" y="246.773"/>
   <object id="19" name="inimigo" type="enemy" x="253.424" y="256.572"/>
  </objectgroup>
  <layer id="1" name="Camada de Blocos 2" width="42" height="20">
