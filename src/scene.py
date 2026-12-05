@@ -65,7 +65,7 @@ class Scene:
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
 
-        self.shader_ativo = False
+        self.shader_ativo = True
         self.intensidade_shader = 1.0
 
         self._gerar_objetos_tmx()
