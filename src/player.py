@@ -75,6 +75,7 @@ class Player:
         
         self.no_chao = False
         self.pulos_restantes = 2
+        self.pulos_restantes_max = 2
         
         self.na_escada = False
         self.baus_coletados = 0
@@ -135,7 +136,7 @@ class Player:
         self.vel_x = 0.0
         self.vel_y = 0.0
         self.no_chao = False
-        self.pulos_restantes = 2
+        self.pulos_restantes = self.pulos_restantes_max
         self.na_escada = False
         self.estado = PlayerStates.IDLE
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
@@ -234,18 +235,22 @@ class Player:
         self.vel_x = 0
 
         if self.scene and self.scene.Infinite_jump_debug:
-            self.pulos_restantes = 2  # Permite pular infinitamente se o debug estiver ativado
+            self.pulos_restantes = self.pulos_restantes_max  # Permite pular infinitamente se o debug estiver ativado
 
         teclas = pygame.key.get_pressed()
         dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
+
+        pulou_agora = False
 
         if self.em_cutscene:
             dir_x = self.dir_cutscene
         else:
             if self.keydown == pygame.K_SPACE:
-                self.pular(dt)
-            elif self.keydown == pygame.K_f:
-                self.sword.Atk()  # Ativa o ataque da espada
+                pulou_agora = self.pular(dt)
+                if pulou_agora and self.na_escada:
+                    self.na_escada = False
+            elif self.keydown == pygame.K_f or self.mouseDown == 1:
+                self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
@@ -256,15 +261,8 @@ class Player:
         if dir_x != 0:
             self.last_dir_x = dir_x
 
-        pulou_agora = False
 
-        if self.keydown == pygame.K_SPACE:
-            pulou_agora = self.pular(dt)
-            if pulou_agora and self.na_escada:
-                self.na_escada = False
-        elif self.keydown == pygame.K_f or self.mouseDown == 1:
-            self.sword.Atk()
-            self.estado = PlayerStates.ATTACKING
+        
 
         # Sincroniza estado da escada com a máquina de estados
         if self.na_escada:
@@ -340,7 +338,7 @@ class Player:
 
             case PlayerStates.JUMPING | PlayerStates.FALLING:
                 if self.no_chao:
-                    self.pulos_restantes = 2
+                    self.pulos_restantes = self.pulos_restantes_max
 
                     if dir_x == 0:
                         self.estado = PlayerStates.IDLE
@@ -393,7 +391,7 @@ class Player:
                     self.rect.bottom = plat_rect.top
                     self.vel_y = self.forca_pulo
                     self.no_chao = True
-                    self.pulos_restantes = 2
+                    self.pulos_restantes = self.pulos_restantes_max
                     self.pos_y = float(self.rect.y)
                     self.take_damage(1)
 
@@ -405,7 +403,7 @@ class Player:
         # --- CONTROLE DE ENTRADA/SAÍDA DA ESCADA ---
         if tocando_escada and (subindo or descendo) and not pulou_agora:
             self.na_escada = True
-            self.pulos_restantes = 2
+            self.pulos_restantes = self.pulos_restantes_max
         elif not tocando_escada:
             self.na_escada = False
 
@@ -434,7 +432,7 @@ class Player:
                     self.rect.bottom = tile_rect.top
                     self.vel_y = 0
                     self.no_chao = True
-                    self.pulos_restantes = 2
+                    self.pulos_restantes = self.pulos_restantes_max
 
                     if self.na_escada and descendo:
                         self.na_escada = False
@@ -456,7 +454,7 @@ class Player:
                     self.no_chao = True
                     if self.estado in (PlayerStates.JUMPING, PlayerStates.FALLING, PlayerStates.CLIMBING):
                         self.estado = PlayerStates.IDLE
-                    self.pulos_restantes = 2
+                    self.pulos_restantes = self.pulos_restantes_max
                     self.pos_y = float(self.rect.y)
 
         coord_atual = self.sala_atual_coord()

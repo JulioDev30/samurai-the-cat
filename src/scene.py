@@ -280,8 +280,12 @@ class Scene:
             self.All_colision_debug = not self.All_colision_debug
         elif self.keydown == pygame.K_t:
             self.Tile_colision_debug = not self.Tile_colision_debug
+        elif self.keydown == pygame.K_e:
+            self.Entities_colision_debug = not self.Entities_colision_debug
         elif self.keydown == pygame.K_j:
             self.Infinite_jump_debug = not self.Infinite_jump_debug
+        elif self.keydown == pygame.K_i:
+            self.Imortal_debug = not self.Imortal_debug
         if self.keydown == pygame.K_F1:
             self.Ocultar_mapa = not self.Ocultar_mapa
         if self.keydown == pygame.K_F2:
@@ -563,10 +567,7 @@ class Scene:
 
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
-                if hasattr(coletavel, "desenhar"):
-                    coletavel.desenhar(tela, cam_x, cam_y)
-                else:
-                    coletavel.draw(tela, cam_x, cam_y)
+                coletavel.draw(tela, cam_x, cam_y)
 
         for spawn in self.spawn_enemies:
             if spawn is not None:
