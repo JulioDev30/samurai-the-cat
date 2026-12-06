@@ -20,6 +20,10 @@ class Bau(Coletavel):
 
     def coletar(self):
         super().coletar()  # Chama o método coletar da classe base para marcar como coletado
+
+        if self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_bau()
+
         if not self.scene or not self.scene.jogador:
             print("Cena ou jogador não definido. Não é possível coletar a moeda.")
             return

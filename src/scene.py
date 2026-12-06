@@ -19,8 +19,9 @@ from player import Player
 
 
 class Scene:
-    def __init__(self, salas):
+    def __init__(self, salas, sfx=None):
         self.salas = salas
+        self.sfx = sfx
         self.screen = None
 
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
@@ -372,6 +373,8 @@ class Scene:
                         if portal is not None and portal.tipo == "saida" and self.jogador.rect.colliderect(portal.rect):
                             print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
                             self.avancar_proxima_fase()
+                            if self.sfx is not None:
+                              self.sfx.tocar_portal()
                             return
 
     def avancar_proxima_fase(self):
@@ -638,6 +641,10 @@ class Scene:
         jogador.vel_y = 0
         jogador.na_escada = False
         sala.descoberta = True
+
+        if self.sfx is not None:
+            self.sfx.tocar_portal()
+
         return True
 
     def desenhar_ui(self, screen):

@@ -49,30 +49,30 @@ class Player:
         self.height_atk = 85
         self.last_width = self.width
         self.last_height = self.height
-        
+
         self.scale = 0.7  # Escala para reduzir o tamanho do sprite
-        
+
         self.c_width = 40
         self.c_height = 65
         self.c_offset_x = 0
         self.c_offset_y = 0
-        
+
         self.rect = pygame.Rect(x + self.c_offset_x, y + self.c_offset_y, self.c_width * self.scale, self.c_height * self.scale)
-        
+
         self.pos_x = float(x)
         self.pos_y = float(y)
-        
+
         self.vel_x = 0.0
         self.vel_y = 0.0
         self.last_dir_x = 1  # Última direção horizontal do jogador (1 para direita, -1 para esquerda)
-        
+
         self.velocidade = 300
-        
+
         self.forca_pulo = -690.0
         self.gravidade = 1980.0
         self.vel_terminal = 900.5
         self.vel_escada = 270.0
-        
+
         self.no_chao = False
         self.pulos_restantes = 2
         self.pulos_restantes_max = 2
@@ -80,7 +80,7 @@ class Player:
         self.na_escada = False
         self.baus_coletados = 0
         self.estado = PlayerStates.IDLE
-        
+
         self.keydown = None
         self.mouseDown = 0
 
@@ -89,7 +89,7 @@ class Player:
         self.dir_cutscene = 0  # -1 esquerda, 0 parado, 1 direita
         
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
-        
+
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
         sprite_sheet_atk = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_atk.png")
@@ -100,11 +100,11 @@ class Player:
     
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
-        
+
         # IMPORTANTE: Atualiza pos_x e pos_y com o novo topleft calculado pela âncora
         self.pos_x = float(self.rect.x)
         self.pos_y = float(self.rect.y)
-        
+
         self.animations = {
             "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
             "init_walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
@@ -124,11 +124,11 @@ class Player:
         self.direcao_animacao = "right"
         
         self.current_animation = self.animations["idle"]
-        
+
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
-        
+
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
         self.pos_y = float(y)
@@ -140,14 +140,16 @@ class Player:
         self.na_escada = False
         self.estado = PlayerStates.IDLE
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
-        
 
     def pular(self, dt):
         if self.na_escada:
             self.na_escada = False
             self.pulos_restantes = 1
+            pulou = True
         elif self.pulos_restantes > 0:
             self.pulos_restantes -= 1
+            if self.scene and self.scene.sfx:
+              self.scene.sfx.tocar_pulo()
         else:
             return False
 
@@ -252,6 +254,8 @@ class Player:
             elif self.keydown == pygame.K_f or self.mouseDown == 1:
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
+                if self.scene and self.scene.sfx:
+                  self.scene.sfx.tocar_espada()
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
@@ -480,9 +484,9 @@ class Player:
         
         # Calcula a posição visual na tela aplicando o deslocamento da câmera
         rect_img_tela = pygame.Rect(
-            self.image_rect.x - cam_x, 
-            self.image_rect.y - cam_y, 
-            self.image_rect.width, 
+            self.image_rect.x - cam_x,
+            self.image_rect.y - cam_y,
+            self.image_rect.width,
             self.image_rect.height
         )
         tela.blit(self.sprite, rect_img_tela)

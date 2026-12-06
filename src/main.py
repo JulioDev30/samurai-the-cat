@@ -2,6 +2,7 @@ import sys
 import pygame
 
 import mapa
+from audio import GerenciadorMusica, GerenciarSFX
 from config import *
 from config import obter_cutscene_fase
 from sala import GeradorMapaDeadCells
@@ -47,7 +48,9 @@ def _preparar_inicio_fase_zero(dados_save: dict | None, fases_cutscene_rodaram: 
     return parallax, scene
 
 
+
 def main():
+    pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=512)
     pygame.init()
 
     pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MAJOR_VERSION, 3)
@@ -64,6 +67,17 @@ def main():
 
     shader = ShaderManager(LARGURA_TELA, ALTURA_TELA)
     clock = pygame.time.Clock()
+
+    fonte_ui = pygame.font.Font(None, 24)
+    musica = GerenciadorMusica(volume_musica=0.6, volume_mestre=1.0)
+    sfx = GerenciarSFX(volume_sfx=0.8, volume_mestre=1.0)
+
+    gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
+    salas = gerador.gerar()
+    musica.atualizar(mapa.fase)
+    rodando = True
+
+    scene = Scene(salas, sfx=sfx)
     gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
 
     escolha_save = telas.main_menu(shader, clock, gerenciador_saves)
@@ -143,16 +157,18 @@ def main():
         if scene.final:
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
-            scene = Scene(salas)
+            musica.atualizar(mapa.fase)
+            scene = Scene(salas, sfx=sfx)
 
         if scene.morte:
-            manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
+            sfx.parar_todos()
+            manekis_salvos = getattr(scene.jogador, 'manekinekos', 0)
             mapa.fase = 0
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             parallax = ParallaxBackground(fase_inicial=mapa.fase)
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
-            scene = Scene(salas)
+            musica.atualizar(mapa.fase)
             if scene.jogador is not None:
                 if hasattr(scene.jogador, "manekinekos"):
                     scene.jogador.manekinekos = manekis_salvos
@@ -163,6 +179,12 @@ def main():
             )
 
         scene.atualizar(dt)
+        musica.atualizar(mapa.fase)
+        jogador = scene.jogador
+
+        if jogador is not None:
+            andando = jogador.vel_x != 0 and not jogador.na_escada
+            sfx.atualizar_passos(dt, andando, jogador.no_chao)
 
         tela_mundo = shader.limpar_display(COR_FUNDO)
         parallax.desenhar(tela_mundo, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
@@ -199,6 +221,7 @@ def main():
 
     pygame.quit()
     sys.exit()
+
 
 
 if __name__ == "__main__":

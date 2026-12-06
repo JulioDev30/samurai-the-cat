@@ -9,7 +9,14 @@ class Moeda(Coletavel):
         self.sprite = sprite_sheet.get_scaled_image(0, 0, w, h, 0.3)
 
     def coletar(self):
+        if self.coletado:
+            return
+
         super().coletar()  # Chama o método coletar da classe base para marcar como coletado
+
+        if self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_moeda()
+
         if not self.scene or not self.scene.jogador:
             print("Cena ou jogador não definido. Não é possível coletar a moeda.")
             return
