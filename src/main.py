@@ -36,12 +36,12 @@ def _aplicar_dados_persistentes(dados: dict, scene: Scene, fases_cutscene_rodara
             jogador.manekinekos = dados["manekinekos"]
 
 
-def _preparar_inicio_fase_zero(dados_save: dict | None, fases_cutscene_rodaram: set[int]):
+def _preparar_inicio_fase_zero(dados_save: dict | None, fases_cutscene_rodaram: set[int],sfx: GerenciarSFX | None = None):
     mapa.fase = 0
     mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
     parallax = ParallaxBackground(fase_inicial=mapa.fase)
     salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
-    scene = Scene(salas)
+    scene = Scene(salas, sfx=sfx)
     fases_cutscene_rodaram.clear()
     if isinstance(dados_save, dict):
         _aplicar_dados_persistentes(dados_save, scene, fases_cutscene_rodaram)
@@ -77,7 +77,7 @@ def main():
     musica.atualizar(mapa.fase)
     rodando = True
 
-    scene = Scene(salas, sfx=sfx)
+    scene = Scene(salas, sfx)
     gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
 
     escolha_save = telas.main_menu(shader, clock, gerenciador_saves)
@@ -91,7 +91,7 @@ def main():
 
     hud = HUD()
     fases_cutscene_rodaram: set[int] = set()
-    parallax, scene = _preparar_inicio_fase_zero(dados_save, fases_cutscene_rodaram)
+    parallax, scene = _preparar_inicio_fase_zero(dados_save, fases_cutscene_rodaram, sfx)
 
     rodando = True
     tempo = 0.0

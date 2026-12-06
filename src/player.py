@@ -145,11 +145,16 @@ class Player:
         if self.na_escada:
             self.na_escada = False
             self.pulos_restantes = 1
-            pulou = True
+            if self.scene and self.scene.sfx:
+                self.scene.sfx.tocar_pulo()
         elif self.pulos_restantes > 0:
             self.pulos_restantes -= 1
-            if self.scene and self.scene.sfx:
-              self.scene.sfx.tocar_pulo()
+            if self.scene:
+                if self.scene.sfx:
+                    print("tocando som de pulo")
+                    self.scene.sfx.tocar_pulo()
+                else:
+                    print("sfx não definido na cena")
         else:
             return False
 
@@ -255,7 +260,8 @@ class Player:
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
                 if self.scene and self.scene.sfx:
-                  self.scene.sfx.tocar_espada()
+                    print("tocando som de espada")
+                    self.scene.sfx.tocar_espada()
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]

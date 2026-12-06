@@ -61,6 +61,9 @@ class GerenciarSFX:
         som = self.sons.get(nome)
         if som is not None:
             som.play()
+            print(f"[ÁUDIO] Tocando SFX: {nome}")
+        else:
+            print(f"[ÁUDIO] SFX '{nome}' não encontrado.")
 
     def tocar_moeda(self):
         som = self.sons.get("moeda")
