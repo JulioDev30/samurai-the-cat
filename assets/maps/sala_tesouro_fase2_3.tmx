@@ -32,12 +32,6 @@
   <object id="12" name="moeda" type="coletavel" x="740.225" y="447.931">
    <capsule/>
   </object>
-  <object id="13" name="moeda" type="coletavel" x="738.96" y="483.361">
-   <capsule/>
-  </object>
-  <object id="14" name="moeda" type="coletavel" x="797.166" y="484.626">
-   <capsule/>
-  </object>
   <object id="15" name="nigiri" type="coletavel" x="800.974" y="61.435"/>
  </objectgroup>
  <layer id="1" name="Camada de Blocos 2" width="42" height="20">
