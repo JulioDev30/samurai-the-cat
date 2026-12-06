@@ -66,7 +66,8 @@ TILE_ESCADA_5 = 188
 TILE_ESCADA_6 = 180
 TILE_ESPINHO = 29
 TILE_ESPINHO_2 = 30
-TILE_ESPINHO_FASE_2 = 104
+TILE_ESPINHO_FASE2_1 = 40
+TILE_ESPINHO_FASE2_2 = 104
 TILE_ESPINHO_FASE_3_1 = 27
 TILE_ESPINHO_FASE_3_2 = 28
 TILE_ESPINHO_CIMA = 31
@@ -131,7 +132,7 @@ TILES_ESPECIAIS_PADRAO = criar_config_tiles({
 # ))
 
 TILES_ESPECIAIS_COMBATE_FASE_1 = criar_config_tiles({
-    "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
     "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA, TILE_ESCADA_2},
@@ -139,22 +140,46 @@ TILES_ESPECIAIS_COMBATE_FASE_1 = criar_config_tiles({
 })
 
 TILES_ESPECIAIS_COMBATE_FASE_1_2 = criar_config_tiles({
-    "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
     "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_3, TILE_ESCADA_4},
-    "espinho": {TILE_ESPINHO, TILE_ESPINHO_FASE_2},
+    "espinho": {TILE_ESPINHO, TILE_ESPINHO_FASE2_2},
 })
 
 TILES_ESPECIAIS_COMBATE_FASE_1_3 = criar_config_tiles({
-    "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
     "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
-    "espinho": {TILE_ESPINHO, TILE_ESPINHO_FASE_2, TILE_ESPINHO_FASE_3_1, TILE_ESPINHO_FASE_3_2},
+    "espinho": {TILE_ESPINHO, TILE_ESPINHO_FASE2_2, TILE_ESPINHO_FASE_3_1, TILE_ESPINHO_FASE_3_2},
 })
 
 TILES_ESPECIAIS_LOJA_FASE_1 = criar_config_tiles({
-    "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
+})
+
+TILES_ESPECIAIS_COMBATE_FASE_2 = criar_config_tiles({
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "meio_solidos": {17, 18, 19},
+    "meio_solidos_inverso": {999},#placeholder
+    "escada": {TILE_ESCADA, TILE_ESCADA_2},
+    "espinho": {TILE_ESPINHO_FASE2_1},
+})
+
+TILES_ESPECIAIS_COMBATE_FASE_2_2 = criar_config_tiles({
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "meio_solidos": {17, 18, 19},
+    "meio_solidos_inverso": {999},#placeholder
+    "escada": {TILE_ESCADA_3, TILE_ESCADA_4},
+    "espinho": {TILE_ESPINHO_FASE2_2},
+})
+
+TILES_ESPECIAIS_COMBATE_FASE_2_3 = criar_config_tiles({
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "meio_solidos": {17, 18, 19},
+    "meio_solidos_inverso": {999},#placeholder
+    "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
+    "espinho": {TILE_ESPINHO_FASE2_2},
 })
 
 TILES_ESPECIAIS_POR_MAPA = {    
@@ -207,25 +232,25 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_tesouro_fase1_11.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_tesouro_fase1_12.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_saida_fase1.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_4.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_5.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_6.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_7.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_8.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_9.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_10.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_11.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_14.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_15.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_16.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_17.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_18.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
-    "sala_combate_fase2_19.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_combate_fase2_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_4.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_5.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_6.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_7.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_8.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_9.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_10.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_11.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_14.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_15.tmx": TILES_ESPECIAIS_COMBATE_FASE_2,
+    "sala_combate_fase2_16.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_17.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_18.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
+    "sala_combate_fase2_19.tmx": TILES_ESPECIAIS_COMBATE_FASE_2_2,
     "sala_combate_final_fase2_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_final_fase2_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
     "sala_combate_final_fase2_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
