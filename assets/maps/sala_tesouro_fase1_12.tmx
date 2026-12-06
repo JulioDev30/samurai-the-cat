@@ -73,7 +73,7 @@
   <object id="24" name="inimigo" type="enemy" x="868.152" y="121.866"/>
   <object id="25" name="bau" type="coletavel" x="768.338" y="171.773"/>
  </objectgroup>
- <layer id="1" name="Camada de Blocos 1" width="42" height="20">
+ <layer id="1" name="Camada de Blocos 2" width="42" height="20">
   <data encoding="csv">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
