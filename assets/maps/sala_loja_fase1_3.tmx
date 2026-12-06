@@ -35,34 +35,16 @@
 </data>
  </layer>
  <objectgroup id="2" name="Camada de Objetos 1">
-  <object id="1" name="moeda" type="coletavel" x="573.862" y="449.595">
-   <capsule/>
-  </object>
-  <object id="2" name="moeda" type="coletavel" x="447.164" y="416.759">
-   <capsule/>
-  </object>
-  <object id="3" name="moeda" type="coletavel" x="447.905" y="286.986">
-   <capsule/>
-  </object>
   <object id="4" name="moeda" type="coletavel" x="575.454" y="255.098">
    <capsule/>
   </object>
   <object id="5" name="moeda" type="coletavel" x="318.131" y="351.502">
    <capsule/>
   </object>
-  <object id="6" name="moeda" type="coletavel" x="190.582" y="289.21">
-   <capsule/>
-  </object>
-  <object id="7" name="moeda" type="coletavel" x="63.033" y="255.098">
-   <capsule/>
-  </object>
   <object id="8" name="moeda" type="coletavel" x="62.2914" y="448.647">
    <capsule/>
   </object>
-  <object id="9" name="moeda" type="coletavel" x="190.582" y="416.759">
-   <capsule/>
-  </object>
-  <object id="10" name="vendedor" type="vendedor" x="1277.98" y="511.191"/>
+  <object id="10" name="lojista" type="npc" x="1277.98" y="511.191"/>
   <object id="11" name="item" type="item" x="1216.84" y="481.334"/>
   <object id="12" name="item" type="item" x="1151.71" y="479.746"/>
   <object id="13" name="item" type="item" x="1091.34" y="479.746"/>
@@ -86,9 +68,9 @@
 0,0,0,0,0,27,28,0,0,0,0,0,0,27,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,27,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,27,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,116,1,5,6,7,8,4,4,4,4,4,4,4,4,4,4,4,5,6,7,3,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,116,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,124,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,116,1,4,5,6,7,8,4,4,4,4,4,4,4,4,4,4,4,5,6,7,3,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,124,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,124,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </data>
  </layer>
 </map>
