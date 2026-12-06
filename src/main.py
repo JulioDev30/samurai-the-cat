@@ -162,16 +162,21 @@ def main():
 
         if scene.morte:
             sfx.parar_todos()
-            manekis_salvos = getattr(scene.jogador, 'manekinekos', 0)
+            manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
+
             mapa.fase = 0
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             parallax = ParallaxBackground(fase_inicial=mapa.fase)
+
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
+            scene = Scene(salas, sfx=sfx)
+            scene.morte = False
+
+            if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
+                scene.jogador.manekinekos = manekis_salvos
+
             musica.atualizar(mapa.fase)
-            if scene.jogador is not None:
-                if hasattr(scene.jogador, "manekinekos"):
-                    scene.jogador.manekinekos = manekis_salvos
             ultima_fase = mapa.fase
             save_inicial_registrado = False
             gerenciador_saves.salvar_slot(
