@@ -84,6 +84,7 @@ class GerenciarSFX:
 
     def tocar_portal(self):
         self.tocar("portal")
+
     def atualizar_passos(self, dt: float, andando: bool, no_chao: bool = True):
         if self.som_passo is None:
             return
@@ -105,7 +106,7 @@ class GerenciadorMusica:
     TRILHAS_POR_FASE = {
         0: ("assets/sounds/background/fase_vila.ogg"),
         1: ("assets/sounds/background/fase_floresta.ogg"),
-        2: ("assets/sounds/background/fase_batalha.ogg"),
+        2: ("assets/sounds/background/fase_caverna.ogg"),
         3: ("assets/sounds/background/fase_fogo.ogg"),
     }
 

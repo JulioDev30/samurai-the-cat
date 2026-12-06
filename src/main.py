@@ -69,7 +69,7 @@ def main():
     clock = pygame.time.Clock()
 
     fonte_ui = pygame.font.Font(None, 24)
-    musica = GerenciadorMusica(volume_musica=0.0, volume_mestre=1.0)
+    musica = GerenciadorMusica(volume_musica=0.2, volume_mestre=1.0)
     sfx = GerenciarSFX(volume_sfx=0.8, volume_mestre=1.0)
 
     gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
