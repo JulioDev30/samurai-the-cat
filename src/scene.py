@@ -275,18 +275,19 @@ class Scene:
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             self.salas = gerador.gerar()
             self._reiniciar_estado_cena()
-        elif self.keydown == pygame.K_c:
-            self.Coletables_colision_debug = not self.Coletables_colision_debug
-        elif self.keydown == pygame.K_p:
-            self.All_colision_debug = not self.All_colision_debug
-        elif self.keydown == pygame.K_t:
-            self.Tile_colision_debug = not self.Tile_colision_debug
-        elif self.keydown == pygame.K_e:
-            self.Entities_colision_debug = not self.Entities_colision_debug
-        elif self.keydown == pygame.K_j:
-            self.Infinite_jump_debug = not self.Infinite_jump_debug
-        elif self.keydown == pygame.K_i:
-            self.Imortal_debug = not self.Imortal_debug
+        if pygame.key.get_mods() & pygame.KMOD_SHIFT:
+            if self.keydown == pygame.K_c:
+                self.Coletables_colision_debug = not self.Coletables_colision_debug
+            elif self.keydown == pygame.K_p:
+                self.All_colision_debug = not self.All_colision_debug
+            elif self.keydown == pygame.K_t:
+                self.Tile_colision_debug = not self.Tile_colision_debug
+            elif self.keydown == pygame.K_e:
+                self.Entities_colision_debug = not self.Entities_colision_debug
+            elif self.keydown == pygame.K_j:
+                self.Infinite_jump_debug = not self.Infinite_jump_debug
+            elif self.keydown == pygame.K_i:
+                self.Imortal_debug = not self.Imortal_debug
         if self.keydown == pygame.K_F1:
             self.Ocultar_mapa = not self.Ocultar_mapa
         if self.keydown == pygame.K_F2:
