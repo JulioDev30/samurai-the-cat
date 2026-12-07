@@ -10,7 +10,7 @@ from arte_e_animacao.Animation import Animation
 
 if TYPE_CHECKING:
     from scene import Scene
-    
+
 from combat.sword import Sword
 
 import colisao
@@ -38,6 +38,11 @@ class Player:
 
         self.vida_maxima = 100
         self.vida = 100
+        self.vivo: bool = True
+        self.invencivel: bool = False
+        self.timer_invencivel: float = 0.0
+        self.duracao_invencivel: float = 0.6
+        self.bonus_dano = 0
         self.moedas = 0
         self.manekinekos = 0
         self.nigiris = 0
@@ -76,7 +81,7 @@ class Player:
         self.no_chao = False
         self.pulos_restantes = 2
         self.pulos_restantes_max = 2
-        
+
         self.na_escada = False
         self.baus_coletados = 0
         self.estado = PlayerStates.IDLE
@@ -87,17 +92,17 @@ class Player:
         #Cuida do player e sua movimentação na cutscene
         self.em_cutscene = False
         self.dir_cutscene = 0  # -1 esquerda, 0 parado, 1 direita
-        
+
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
 
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
         sprite_sheet_atk = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_atk.png")
         sprite_sheet_escada = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_escada.png")
-        
+
         self.vivo = True  # Estado de vida do jogador, inicialmente vivo
-        
-    
+
+
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
 
@@ -119,10 +124,10 @@ class Player:
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1)
         }
-        
+
         self.tempo_inicio_andar = 0.0
         self.direcao_animacao = "right"
-        
+
         self.current_animation = self.animations["idle"]
 
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
@@ -135,6 +140,8 @@ class Player:
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
         self.vel_x = 0.0
         self.vel_y = 0.0
+        self.invencivel = False
+        self.timer_invencivel = 0.0
         self.no_chao = False
         self.pulos_restantes = self.pulos_restantes_max
         self.na_escada = False
@@ -162,76 +169,39 @@ class Player:
         self.no_chao = False
         self.estado = PlayerStates.JUMPING
         return True
-            
+
     def take_damage(self, amount):
-        if not self.vivo:
+        if not self.vivo or self.invencivel:
             return
-        self.vida -= amount
-        if self.vida <= 0:
-            self.vida = 0
-            self.vivo = False
-            if self.scene:
-                self.scene.morte = True
+
+        self.vida = max(0, self.vida - amount)
+        self.vivo = self.vida > 0
+        self.invencivel = True
+        self.timer_invencivel = self.duracao_invencivel
+
+        if self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_dano()
+
+        if not self.vivo and self.scene:
+            self.scene.morte = True
 
 
     def sala_atual_coord(self):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
         sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
         return (int(self.rect.centerx // sala_largura_px), int(self.rect.centery // sala_altura_px))
-    ## movido para colisao.py
-    # def obter_tiles_proximos(self, salas):
-    #     sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
-    #     sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
-        
-    #     gx_min = int((self.rect.left - TILE_SIZE) // sala_largura_px)
-    #     gx_max = int((self.rect.right + TILE_SIZE) // sala_largura_px)
-    #     gy_min = int((self.rect.top - TILE_SIZE) // sala_altura_px)
-    #     gy_max = int((self.rect.bottom + TILE_SIZE) // sala_altura_px)
-
-    #     tiles = []
-    #     for gx in range(gx_min, gx_max + 1):
-    #         for gy in range(gy_min, gy_max + 1):
-    #             if TYPE_CHECKING:
-    #                 from sala import Sala #serve somente para o intelisense do python, sem impacto no codigo
-    #             sala: Sala = salas.get((gx, gy))
-    #             if not sala:
-    #                 continue
-    #             base_x = gx * sala_largura_px
-    #             base_y = gy * sala_altura_px
-    #             tx_min = max(0, int((self.rect.left - base_x) // TILE_SIZE) - 1)
-    #             tx_max = min(SALA_LARGURA_TILES - 1, int((self.rect.right - base_x) // TILE_SIZE) + 1)
-    #             ty_min = max(0, int((self.rect.top - base_y) // TILE_SIZE) - 1)
-    #             ty_max = min(SALA_ALTURA_TILES - 1, int((self.rect.bottom - base_y) // TILE_SIZE) + 1)
-
-    #             for ty in range(ty_min, ty_max + 1):
-    #                 for tx in range(tx_min, tx_max + 1):
-    #                     tipo = sala.grid[ty][tx]
-    #                     T_especiais = sala.tiles_especiais
-                        
-    #                     if tipo not in T_especiais["todos"]:
-    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-    #                         tiles.append((tipo, rect, sala, tx, ty))
-    #                     elif tipo in T_especiais["escada"]:
-    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-    #                         tiles.append((tipo, rect, sala, tx, ty))
-    #                     elif tipo in T_especiais["espinho"]:
-    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 3)
-    #                         tiles.append((tipo, rect, sala, tx, ty))
-    #                     elif tipo in T_especiais["meio_solidos"]:
-    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
-    #                         tiles.append((tipo, rect, sala, tx, ty))
-    #                     elif tipo in T_especiais["meio_solidos_inverso"]:
-    #                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE // 2, TILE_SIZE, TILE_SIZE // 2)
-    #                         tiles.append((tipo, rect, sala, tx, ty))
-            
-                                
-    #     return tiles
 
     tilesnaotratados = set()  # Conjunto para armazenar os tipos de tiles não tratados
     def atualizar(self, dt: float):
         # Evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
         if self.scene is None:
             return
+
+        if self.invencivel:
+            self.timer_invencivel -= dt
+            if self.timer_invencivel <= 0.0:
+                self.timer_invencivel = 0.0
+                self.invencivel = False
 
         if self.scene.Imortal_debug:
             self.vida = 100
@@ -272,7 +242,7 @@ class Player:
             self.last_dir_x = dir_x
 
 
-        
+
 
         # Sincroniza estado da escada com a máquina de estados
         if self.na_escada:
@@ -483,11 +453,11 @@ class Player:
         )
 
     def draw(self, tela, cam_x=0, cam_y=0):
-        
+
         if self.sword and self.scene and self.scene.Entities_colision_debug:
-                    
+
             self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir
-        
+
         # Calcula a posição visual na tela aplicando o deslocamento da câmera
         rect_img_tela = pygame.Rect(
             self.image_rect.x - cam_x,
@@ -502,5 +472,18 @@ class Player:
         if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
             rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
             pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
-        
-       
+
+    def usar_nigiri(self, percentual_cura=10):
+        if self.nigiris <= 0:
+            print("Sem nigiris restantes")
+            return False
+        if self.vida == self.vida_maxima:
+            print("Vida já está cheia")
+            return False
+        else:
+            self.nigiris -= 1
+            cura = int(self.vida_maxima * percentual_cura) // 100
+            self.vida = min(self.vida_maxima, self.vida + cura)
+            print(f"Nigiri consumido! + {cura} HP! {self.nigiris} restantes")
+            self.scene.sfx.tocar_nigiri()#type:ignore
+            return True

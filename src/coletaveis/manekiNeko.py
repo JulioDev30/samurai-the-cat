@@ -17,4 +17,5 @@ class ManekiNeko(Coletavel):
         
         if hasattr(self.scene.jogador, 'manekinekos'):
             self.scene.jogador.manekinekos += 1# type: ignore
+            self.scene.sfx.tocar_maneki_neko()
             print(f"Maneki-neko coletado! Total: {self.scene.jogador.manekinekos}")
