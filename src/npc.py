@@ -60,6 +60,11 @@ class NPC:
         self._tecla_e_anterior = False
         self._fonte_padrao: pygame.font.Font | None = None
 
+        # Controle do efeito de digitação
+        self.letras_visiveis: int = 0
+        self.timer_letra: float = 0.0
+        self.velocidade_texto: float = 0.040 # Velocidade da fala
+
     def _carregar_sprite(self, sprite_path: str | None) -> pygame.Surface | None:
         if not sprite_path or not os.path.exists(sprite_path):
             return None
@@ -97,11 +102,19 @@ class NPC:
                 jogador.show_message("Preciso chegar mais perto")
             return
 
+        if self.dialogo_ativo and self.fala_atual is not None:
+            _, texto_atual = self.fala_atual
+            if self. letras_visiveis < len(texto_atual):
+                self.letras_visiveis = len(texto_atual)
+                return
+
         if not self.dialogo_ativo:
             self.dialogo.reiniciar()
 
         self.fala_atual = self.dialogo.proxima_fala()
         self.dialogo_ativo = self.fala_atual is not None
+        self.letras_visiveis = 0
+        self.timer_letra = 0.0
 
     def atualizar(self, dt: float):
         if self.scene is None or self.scene.jogador is None:
@@ -120,6 +133,19 @@ class NPC:
 
         if pressionou_e and distancia <= NPC_TALK_DISTANCE:
             self.interagir(jogador)
+
+        if self.dialogo_ativo and self.fala_atual is not None:
+            _, texto = self.fala_atual
+            if self.letras_visiveis < len(texto):
+                self.timer_letra += dt
+                while self.timer_letra >= self.velocidade_texto and self.letras_visiveis < len(texto):
+                    self.timer_letra -= self.velocidade_texto
+                    caractere = texto[self.letras_visiveis]
+                    self.letras_visiveis += 1
+
+                    if caractere.isalnum():
+                        if self.scene and self.scene.sfx:
+                            self.scene.sfx.tocar_voz_npc()
 
     def desenhar_dialogo_ui(self, tela: pygame.Surface):
         if not self.dialogo_ativo or self.fala_atual is None:
@@ -170,7 +196,23 @@ class NPC:
                 "Falar",
             )
 
-    def _desenhar_dialogo(self, tela, fonte, personagem, texto):
+    def _quebrar_linhas(self, texto: str, fonte: pygame.font.Font, largura_texto: int) -> list[str]:
+        linhas = []
+        linha = ""
+
+        for palavra in texto.split():
+            candidata = f"{linha} {palavra}" if linha else palavra
+            if linha and fonte.size(candidata)[0] > largura_texto:
+                linhas.append(linha)
+                linha = palavra
+            else:
+                linha = candidata
+
+        if linha:
+            linhas.append(linha)
+        return linhas
+
+    def _desenhar_dialogo(self, tela, fonte, personagem, texto_completo):
         retrato = self.dialogo.retratos.get(personagem)
 
         margem = 10
@@ -186,23 +228,9 @@ class NPC:
 
         largura_texto = caixa_w - 2 * padding - espaco_retrato
 
-        linhas = []
-        linha = ""
-
-        for palavra in texto.split():
-            candidata = f"{linha} {palavra}" if linha else palavra
-
-            if linha and fonte.size(candidata)[0] > largura_texto:
-                linhas.append(linha)
-                linha = palavra
-            else:
-                linha = candidata
-
-        if linha:
-            linhas.append(linha)
-
+        linhas_completas = self._quebrar_linhas(texto_completo, fonte, largura_texto)
         altura_linha = fonte.get_linesize()
-        altura_texto = len(linhas) * altura_linha
+        altura_texto = len(linhas_completas) * altura_linha
         caixa_h = 2 * padding + max(altura_retrato, altura_texto)
 
         caixa = pygame.Rect(0, 0, caixa_w, caixa_h)
@@ -217,15 +245,18 @@ class NPC:
             )
             tela.blit(retrato, rect_retrato)
 
+        texto_parcial = texto_completo[:self.letras_visiveis]
+        linhas_visiveis = self._quebrar_linhas(texto_parcial, fonte, largura_texto)
+
         texto_x = caixa.left + padding + espaco_retrato
         texto_y = caixa.centery - altura_texto // 2
 
-        for linha in linhas:
+        for linha in linhas_visiveis:
             superficie = fonte.render(linha, True, (255, 255, 255))
             tela.blit(superficie, (texto_x, texto_y))
             texto_y += altura_linha
-            
-                
+
+
 
 # class NPC:
 #     def __init__(

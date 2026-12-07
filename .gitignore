@@ -3,3 +3,4 @@
 .ruff.toml
 .zed
 **.pkl
+**/.github/
