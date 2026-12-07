@@ -53,6 +53,10 @@ class Scene:
         self.final = False
         self.morte = False
 
+        self._salas_vila: dict | None = None
+        self._retorno_vila_pos: tuple[float, float] | None = None
+        self._retorno_vila_sala: tuple[int, int] | None = None
+
         self.mapaGerado = False
         self.deadzone_w = 50
         self.deadzone_h = 150
@@ -133,6 +137,56 @@ class Scene:
         u = max(0.0, min(1.0, tela_x / max(LARGURA_TELA, 1)))
         v = max(0.0, min(1.0, tela_y / max(ALTURA_TELA, 1)))
         return (u, v)
+
+    def voltar_para_vila(self):
+        from sala import GeradorMapaDeadCells
+
+        destino_pos = self._retorno_vila_pos
+        salas_salvas = self._salas_vila
+
+        mapa.fase = 0
+        mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
+
+        if salas_salvas:
+            self.salas = salas_salvas
+            # Reconstrói os portais, NPCs e coletáveis da vila antes de posicionar o jogador
+            self._gerar_objetos_tmx()
+        else:
+            self.salas.clear()
+            self.salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
+            self._reiniciar_estado_cena()
+
+        # Se por algum motivo não havia posição salva, busca diretamente o rect de porta_2 na sala
+        if destino_pos is None:
+            for portal in self.spawn_portal:
+                if portal is not None and portal.nome == "porta_2":
+                    destino_pos = (float(portal.rect.centerx), float(portal.rect.bottom))
+                    break
+
+        if destino_pos is not None and self.jogador is not None:
+            px, base_y = destino_pos
+            x_topo = px - self.jogador.rect.width / 2
+            y_topo = base_y - self.jogador.rect.height
+
+            if hasattr(self.jogador, "resetar_posicao"):
+                self.jogador.resetar_posicao(x_topo, y_topo)
+            else:
+                self.jogador.rect.midbottom = (int(px), int(base_y))
+                if hasattr(self.jogador, "pos_x"):
+                    self.jogador.pos_x = float(self.jogador.rect.x)
+                if hasattr(self.jogador, "pos_y"):
+                    self.jogador.pos_y = float(self.jogador.rect.y)
+
+            self.jogador.vel_x = 0.0
+            self.jogador.vel_y = 0.0
+            if hasattr(self.jogador, "na_escada"):
+                self.jogador.na_escada = False
+
+            self.encaixar_jogador_no_chao()
+            self.update_camera(imediato=True)
+
+        self._retorno_vila_pos = None
+        self._retorno_vila_sala = None
 
     def update_camera(self, dt=1 / 60, *, imediato=False):
         if self.jogador is None:
@@ -324,8 +378,21 @@ class Scene:
                         continue
 
                     if portal.nome in ("porta", "porta_2"):
-                        print("[INFO] Jogador entrou pela porta! Indo para fase alternativa de 1 sala...")
-                        self.entrar_fase_alternativa()
+                        if mapa.fase == mapa.FASE_ALTERNATIVA:
+                            print("[INFO] Jogador entrou pela porta na fase -1! Voltando para a vila...")
+                            self.voltar_para_vila()
+                        else:
+                            print("[INFO] Jogador entrou pela porta! Indo para fase alternativa de 1 sala...")
+                            if mapa.fase == 0 and self.salas:
+                                self._salas_vila = self.salas
+                            # Salva o centro X e o pé (bottom) exatos do portal onde o jogador entrou
+                            self._retorno_vila_pos = (
+                                float(portal.rect.centerx),
+                                float(portal.rect.bottom),
+                            )
+                            if self.jogador is not None and hasattr(self.jogador, "sala_atual_coord"):
+                                self._retorno_vila_sala = self.jogador.sala_atual_coord()
+                            self.entrar_fase_alternativa()
                         if self.sfx is not None:
                             self.sfx.tocar_portal()
                         return
