@@ -164,7 +164,7 @@ TILES_ESPECIAIS_LOJA_FASE_1 = criar_config_tiles({
 
 TILES_ESPECIAIS_LOJA_FASE_1_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "escada": {TILE_ESCADA_4, TILE_ESCADA_3},
+    "escada": {TILE_ESCADA_3, TILE_ESCADA_4},
     "espinho": {TILE_ESPINHO_3, TILE_ESPINHO_4},
 })
 

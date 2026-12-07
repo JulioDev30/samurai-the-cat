@@ -53,6 +53,10 @@ class Scene:
         self.final = False
         self.morte = False
 
+        self._salas_vila: dict | None = None
+        self._retorno_vila_pos: tuple[float, float] | None = None
+        self._retorno_vila_sala: tuple[int, int] | None = None
+
         self.mapaGerado = False
         self.deadzone_w = 50
         self.deadzone_h = 150
@@ -92,7 +96,6 @@ class Scene:
         base_x = coord[0] * SALA_LARGURA_TILES * TILE_SIZE
         base_y = coord[1] * SALA_ALTURA_TILES * TILE_SIZE
 
-        # Coluna central do jogador em tiles locais da sala
         tile_x = int((self.jogador.rect.centerx - base_x) // TILE_SIZE)
         tile_y_inicial = int((self.jogador.rect.bottom - base_y) // TILE_SIZE)
 
@@ -112,7 +115,6 @@ class Scene:
                             solido = True
                             break
             elif sala.grid is not None and 0 <= ty < len(sala.grid) and 0 <= tile_x < len(sala.grid[ty]):
-                # 1 = parede, 2 = plataforma
                 if sala.grid[ty][tile_x] in (1, 2):
                     solido = True
 
@@ -136,52 +138,56 @@ class Scene:
         v = max(0.0, min(1.0, tela_y / max(ALTURA_TELA, 1)))
         return (u, v)
 
+    def voltar_para_vila(self):
+        from sala import GeradorMapaDeadCells
 
-    # def update_camera(self):
-    #     if self.jogador is None:
-    #         return
-    #     sala_w_px = SALA_LARGURA_TILES * TILE_SIZE
-    #     sala_h_px = SALA_ALTURA_TILES * TILE_SIZE
+        destino_pos = self._retorno_vila_pos
+        salas_salvas = self._salas_vila
 
-    #     centro_cam_x = self.cam_x + LARGURA_TELA // 2
-    #     centro_cam_y = self.cam_y + ALTURA_TELA // 2
+        mapa.fase = 0
+        mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
 
-    #     diff_x = self.jogador.rect.centerx - centro_cam_x
-    #     diff_y = self.jogador.rect.centery - centro_cam_y
+        if salas_salvas:
+            self.salas = salas_salvas
+            # Reconstrói os portais, NPCs e coletáveis da vila antes de posicionar o jogador
+            self._gerar_objetos_tmx()
+        else:
+            self.salas.clear()
+            self.salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
+            self._reiniciar_estado_cena()
 
-    #     meia_dz_w = self.deadzone_w // 2
-    #     meia_dz_h = self.deadzone_h // 2
+        # Se por algum motivo não havia posição salva, busca diretamente o rect de porta_2 na sala
+        if destino_pos is None:
+            for portal in self.spawn_portal:
+                if portal is not None and portal.nome == "porta_2":
+                    destino_pos = (float(portal.rect.centerx), float(portal.rect.bottom))
+                    break
 
-    #     if diff_x > meia_dz_w:
-    #         centro_cam_x = self.jogador.rect.centerx - meia_dz_w
-    #     elif diff_x < -meia_dz_w:
-    #         centro_cam_x = self.jogador.rect.centerx + meia_dz_w
+        if destino_pos is not None and self.jogador is not None:
+            px, base_y = destino_pos
+            x_topo = px - self.jogador.rect.width / 2
+            y_topo = base_y - self.jogador.rect.height
 
-    #     if diff_y > meia_dz_h:
-    #         centro_cam_y = self.jogador.rect.centery - meia_dz_h
-    #     elif diff_y < -meia_dz_h:
-    #         centro_cam_y = self.jogador.rect.centery + meia_dz_h
+            if hasattr(self.jogador, "resetar_posicao"):
+                self.jogador.resetar_posicao(x_topo, y_topo)
+            else:
+                self.jogador.rect.midbottom = (int(px), int(base_y))
+                if hasattr(self.jogador, "pos_x"):
+                    self.jogador.pos_x = float(self.jogador.rect.x)
+                if hasattr(self.jogador, "pos_y"):
+                    self.jogador.pos_y = float(self.jogador.rect.y)
 
-    #     alvo_cam_x = centro_cam_x - LARGURA_TELA // 2
-    #     alvo_cam_y = centro_cam_y - ALTURA_TELA // 2
+            self.jogador.vel_x = 0.0
+            self.jogador.vel_y = 0.0
+            if hasattr(self.jogador, "na_escada"):
+                self.jogador.na_escada = False
 
-    #     self.cam_x += (alvo_cam_x - self.cam_x) * 0.12
-    #     self.cam_y += (alvo_cam_y - self.cam_y) * 0.12
+            self.encaixar_jogador_no_chao()
+            self.update_camera(imediato=True)
 
-    #     coord_atual = self.jogador.sala_atual_coord()
+        self._retorno_vila_pos = None
+        self._retorno_vila_sala = None
 
-    #     if coord_atual in self.salas and self.Enquadrar_camera_Sala:
-    #         base_x = coord_atual[0] * SALA_LARGURA_TILES * TILE_SIZE
-    #         base_y = coord_atual[1] * SALA_ALTURA_TILES * TILE_SIZE
-
-    #         min_cam_x = base_x
-    #         max_cam_x = base_x + sala_w_px - LARGURA_TELA
-    #         min_cam_y = base_y
-    #         max_cam_y = base_y + sala_h_px - ALTURA_TELA
-
-    #         self.cam_x = max(min(self.cam_x, max_cam_x), min_cam_x)
-    #         self.cam_y = max(min(self.cam_y, max_cam_y), min_cam_y)
-    
     def update_camera(self, dt=1 / 60, *, imediato=False):
         if self.jogador is None:
             return
@@ -301,8 +307,6 @@ class Scene:
                 for coord_sala, rect_portal in self.rects_portais.items():
                     if rect_portal.collidepoint(pygame.mouse.get_pos()):
                         if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
-                            #self.cam_x = self.jogador.rect.centerx - LARGURA_TELA // 2
-                            #self.cam_y = self.jogador.rect.centery - ALTURA_TELA // 2
                             self.update_camera(imediato=True)
                         break
 
@@ -365,18 +369,47 @@ class Scene:
             coord_atual = self.jogador.sala_atual_coord()
             sala_atual = self.salas.get(coord_atual)
 
-            if sala_atual and sala_atual.tipo == TipoSala.SAIDA:
-                teclas_interacao = pygame.key.get_pressed()
-                interagindo = teclas_interacao[pygame.K_e] or teclas_interacao[pygame.K_w]
+            teclas_interacao = pygame.key.get_pressed()
+            interagindo = teclas_interacao[pygame.K_e] or teclas_interacao[pygame.K_w]
 
-                if interagindo:
-                    for portal in self.spawn_portal:
-                        if portal is not None and portal.tipo == "saida" and self.jogador.rect.colliderect(portal.rect):
-                            print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
-                            self.avancar_proxima_fase()
-                            if self.sfx is not None:
-                              self.sfx.tocar_portal()
-                            return
+            if interagindo:
+                for portal in self.spawn_portal:
+                    if portal is None or not self.jogador.rect.colliderect(portal.rect):
+                        continue
+
+                    if portal.nome in ("porta", "porta_2"):
+                        if mapa.fase == mapa.FASE_ALTERNATIVA:
+                            print("[INFO] Jogador entrou pela porta na fase -1! Voltando para a vila...")
+                            self.voltar_para_vila()
+                        else:
+                            print("[INFO] Jogador entrou pela porta! Indo para fase alternativa de 1 sala...")
+                            if mapa.fase == 0 and self.salas:
+                                self._salas_vila = self.salas
+                            # Salva o centro X e o pé (bottom) exatos do portal onde o jogador entrou
+                            self._retorno_vila_pos = (
+                                float(portal.rect.centerx),
+                                float(portal.rect.bottom),
+                            )
+                            if self.jogador is not None and hasattr(self.jogador, "sala_atual_coord"):
+                                self._retorno_vila_sala = self.jogador.sala_atual_coord()
+                            self.entrar_fase_alternativa()
+                        if self.sfx is not None:
+                            self.sfx.tocar_portal()
+                        return
+
+                    if sala_atual and sala_atual.tipo == TipoSala.SAIDA and portal.tipo == "saida":
+                        print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
+                        self.avancar_proxima_fase()
+                        if self.sfx is not None:
+                            self.sfx.tocar_portal()
+                        return
+
+    def entrar_fase_alternativa(self):
+        mapa.fase = mapa.FASE_ALTERNATIVA
+        mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
+        self.salas.clear()
+        self.salas = mapa.gerar_mapa_sala_unica()
+        self._reiniciar_estado_cena()
 
     def avancar_proxima_fase(self):
         mapa.fase += 1
@@ -410,7 +443,7 @@ class Scene:
                 if sala.tipo == TipoSala.SAIDA:
                     px = base_x + (SALA_LARGURA_TILES // 2) * TILE_SIZE
                     py = base_y + (SALA_ALTURA_TILES - 4) * TILE_SIZE
-                    portal = Portal(px, py, largura_portal, altura_portal, tipo="saida")
+                    portal = Portal(px, py, largura_portal, altura_portal, tipo="saida", nome="portal")
                     portal.scene = self
                     self.spawn_portal.append(portal)
                 continue
@@ -420,22 +453,47 @@ class Scene:
             for obj in sala.tmx_data.objects:
                 x_mundo = obj.x + base_x
                 y_mundo = obj.y + base_y
+                nome_obj = (obj.name or "").strip().lower()
+                tipo_obj = (obj.type or "").strip().lower()
 
-                if obj.type == "enemy":
+                if tipo_obj == "enemy":
                     spawn = SpawnPoint(x_mundo, y_mundo)
                     spawn.scene = self
                     self.spawn_enemies.append(spawn)
 
-                elif obj.type == "spawn" and sala.tipo == TipoSala.INICIO:
+                elif tipo_obj == "spawn" and sala.tipo == TipoSala.INICIO:
                     spawn_jogador = (x_mundo, y_mundo)
 
-                elif sala.tipo == TipoSala.SAIDA and (obj.type == "portal" or obj.name == "portal"):
-                    portal = Portal(x_mundo, y_mundo, largura_portal, altura_portal, tipo="saida")
+                elif nome_obj in ("porta", "porta_2") or tipo_obj in ("porta", "porta_2"):
+                    nome_portal = nome_obj if nome_obj in ("porta", "porta_2") else tipo_obj
+                    props = getattr(obj, "properties", None) or {}
+                    sprite_porta = props.get("sprite") if nome_portal == "porta_2" else None
+                    portal = Portal(
+                        x_mundo,
+                        y_mundo,
+                        largura_portal,
+                        altura_portal,
+                        tipo="porta_alternativa",
+                        nome=nome_portal,
+                        sprite_path=sprite_porta,
+                    )
+                    portal.scene = self
+                    self.spawn_portal.append(portal)
+
+                elif sala.tipo == TipoSala.SAIDA and (tipo_obj == "portal" or nome_obj == "portal"):
+                    portal = Portal(
+                        x_mundo,
+                        y_mundo,
+                        largura_portal,
+                        altura_portal,
+                        tipo="saida",
+                        nome="portal",
+                    )
                     portal.scene = self
                     self.spawn_portal.append(portal)
                     portal_encontrado_na_sala = True
 
-                elif obj.type == "coletavel":
+                elif tipo_obj == "coletavel":
                     if obj.name == "moeda":
                         coletavel = Moeda(x_mundo, y_mundo, 91, 93, valor=1)
                     elif obj.name == "nigiri":
@@ -450,7 +508,7 @@ class Scene:
                     coletavel.scene = self
                     self.coletaveis.append(coletavel)
 
-                elif obj.type == "npc":
+                elif tipo_obj == "npc":
                     props = getattr(obj, "properties", None) or {}
                     arquivo_fala = props.get("arquivo") or props.get("fala")
 
@@ -466,7 +524,7 @@ class Scene:
                     npc_obj.scene = self
                     self.npcs.append(npc_obj)
 
-                if obj.type == "saida":
+                if tipo_obj == "saida":
                     self.final = True
 
             if sala.tipo == TipoSala.SAIDA and not portal_encontrado_na_sala:
@@ -477,7 +535,7 @@ class Scene:
                 else:
                     px = base_x + (SALA_LARGURA_TILES // 2) * TILE_SIZE
                     py = base_y + (SALA_ALTURA_TILES - 4) * TILE_SIZE
-                portal = Portal(px, py, largura_portal, altura_portal, tipo="saida")
+                portal = Portal(px, py, largura_portal, altura_portal, tipo="saida", nome="portal")
                 portal.scene = self
                 self.spawn_portal.append(portal)
 

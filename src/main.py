@@ -1,5 +1,8 @@
 import sys
 import pygame
+import os
+import re
+from sala import TipoSala
 
 import mapa
 from arte_e_animacao.parallax import ParallaxBackground
@@ -13,6 +16,33 @@ from scene import Scene
 from shaders import ShaderManager
 import telas
 
+
+def _shader_desativado_na_sala(scene: Scene) -> bool:
+    if mapa.fase != 1 or scene.jogador is None:
+        return False
+
+    coord = scene.jogador.sala_atual_coord()
+    sala = scene.salas.get(coord)
+    if sala is None:
+        return False
+
+    arquivo = getattr(sala, "arquivo_tmx", None) or ""
+    nome_arq = os.path.basename(str(arquivo)).lower()
+
+    # Tenta extrair o número ao final do nome do arquivo (ex.: "..._1.tmx" ou "..._01.tmx")
+    match = re.search(r"_(\d+)\.tmx$", nome_arq)
+    num_sala = int(match.group(1)) if match else None
+
+    if num_sala is None:
+        return False
+
+    if sala.tipo == TipoSala.TESOURO or "tesouro" in nome_arq:
+        return num_sala in {1, 8, 9, 10}
+
+    if sala.tipo == TipoSala.LOJA or "loja" in nome_arq:
+        return num_sala in {1, 2, 9, 10}
+
+    return False
 
 def _capturar_estado_save(scene: Scene, fases_cutscene_rodaram: set[int]) -> dict:
     jogador = scene.jogador
@@ -110,8 +140,7 @@ def main():
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
 
-        # Salva logo antes de iniciar a run (ao sair da Fase 0, ex.: pegar portal para Fase 1)
-        if not save_inicial_registrado and mapa.fase != 0:
+        if not save_inicial_registrado and mapa.fase > 0:
             gerenciador_saves.salvar_slot(
                 slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
             )
@@ -218,10 +247,16 @@ def main():
         raio_luz_atual = raio_base * 2.0 if tem_tocha else raio_base
         suavidade_atual = suavidade_base * 2.0 if tem_tocha else suavidade_base
 
+        shader_permitido = (
+            getattr(scene, "shader_ativo", True)
+            and mapa.fase != -1
+            and not _shader_desativado_na_sala(scene)
+        )
+
         shader.renderizar(
             tempo=tempo,
             fase=mapa.fase,
-            ativo=getattr(scene, "shader_ativo", True),
+            ativo=shader_permitido,
             intensidade=getattr(scene, "intensidade_shader", 1.0),
             jogador_uv=scene.obter_jogador_uv(),
             raio_luz=raio_luz_atual,
