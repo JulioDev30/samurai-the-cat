@@ -455,9 +455,9 @@ def main_menu(shader=None, clock=None, gerenciador_saves=None, sfx=None, musica=
     y_opcoes = int(ALTURA_TELA * 0.60)
     y_sair = int(ALTURA_TELA * 0.82)
 
-    sheet_jogar = Spritesheet("assets/sprites/botoes/Play Rect.png")
-    sheet_opcoes = Spritesheet("assets/sprites/botoes/Options Rect.png")
-    sheet_sair = Spritesheet("assets/sprites/botoes/Quit Rect.png")
+    sheet_jogar = Spritesheet("assets/sprites/botoes/botao retomar.png")
+    sheet_opcoes = Spritesheet("assets/sprites/botoes/botao opções.png")
+    sheet_sair = Spritesheet("assets/sprites/botoes/botao sair do jogo.png")
 
     img_jogar = pygame.transform.smoothscale(
         sheet_jogar.get_scaled_image(0, 0, 1000, 396, 0.5), (240, 64)
