@@ -3,11 +3,14 @@ from arte_e_animacao.Animation import Animation
 from config import TILE_SIZE, COR_INIMIGO
 from drops import gerar_drop
 from typing import TYPE_CHECKING
+from combat.sword import Sword
 
 if TYPE_CHECKING:
     from scene import Scene
     
 import arte_e_animacao.spritesheet as spritesheet
+
+from colisao import obter_tiles_proximos
 
 class Enemy:
     def __init__(self, x, y):
@@ -27,8 +30,16 @@ class Enemy:
         
         self.rect = pygame.Rect(x + self.c_offset_x, y + self.c_offset_y, self.c_width * self.scale, self.c_height * self.scale)
 
+        self.speed = 100.0
+        self.vel_x = 0.0
+        self.vel_y = 0.0
         self.pos_x = float(x)
         self.pos_y = float(y)
+        
+        self.last_dir_x = 0
+
+        self.gravidade = 1980.0
+        self.vel_terminal = 900.5
 
         self.vida = 10  # Vida inicial do inimigo
         self.cor = COR_INIMIGO  # Cor do inimigo, definida no arquivo de configuração
@@ -62,6 +73,14 @@ class Enemy:
         self.atk_timer = 0.0  # Timer para controlar o cooldown de ataque
         self.atacou = False  # Flag para indicar se o inimigo atacou recentemente
         
+        
+        self.raio_perceguicao = 500  # Raio de percepção do inimigo em pixels
+        self.perto = False  # Flag para indicar se o jogador está próximo do inimigo
+        
+        self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
+        self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
+        self.atacando = False
+        
     def set_sprite_and_sprite_sheet(self, sprite_sheet_path, sprite_x, sprite_y, sprite_width, sprite_height):
         sprite_sheet = spritesheet.Spritesheet(sprite_sheet_path)
         self.sprite = sprite_sheet.get_scaled_image(sprite_x, sprite_y, sprite_width, sprite_height, self.scale)
@@ -89,23 +108,100 @@ class Enemy:
         if not self.vivo:
             return  # Se o inimigo estiver morto, não atualiza nada
         
-        if self.atk_timer > 0:
-            self.atk_timer -= dt
+        if not self.scene or not self.scene.jogador:
+            return  # Se a cena ou o jogador não estiver definido, não atualiza nada
         
-        if self.atk_timer <= 0 and not self.atacou:
-            self.atacou = True
-            self.atk_timer = self.atk_cooldown  # Reinicia o cooldown
-
-        if self.scene :  # Verifica se a cena e a lista de entidades existem
-            for entidade in self.scene.entidades:
-                if entidade is not self and not isinstance(entidade, Enemy) and self.rect.colliderect(entidade.rect):
-                    if hasattr(entidade, 'take_damage'):
-                        if self.atacou:
-                            entidade.take_damage(10)  # Causa 1 de dano à entidade
-                            print(f"Inimigo {self.__hash__()} atacou a entidade {entidade.__hash__()}.")
-                            self.atacou = False  # Reseta a flag de ataque
+        if self.sword:
+            self.sword.others = self.scene.entidades#type: ignore
+            self.sword.atualizar(dt)
+                
+        distancia_x = self.scene.jogador.rect.centerx - self.rect.centerx
+        distancia_y = self.scene.jogador.rect.centery - self.rect.centery
+        
+        if abs(distancia_x) <= self.raio_perceguicao and abs(distancia_y) <= self.raio_perceguicao:
+            self.perto = True
+            if distancia_x < 0:
+                self.last_dir_x = -1
+                self.current_animation = self.animations["walking_left"]
+                self.vel_x = -self.speed  # Move para a esquerda
+            elif distancia_x > 0:
+                self.last_dir_x = 1
+                self.current_animation = self.animations["walking_right"]
+                self.vel_x = self.speed  # Move para a direita
         else:
-            print("Cena não definida para o inimigo.")
+            self.perto = False
+            self.vel_x = 0.0
+            self.vel_y = 0.0
+            self.current_animation = self.animations["idle"]
+                
+                
+        tiles = obter_tiles_proximos(self, self.scene.salas)
+        chao = [
+            tile_rect
+            for tipo, tile_rect, sala, _, _ in tiles
+            if tipo > 0 and tipo not in sala.tiles_especiais["todos"]
+        ]
+
+        pe_y = self.rect.bottom
+        proximo_centro_x = int(self.pos_x + self.vel_x * dt) + self.rect.width // 2
+
+        tem_apoio = any(
+            tile.top == pe_y
+            and tile.left < self.rect.right
+            and tile.right > self.rect.left
+            for tile in chao
+        )
+        tem_apoio_no_proximo_passo = any(
+            tile.top == pe_y and tile.left <= proximo_centro_x < tile.right
+            for tile in chao
+        )
+
+        if self.vel_x != 0 and tem_apoio and not tem_apoio_no_proximo_passo:
+            self.vel_x = 0.0
+            self.current_animation = self.animations["idle"]
+                
+        self.pos_x += self.vel_x * dt
+        self.rect.x = int(self.pos_x)
+        assert self.scene is not None
+        tiles = obter_tiles_proximos(self, self.scene.salas)
+
+
+        for tipo, tile_rect, sala, tx, ty in tiles:
+            T_especiais = sala.tiles_especiais
+            if tipo > 0 and tipo not in T_especiais["todos"] and self.rect.colliderect(tile_rect):
+                if self.vel_x > 0:
+                    self.rect.right = tile_rect.left
+                elif self.vel_x < 0:
+                    self.rect.left = tile_rect.right
+                self.pos_x = float(self.rect.x)
+                
+        self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
+        self.pos_y += self.vel_y * dt
+        self.rect.y = int(self.pos_y)
+        for tipo, tile_rect, sala, tx, ty in tiles:
+            T_especiais = sala.tiles_especiais
+            if tipo > 0 and tipo not in T_especiais["todos"] and self.rect.colliderect(tile_rect):
+                if self.vel_y > 0:
+                    self.rect.bottom = tile_rect.top
+                elif self.vel_y < 0:
+                    self.rect.top = tile_rect.bottom
+                self.pos_y = float(self.rect.y)
+                
+        if abs(distancia_x) <= 50 and abs(distancia_y) <= 50:
+            if self.atk_timer > 0:
+                self.atk_timer -= dt
+                self.atacou = False  # Reseta a flag de ataque quando o cooldown está ativo
+                    
+            if self.atk_timer <= 0 :
+                self.atacou = True
+                self.sword.Atk()
+                # self.estado = PlayerStates.ATTACKING
+                # if self.scene and self.scene.sfx:
+                #     print("tocando som de espada")
+                #     #self.scene.sfx.tocar_espada()
+
+        
+
 
 
         self.image_rect = spritesheet.align_image_to_collision(
