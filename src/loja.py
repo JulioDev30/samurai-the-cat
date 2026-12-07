@@ -62,13 +62,13 @@ ITENS_LOJA = {
     "vida_bonus": {
         "nome": "Amuleto da Sorte",
         "preco": 300,
-        "sprite": "assets/sprites/loja/________________.png", #fazer sprite
+        "sprite": "assets/sprites/loja/omamori.png", #fazer sprite
         "efeito": restaurar_vida_extra
 },
     "velocidade_bonus": {
         "nome": "Chá Matcha",
         "preco": 100,
-        "sprite": "assets/sprites/loja/________________.png", #fazer sprite,
+        "sprite": "assets/sprites/loja/matcha.png", #fazer sprite,
         "efeito": aumentar_velocidade
 }, 
     "maneki_neko": {
