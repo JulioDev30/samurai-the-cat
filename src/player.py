@@ -485,5 +485,5 @@ class Player:
             cura = int(self.vida_maxima * percentual_cura) // 100
             self.vida = min(self.vida_maxima, self.vida + cura)
             print(f"Nigiri consumido! + {cura} HP! {self.nigiris} restantes")
-            self.scene.sfx.tocar_nigiri()
+            self.scene.sfx.tocar_nigiri()#type:ignore
             return True
