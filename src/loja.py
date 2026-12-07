@@ -8,7 +8,7 @@ def cura_total(jogador):
     jogador.vida = jogador.vida_maxima
 
 def aumento_de_dano(jogador):
-    jogador.
+    jogador.bonus_dano += 10
 
 
 CATALOGO_LOJA = {

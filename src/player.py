@@ -38,6 +38,7 @@ class Player:
 
         self.vida_maxima = 100
         self.vida = 100
+        self.bonus_dano = 0
         self.moedas = 0
         self.manekinekos = 0
         self.nigiris = 0

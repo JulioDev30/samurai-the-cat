@@ -15,8 +15,7 @@ def gerar_drop(scene: "Scene | None", x, y, valores= []):
 
     if len(valores) < 1:
         #porcentagem manekineko, nigiri, anel(100 - porcentagem), e valores de moedas
-        valores = [100, 12, 99, 2, 7] #DIMINUI O DO MANEKI NEKO PELO AMOR DE DEUS KKKKKKKKK
-
+        valores = [5, 12, 99, 2, 7]
     #AJEITA OS VALORES DE RNG PELO AMOR DE DEUS
     if valor <= valores[0]:
         item = ManekiNeko(x, y, 91, 93)
