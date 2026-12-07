@@ -21,25 +21,25 @@ class Melee:
         self.atk = True  # Variável para controlar se o ataque está ativo ou não
         self.atingidos = set()  # Conjunto para armazenar os inimigos atingidos
         self.tempo_efetivo: list[float] = [0.2, 0.8]  # Intervalo de tempo em que o ataque é efetivo (20% a 80% da duração)
-        
-        
+
+
     def get_area(self):
         return self.rect.width, self.rect.height
-    
+
     def set_area(self, largura, altura):
         self.rect.width = largura
         self.rect.height = altura
-        
+
     def inicar_ataque(self):
         self.atk = True
         self.ativo = True
         self.tempo_restante = self.duracao
         self.atingidos.clear()
 
-    def Attack(self): 
+    def Attack(self):
         if self.owner is None:
             return False  # Se não houver dano, não há colisão a verificar
-        
+
         acertou_alguem = False
         for other in self.others:
             if other == self.owner:
@@ -53,8 +53,17 @@ class Melee:
                 other.take_damage(dano)
                 self.atingidos.add(other)
                 acertou_alguem = True
+
+                if hasattr(self.owner, "particulas"):
+                    direcao = getattr(self.owner, "last_dir_x", 1)
+                    self.owner.particulas.emitir_impacto_espada(
+                        other.rect.centerx,
+                        other.rect.centery,
+                        direcao=direcao,
+                    )
+
         return acertou_alguem
-            
+
 
     def atualizar(self, dt):
         if self.atk:

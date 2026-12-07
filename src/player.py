@@ -1,7 +1,7 @@
 import pygame
 from config import *
 from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES, TILE_SIZE
-
+from particulas import SistemaParticulas
 from enum import Enum
 from typing import TYPE_CHECKING
 
@@ -137,6 +137,8 @@ class Player:
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
 
+        self.particulas = SistemaParticulas()
+
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
         self.pos_y = float(y)
@@ -182,6 +184,7 @@ class Player:
         self.invencivel = True
         self.timer_invencivel = self.duracao_invencivel
 
+        self.particulas.emitir_dano(self.rect.centerx, self.rect.centery, quantidade=20)
         if self.scene and self.scene.sfx:
             self.scene.sfx.tocar_dano()
 
@@ -260,8 +263,18 @@ class Player:
             elif self.keydown == pygame.K_f or self.mouseDown == 1:
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
+
+                offset_x = self.last_dir_x * (self.rect.width * 0.7)
+                self.particulas.emitir_cortes(
+                    self.rect.centerx + offset_x,
+                    self.rect.centery,
+                    direcao=self.last_dir_x,
+                )
+
                 if self.scene and self.scene.sfx:
                     self.scene.sfx.tocar_espada()
+
+        self.particulas.atualizar(dt)
 
         subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
         descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
@@ -512,9 +525,11 @@ class Player:
             self.image_rect.height,
         )
 
+        self.particulas.desenhar(tela, cam_x, cam_y)
         for rastro in self.rastros_dash:
             rastro["sprite"].set_alpha(int(rastro["alpha"]))
             tela.blit(rastro["sprite"], (rastro["x"] - cam_x, rastro["y"] - cam_y))
+
 
         if not self.invencivel or int(self.timer_invencivel * 15) % 2 == 0:
             tela.blit(self.sprite, rect_img_tela)
