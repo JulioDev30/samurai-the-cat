@@ -38,13 +38,97 @@ def _apresentar_frame(shader, tela_ui, menu_surf: pygame.Surface):
     else:
         pygame.display.update()
 
+class SliderVolume:
+    def __init__(self, rotulo: str, x: int, y: int, largura: int = 340, valor: float = 1.0):
+        self.rotulo = rotulo
+        self.valor = max(0.0, min(1.0, float(valor)))
+        self.trilho_rect = pygame.Rect(x - largura // 2, y, largura, 12)
+        self.raio_knob = 12
+        self.arrastando = False
 
-def options(shader=None, clock=None):
+    def _knob_x(self) -> int:
+        return int(self.trilho_rect.x + self.valor * self.trilho_rect.width)
+
+    def _knob_rect(self) -> pygame.Rect:
+        kx = self._knob_x()
+        cy = self.trilho_rect.centery
+        return pygame.Rect(
+            kx - self.raio_knob,
+            cy - self.raio_knob,
+            self.raio_knob * 2,
+            self.raio_knob * 2,
+        )
+
+    def _atualizar_valor_pelo_mouse(self, mouse_x: int) -> bool:
+        novo_valor = (mouse_x - self.trilho_rect.x) / max(1, self.trilho_rect.width)
+        novo_valor = max(0.0, min(1.0, novo_valor))
+        if abs(novo_valor - self.valor) > 1e-4:
+            self.valor = novo_valor
+            return True
+        return False
+
+    def processar_evento(self, evento: pygame.event.Event, mouse_pos: tuple[int, int]) -> bool:
+        alterou = False
+        if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+            if self._knob_rect().collidepoint(mouse_pos) or self.trilho_rect.inflate(0, 16).collidepoint(mouse_pos):
+                self.arrastando = True
+                alterou = self._atualizar_valor_pelo_mouse(mouse_pos[0])
+        elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
+            self.arrastando = False
+        elif evento.type == pygame.MOUSEMOTION and self.arrastando:
+            alterou = self._atualizar_valor_pelo_mouse(mouse_pos[0])
+        return alterou
+
+    def desenhar(self, superficie: pygame.Surface, mouse_pos: tuple[int, int]):
+        sobre = self._knob_rect().collidepoint(mouse_pos) or self.trilho_rect.inflate(0, 16).collidepoint(mouse_pos)
+        pct = int(round(self.valor * 100))
+
+        texto = get_font(24).render(f"{self.rotulo}: {pct}%", True, (20, 20, 20))
+        superficie.blit(texto, (self.trilho_rect.x, self.trilho_rect.y - 34))
+
+        pygame.draw.rect(superficie, (190, 190, 190), self.trilho_rect, border_radius=6)
+
+        preenchido = pygame.Rect(
+            self.trilho_rect.x,
+            self.trilho_rect.y,
+            max(0, self._knob_x() - self.trilho_rect.x),
+            self.trilho_rect.height,
+        )
+        pygame.draw.rect(superficie, (0, 150, 70), preenchido, border_radius=6)
+
+        cor_knob = (0, 180, 85) if (sobre or self.arrastando) else (35, 35, 35)
+        pygame.draw.circle(superficie, cor_knob, (self._knob_x(), self.trilho_rect.centery), self.raio_knob)
+
+def _aplicar_volumes(mestre: float, vol_musica: float, vol_sfx: float, musica=None, sfx=None):
+    if musica is not None:
+        musica.definir_volume(volume_musica=vol_musica, volume_mestre=mestre)
+    if sfx is not None:
+        sfx.definir_volume(volume_sfx=vol_sfx, volume_mestre=mestre)
+
+def options(shader=None, clock=None, sfx=None, musica=None):
     if clock is None:
         clock = pygame.time.Clock()
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
+
+    val_mestre = getattr(sfx, "volume_mestre", getattr(musica, "volume_mestre", 1.0))
+    val_musica = getattr(musica, "volume_musica", 0.6)
+    val_sfx = getattr(sfx, "volume_sfx", 0.8)
+
+    slider_mestre = SliderVolume("Volume Mestre", centro_x, int(ALTURA_TELA * 0.36), valor=val_mestre)
+    slider_musica = SliderVolume("Música", centro_x, int(ALTURA_TELA * 0.48), valor=val_musica)
+    slider_sfx = SliderVolume("Efeitos (SFX)", centro_x, int(ALTURA_TELA * 0.60), valor=val_sfx)
+    sliders = (slider_mestre, slider_musica, slider_sfx)
+
+    botao_voltar = Button(
+        image=None,
+        pos=(centro_x, int(ALTURA_TELA * 0.78)),
+        text_input="BACK",
+        font=get_font(36),
+        base_color=(20, 20, 20),
+        hovering_color=(0, 150, 70),
+    )
 
     while True:
         clock.tick(60)
@@ -55,16 +139,11 @@ def options(shader=None, clock=None):
         menu_surf.fill((245, 245, 245))
 
         titulo = get_font(36).render("OPTIONS", True, (20, 20, 20))
-        menu_surf.blit(titulo, titulo.get_rect(center=(centro_x, int(ALTURA_TELA * 0.25))))
+        menu_surf.blit(titulo, titulo.get_rect(center=(centro_x, int(ALTURA_TELA * 0.20))))
 
-        botao_voltar = Button(
-            image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.72)),
-            text_input="BACK",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
-        )
+        for slider in sliders:
+            slider.desenhar(menu_surf, mouse_pos)
+
         botao_voltar.changeColor(mouse_pos)
         botao_voltar.update(menu_surf)
 
@@ -72,19 +151,72 @@ def options(shader=None, clock=None):
             if evento.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
+
+            mudou_volume = False
+            for slider in sliders:
+                if slider.processar_evento(evento, mouse_pos):
+                    mudou_volume = True
+
+            if mudou_volume:
+                _aplicar_volumes(
+                    slider_mestre.valor,
+                    slider_musica.valor,
+                    slider_sfx.valor,
+                    musica=musica,
+                    sfx=sfx,
+                )
+
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if botao_voltar.checkForInput(mouse_pos):
                     return
 
         _apresentar_frame(shader, tela_ui, menu_surf)
 
-
-def options_in_game(shader=None, clock=None):
+def options_in_game(shader=None, clock=None, sfx=None, musica=None):
     if clock is None:
         clock = pygame.time.Clock()
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
+
+    val_mestre = getattr(sfx, "volume_mestre", getattr(musica, "volume_mestre", 1.0))
+    val_musica = getattr(musica, "volume_musica", 0.2)
+    val_sfx = getattr(sfx, "volume_sfx", 0.8)
+
+    slider_mestre = SliderVolume("Volume Mestre", centro_x, int(ALTURA_TELA * 0.26), valor=val_mestre)
+    slider_musica = SliderVolume("Música", centro_x, int(ALTURA_TELA * 0.37), valor=val_musica)
+    slider_sfx = SliderVolume("Efeitos (SFX)", centro_x, int(ALTURA_TELA * 0.48), valor=val_sfx)
+    sliders = (slider_mestre, slider_musica, slider_sfx)
+
+    botao_voltar = Button(
+        image=None,
+        pos=(centro_x, int(ALTURA_TELA * 0.62)),
+        text_input="BACK",
+        font=get_font(32),
+        base_color=(20, 20, 20),
+        hovering_color=(0, 150, 70),
+    )
+
+    botao_menu = Button(
+        image=None,
+        pos=(centro_x, int(ALTURA_TELA * 0.72)),
+        text_input="Voltar para o menu",
+        font=get_font(32),
+        base_color=(20, 20, 20),
+        hovering_color=(0, 150, 70),
+    )
+
+    botao_quit = Button(
+        image=None,
+        pos=(centro_x, int(ALTURA_TELA * 0.82)),
+        text_input="Sair do jogo",
+        font=get_font(32),
+        base_color=(20, 20, 20),
+        hovering_color=(0, 150, 70),
+    )
+
+    titulo = get_font(36).render("OPTIONS", True, (20, 20, 20))
+    titulo_rect = titulo.get_rect(center=(centro_x, int(ALTURA_TELA * 0.13)))
 
     while True:
         clock.tick(60)
@@ -93,36 +225,10 @@ def options_in_game(shader=None, clock=None):
 
         tela_ui = shader.limpar_ui() if shader is not None else None
         menu_surf.fill((245, 245, 245))
+        menu_surf.blit(titulo, titulo_rect)
 
-        titulo = get_font(36).render("OPTIONS", True, (20, 20, 20))
-        menu_surf.blit(titulo, titulo.get_rect(center=(centro_x, int(ALTURA_TELA * 0.25))))
-
-        botao_voltar = Button(
-            image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.5)),
-            text_input="BACK",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
-        )
-
-        botao_menu = Button(
-            image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.6)),
-            text_input="Voltar para o menu",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
-        )
-
-        botao_quit = Button(
-            image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.72)),
-            text_input="Sair do jogo",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
-        )
+        for slider in sliders:
+            slider.desenhar(menu_surf, mouse_pos)
 
         for botao in (botao_voltar, botao_menu, botao_quit):
             botao.changeColor(mouse_pos)
@@ -132,6 +238,21 @@ def options_in_game(shader=None, clock=None):
             if evento.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
+
+            mudou_volume = False
+            for slider in sliders:
+                if slider.processar_evento(evento, mouse_pos):
+                    mudou_volume = True
+
+            if mudou_volume:
+                _aplicar_volumes(
+                    slider_mestre.valor,
+                    slider_musica.valor,
+                    slider_sfx.valor,
+                    musica=musica,
+                    sfx=sfx,
+                )
+
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if botao_voltar.checkForInput(mouse_pos):
                     return "continuar"
@@ -142,7 +263,6 @@ def options_in_game(shader=None, clock=None):
                     sys.exit()
 
         _apresentar_frame(shader, tela_ui, menu_surf)
-
 
 def _confirmar_apagar_slot(
     shader, clock, gerenciador_saves, slot_num: int, fundo_menu: pygame.Surface
@@ -322,7 +442,7 @@ def selecionar_save(shader=None, clock=None, gerenciador_saves=None):
         _apresentar_frame(shader, tela_ui, menu_surf)
 
 
-def main_menu(shader=None, clock=None, gerenciador_saves=None):
+def main_menu(shader=None, clock=None, gerenciador_saves=None, sfx=None, musica=None):
     if clock is None:
         clock = pygame.time.Clock()
 
@@ -402,7 +522,7 @@ def main_menu(shader=None, clock=None, gerenciador_saves=None):
                     if escolha_save is not None:
                         break
                 if botao_opcoes.checkForInput(mouse_pos):
-                    options(shader, clock)
+                    options(shader, clock, sfx=sfx, musica=musica)
                 if botao_sair.checkForInput(mouse_pos):
                     pygame.quit()
                     sys.exit()

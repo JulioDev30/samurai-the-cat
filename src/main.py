@@ -2,14 +2,14 @@ import sys
 import pygame
 
 import mapa
+from arte_e_animacao.parallax import ParallaxBackground
 from audio import GerenciadorMusica, GerenciarSFX
 from config import *
 from config import obter_cutscene_fase
+from hud import HUD
 from sala import GeradorMapaDeadCells
 from saves import SaveLoadSystem
 from scene import Scene
-from arte_e_animacao.parallax import ParallaxBackground
-from hud import HUD
 from shaders import ShaderManager
 import telas
 
@@ -36,7 +36,11 @@ def _aplicar_dados_persistentes(dados: dict, scene: Scene, fases_cutscene_rodara
             jogador.manekinekos = dados["manekinekos"]
 
 
-def _preparar_inicio_fase_zero(dados_save: dict | None, fases_cutscene_rodaram: set[int],sfx: GerenciarSFX | None = None):
+def _preparar_inicio_fase_zero(
+    dados_save: dict | None,
+    fases_cutscene_rodaram: set[int],
+    sfx: GerenciarSFX | None = None,
+):
     mapa.fase = 0
     mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
     parallax = ParallaxBackground(fase_inicial=mapa.fase)
@@ -46,7 +50,6 @@ def _preparar_inicio_fase_zero(dados_save: dict | None, fases_cutscene_rodaram: 
     if isinstance(dados_save, dict):
         _aplicar_dados_persistentes(dados_save, scene, fases_cutscene_rodaram)
     return parallax, scene
-
 
 
 def main():
@@ -68,30 +71,36 @@ def main():
     shader = ShaderManager(LARGURA_TELA, ALTURA_TELA)
     clock = pygame.time.Clock()
 
-    fonte_ui = pygame.font.Font(None, 24)
     musica = GerenciadorMusica(volume_musica=0.2, volume_mestre=1.0)
     sfx = GerenciarSFX(volume_sfx=0.8, volume_mestre=1.0)
 
     gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
     salas = gerador.gerar()
     musica.atualizar(mapa.fase)
-    rodando = True
 
-    scene = Scene(salas, sfx)
+    scene = Scene(salas, sfx=sfx)
     gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
 
-    escolha_save = telas.main_menu(shader, clock, gerenciador_saves)
+    escolha_save = telas.main_menu(
+        shader, clock, gerenciador_saves, sfx=sfx, musica=musica
+    )
     slot_ativo = escolha_save.get("slot", 1) if isinstance(escolha_save, dict) else 1
     carregar_existente = (
         bool(escolha_save.get("carregar_existente", False))
         if isinstance(escolha_save, dict)
         else False
     )
-    dados_save = escolha_save.get("dados") if carregar_existente and isinstance(escolha_save, dict) else None
+    dados_save = (
+        escolha_save.get("dados")
+        if carregar_existente and isinstance(escolha_save, dict)
+        else None
+    )
 
     hud = HUD()
     fases_cutscene_rodaram: set[int] = set()
-    parallax, scene = _preparar_inicio_fase_zero(dados_save, fases_cutscene_rodaram, sfx)
+    parallax, scene = _preparar_inicio_fase_zero(
+        dados_save, fases_cutscene_rodaram, sfx=sfx
+    )
 
     rodando = True
     tempo = 0.0
@@ -126,18 +135,19 @@ def main():
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
-                if scene.jogador is not None:
-                    if hasattr(scene.jogador, "manekinekos"):
-                        scene.jogador.manekinekos = manekis_salvos
+                if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
+                    scene.jogador.manekinekos = manekis_salvos
                 rodando = False
             elif evento.type == pygame.WINDOWMOVED:
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
                 if evento.key == pygame.K_ESCAPE:
-                    acao = telas.options_in_game(shader, clock)
+                    acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
                     if acao == "menu":
-                        escolha_save = telas.main_menu(shader, clock, gerenciador_saves)
+                        escolha_save = telas.main_menu(
+                            shader, clock, gerenciador_saves, sfx=sfx, musica=musica
+                        )
                         if isinstance(escolha_save, dict):
                             slot_ativo = escolha_save.get("slot", 1)
                             carregar_existente = bool(
@@ -147,7 +157,7 @@ def main():
                                 escolha_save.get("dados") if carregar_existente else None
                             )
                             parallax, scene = _preparar_inicio_fase_zero(
-                                dados_save, fases_cutscene_rodaram
+                                dados_save, fases_cutscene_rodaram, sfx=sfx
                             )
                             ultima_fase = mapa.fase
                             save_inicial_registrado = False
@@ -226,8 +236,6 @@ def main():
 
     pygame.quit()
     sys.exit()
-
-
 
 if __name__ == "__main__":
     main()
