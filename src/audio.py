@@ -17,6 +17,7 @@ class GerenciarSFX:
         "bau": ("assets/sounds/sound_effects/open_chest.wav"),
         "portal": ("assets/sounds/sound_effects/portal.wav"),
         "npc_voz": ("assets/sounds/sound_effects/sans.wav"),
+        "receber_dano": ("assets/sounds/sound_effects/receber_dano.wav")
     }
 
     def __init__(self, volume_sfx: float = 1.0, volume_mestre: float = 1.0, num_canais: int = 16):
@@ -88,6 +89,9 @@ class GerenciarSFX:
 
     def tocar_voz_npc(self, nome_som="npc_voz"):
         self.tocar(nome_som)
+
+    def tocar_dano(self):
+        self.tocar("receber_dano")
 
     def atualizar_passos(self, dt: float, andando: bool, no_chao: bool = True):
         if self.som_passo is None:
