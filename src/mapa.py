@@ -43,6 +43,8 @@ def obter_mapas_fase(fase_atual):
         for tipo in TipoSala
     }
 
+
+
 CONFIG_FASES = {
     0: {
         "lateral_y": (0, 19),
@@ -90,6 +92,43 @@ FUNDO_PARALLAX_FASES = {
     2: {"imagem": "assets/sprites/cenários/cenario fase 2.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (14, 24, 32)},
     3: {"imagem": "assets/sprites/cenários/fase 3 16 bit.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (32, 14, 18)},
 }
+
+FASE_ALTERNATIVA = -1
+
+CONFIG_FASES[FASE_ALTERNATIVA] = {
+    "lateral_y": (0, 0),
+    "vertical_x": (0, 0),
+    "salas_principais": 1,
+    "ramificacoes": 0,
+    "layout_estilo": "unica",
+}
+
+FUNDO_PARALLAX_FASES[FASE_ALTERNATIVA] = {
+    "imagem": "assets/sprites/cenários/fase_alternativa.png",
+    "fator_x": 0.05,
+    "fator_y": 0,
+    "cor_fallback": (24, 14, 36),
+}
+
+
+def gerar_mapa_sala_unica():
+    """Gera um dicionário de salas contendo apenas a sala de início da fase -1 em (0, 0)."""
+    from sala import Sala
+
+    arquivo_tmx, tmx_data = carregar_tmx_individual_com_caminho(
+        TipoSala.INICIO, FASE_ALTERNATIVA
+    )
+
+    sala_inicio_alt = Sala(0, 0, tipo=TipoSala.INICIO, tmx_data=tmx_data)
+    if arquivo_tmx is not None:
+        sala_inicio_alt.arquivo_tmx = arquivo_tmx
+    sala_inicio_alt.conexoes = set()
+    sala_inicio_alt.descoberta = True
+    sala_inicio_alt.tem_portal = False
+    sala_inicio_alt.pos_portal = None
+    return {(0, 0): sala_inicio_alt}
+
+
 
 def obter_fundo_parallax(fase_atual):
     if fase_atual in FUNDO_PARALLAX_FASES:
