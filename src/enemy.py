@@ -76,6 +76,7 @@ class Enemy:
         
         self.raio_perceguicao = 500  # Raio de percepção do inimigo em pixels
         self.perto = False  # Flag para indicar se o jogador está próximo do inimigo
+        self.distancia_parada = 30
         
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
@@ -118,21 +119,21 @@ class Enemy:
         distancia_x = self.scene.jogador.rect.centerx - self.rect.centerx
         distancia_y = self.scene.jogador.rect.centery - self.rect.centery
         
-        if abs(distancia_x) <= self.raio_perceguicao and abs(distancia_y) <= self.raio_perceguicao:
-            self.perto = True
-            if distancia_x < 0:
-                self.last_dir_x = -1
-                self.current_animation = self.animations["walking_left"]
-                self.vel_x = -self.speed  # Move para a esquerda
-            elif distancia_x > 0:
-                self.last_dir_x = 1
-                self.current_animation = self.animations["walking_right"]
-                self.vel_x = self.speed  # Move para a direita
-        else:
-            self.perto = False
-            self.vel_x = 0.0
-            self.vel_y = 0.0
-            self.current_animation = self.animations["idle"]
+        self.perto = (
+            abs(distancia_x) <= self.raio_perceguicao
+            and abs(distancia_y) <= self.raio_perceguicao
+        )
+
+        self.vel_x = 0.0
+        self.current_animation = self.animations["idle"]
+
+        if self.perto and distancia_x != 0:
+            self.last_dir_x = -1 if distancia_x < 0 else 1
+
+            if abs(distancia_x) > self.distancia_parada:
+                self.vel_x = self.speed * self.last_dir_x
+                animacao = "walking_left" if self.last_dir_x < 0 else "walking_right"
+                self.current_animation = self.animations[animacao]
                 
                 
         tiles = obter_tiles_proximos(self, self.scene.salas)
@@ -187,18 +188,18 @@ class Enemy:
                     self.rect.top = tile_rect.bottom
                 self.pos_y = float(self.rect.y)
                 
-        if abs(distancia_x) <= 50 and abs(distancia_y) <= 50:
+        if abs(distancia_x) <= self.distancia_parada and abs(distancia_y) <= self.distancia_parada:
             if self.atk_timer > 0:
                 self.atk_timer -= dt
-                self.atacou = False  # Reseta a flag de ataque quando o cooldown está ativo
                     
             if self.atk_timer <= 0 :
-                self.atacou = True
+                self.atk_timer = self.atk_cooldown
                 self.sword.Atk()
                 # self.estado = PlayerStates.ATTACKING
-                # if self.scene and self.scene.sfx:
-                #     print("tocando som de espada")
-                #     #self.scene.sfx.tocar_espada()
+                if self.scene and self.scene.sfx:
+                    print("tocando som de espada")
+                    self.scene.sfx.tocar_espada()
+                
 
         
 
