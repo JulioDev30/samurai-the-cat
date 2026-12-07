@@ -10,7 +10,7 @@ from arte_e_animacao.Animation import Animation
 
 if TYPE_CHECKING:
     from scene import Scene
-    
+
 from combat.sword import Sword
 
 import colisao
@@ -38,6 +38,10 @@ class Player:
 
         self.vida_maxima = 100
         self.vida = 100
+        self.vivo: bool = True
+        self.invencivel: bool = False
+        self.timer_invencivel: float = 0.0
+        self.duracao_invencivel: float = 0.6
         self.moedas = 0
         self.manekinekos = 0
         self.nigiris = 0
@@ -76,7 +80,7 @@ class Player:
         self.no_chao = False
         self.pulos_restantes = 2
         self.pulos_restantes_max = 2
-        
+
         self.na_escada = False
         self.baus_coletados = 0
         self.estado = PlayerStates.IDLE
@@ -87,17 +91,17 @@ class Player:
         #Cuida do player e sua movimentação na cutscene
         self.em_cutscene = False
         self.dir_cutscene = 0  # -1 esquerda, 0 parado, 1 direita
-        
+
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
 
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
         sprite_sheet_atk = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_atk.png")
         sprite_sheet_escada = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_escada.png")
-        
+
         self.vivo = True  # Estado de vida do jogador, inicialmente vivo
-        
-    
+
+
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
 
@@ -119,10 +123,10 @@ class Player:
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1)
         }
-        
+
         self.tempo_inicio_andar = 0.0
         self.direcao_animacao = "right"
-        
+
         self.current_animation = self.animations["idle"]
 
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
@@ -135,6 +139,8 @@ class Player:
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
         self.vel_x = 0.0
         self.vel_y = 0.0
+        self.invencivel = False
+        self.timer_invencivel = 0.0
         self.no_chao = False
         self.pulos_restantes = self.pulos_restantes_max
         self.na_escada = False
@@ -162,16 +168,21 @@ class Player:
         self.no_chao = False
         self.estado = PlayerStates.JUMPING
         return True
-            
+
     def take_damage(self, amount):
-        if not self.vivo:
+        if not self.vivo or self.invencivel:
             return
-        self.vida -= amount
-        if self.vida <= 0:
-            self.vida = 0
-            self.vivo = False
-            if self.scene:
-                self.scene.morte = True
+
+        self.vida = max(0, self.vida - amount)
+        self.vivo = self.vida > 0
+        self.invencivel = True
+        self.timer_invencivel = self.duracao_invencivel
+
+        if self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_dano()
+
+        if not self.vivo and self.scene:
+            self.scene.morte = True
 
 
     def sala_atual_coord(self):
@@ -184,6 +195,12 @@ class Player:
         # Evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
         if self.scene is None:
             return
+
+        if self.invencivel:
+            self.timer_invencivel -= dt
+            if self.timer_invencivel <= 0.0:
+                self.timer_invencivel = 0.0
+                self.invencivel = False
 
         if self.scene.Imortal_debug:
             self.vida = 100
@@ -224,7 +241,7 @@ class Player:
             self.last_dir_x = dir_x
 
 
-        
+
 
         # Sincroniza estado da escada com a máquina de estados
         if self.na_escada:
@@ -435,11 +452,11 @@ class Player:
         )
 
     def draw(self, tela, cam_x=0, cam_y=0):
-        
+
         if self.sword and self.scene and self.scene.Entities_colision_debug:
-                    
+
             self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir
-        
+
         # Calcula a posição visual na tela aplicando o deslocamento da câmera
         rect_img_tela = pygame.Rect(
             self.image_rect.x - cam_x,
@@ -454,5 +471,3 @@ class Player:
         if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
             rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
             pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
-        
-       
