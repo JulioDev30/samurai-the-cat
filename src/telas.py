@@ -43,8 +43,12 @@ def options(shader=None, clock=None):
     if clock is None:
         clock = pygame.time.Clock()
 
+    fundo_menu = pygame.transform.smoothscale(BG, (LARGURA_TELA, ALTURA_TELA))
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
+
+    painel_surf, painel_rect = _criar_painel_in_game(560, 0.58, 0.62)
+    painel_h = painel_rect.height
 
     while True:
         clock.tick(60)
@@ -52,18 +56,135 @@ def options(shader=None, clock=None):
         mouse_pos = _converter_mouse_para_tela(tela_real)
 
         tela_ui = shader.limpar_ui() if shader is not None else None
-        menu_surf.fill((245, 245, 245))
+        menu_surf.blit(fundo_menu, (0, 0))
+        menu_surf.blit(painel_surf, painel_rect.topleft)
 
-        titulo = get_font(36).render("OPTIONS", True, (20, 20, 20))
-        menu_surf.blit(titulo, titulo.get_rect(center=(centro_x, int(ALTURA_TELA * 0.25))))
+        titulo = get_font(36).render("OPTIONS", True, (240, 240, 240))
+        menu_surf.blit(
+            titulo,
+            titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_h * 0.16))),
+        )
+
+        botao_controles = Button(
+            image=None,
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.40)),
+            text_input="Controles",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
+        )
+
+        botao_audio = Button(
+            image=None,
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.58)),
+            text_input="Áudio",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
+        )
 
         botao_voltar = Button(
             image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.72)),
-            text_input="BACK",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.78)),
+            text_input="Voltar",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
+        )
+
+        for botao in (botao_controles, botao_audio, botao_voltar):
+            botao.changeColor(mouse_pos)
+            botao.update(menu_surf)
+
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
+                return
+            if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                if botao_controles.checkForInput(mouse_pos):
+                    tela_controles(shader, clock)
+                if botao_audio.checkForInput(mouse_pos):
+                    tela_audio(shader, clock)
+                if botao_voltar.checkForInput(mouse_pos):
+                    return
+
+        _apresentar_frame(shader, tela_ui, menu_surf)
+
+
+def _criar_painel_in_game(largura_max: int, proporcao_w: float, proporcao_h: float):
+    centro_x = LARGURA_TELA // 2
+    painel_w = min(largura_max, int(LARGURA_TELA * proporcao_w))
+    painel_h = int(ALTURA_TELA * proporcao_h)
+    painel_rect = pygame.Rect(0, 0, painel_w, painel_h)
+    painel_rect.center = (centro_x, int(ALTURA_TELA * 0.50))
+
+    painel_surf = pygame.Surface((painel_w, painel_h), pygame.SRCALPHA)
+    painel_surf.fill((45, 45, 48, 195))
+    pygame.draw.rect(
+        painel_surf,
+        (130, 130, 136, 210),
+        (0, 0, painel_w, painel_h),
+        width=2,
+        border_radius=12,
+    )
+    return painel_surf, painel_rect
+
+
+def tela_controles(shader=None, clock=None):
+    if clock is None:
+        clock = pygame.time.Clock()
+
+    menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
+    centro_x = LARGURA_TELA // 2
+    painel_surf, painel_rect = _criar_painel_in_game(620, 0.65, 0.76)
+
+    lista_controles = [
+        ("Mover", "A / D  ou  Setas"),
+        ("Pular / Pulo Duplo", "ESPAÇO"),
+        ("Subir / Descer Escadas", "W / S"),
+        ("Interagir / Entrar na Porta", "E  ou  W"),
+        ("Minimapa Completo", "M"),
+        ("Pausar / Opções", "ESC"),
+    ]
+
+    while True:
+        clock.tick(60)
+        tela_real = pygame.display.get_surface()
+        mouse_pos = _converter_mouse_para_tela(tela_real)
+
+        tela_ui = shader.limpar_ui() if shader is not None else None
+        menu_surf.fill((0, 0, 0, 0))
+        menu_surf.blit(painel_surf, painel_rect.topleft)
+
+        titulo = get_font(34).render("CONTROLES", True, (240, 240, 240))
+        menu_surf.blit(
+            titulo,
+            titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_rect.height * 0.12))),
+        )
+
+        y_inicio = painel_rect.top + int(painel_rect.height * 0.25)
+        espacamento = int(painel_rect.height * 0.095)
+
+        for idx, (acao, tecla) in enumerate(lista_controles):
+            y_linha = y_inicio + idx * espacamento
+            txt_acao = get_font(22).render(acao, True, (220, 220, 225))
+            txt_tecla = get_font(22).render(tecla, True, (255, 209, 102))
+
+            menu_surf.blit(txt_acao, (painel_rect.left + 45, y_linha))
+            menu_surf.blit(
+                txt_tecla,
+                txt_tecla.get_rect(topright=(painel_rect.right - 45, y_linha)),
+            )
+
+        botao_voltar = Button(
+            image=None,
+            pos=(centro_x, painel_rect.top + int(painel_rect.height * 0.88)),
+            text_input="Voltar",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
         )
         botao_voltar.changeColor(mouse_pos)
         botao_voltar.update(menu_surf)
@@ -72,9 +193,112 @@ def options(shader=None, clock=None):
             if evento.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
+            if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
+                return
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if botao_voltar.checkForInput(mouse_pos):
                     return
+
+        _apresentar_frame(shader, tela_ui, menu_surf)
+
+
+def tela_audio(shader=None, clock=None):
+    if clock is None:
+        clock = pygame.time.Clock()
+
+    menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
+    centro_x = LARGURA_TELA // 2
+    painel_surf, painel_rect = _criar_painel_in_game(580, 0.60, 0.72)
+
+    # Valores iniciais de volume (0 a 100)
+    volumes = {
+        "geral": 100,
+        "musica": 80,
+        "efeitos": 80,
+    }
+
+    categorias = [
+        ("geral", "Volume Geral", 0.30),
+        ("musica", "Música", 0.48),
+        ("efeitos", "Efeitos Sonoros (SFX)", 0.66),
+    ]
+
+    while True:
+        clock.tick(60)
+        tela_real = pygame.display.get_surface()
+        mouse_pos = _converter_mouse_para_tela(tela_real)
+
+        tela_ui = shader.limpar_ui() if shader is not None else None
+        menu_surf.fill((0, 0, 0, 0))
+        menu_surf.blit(painel_surf, painel_rect.topleft)
+
+        titulo = get_font(34).render("ÁUDIO", True, (240, 240, 240))
+        menu_surf.blit(
+            titulo,
+            titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_rect.height * 0.13))),
+        )
+
+        botoes_ajuste = []
+        for chave, rotulo, prop_y in categorias:
+            y_pos = painel_rect.top + int(painel_rect.height * prop_y)
+
+            txt_label = get_font(22).render(rotulo, True, (225, 225, 230))
+            menu_surf.blit(txt_label, (painel_rect.left + 40, y_pos - 12))
+
+            btn_menos = Button(
+                image=None,
+                pos=(painel_rect.right - 165, y_pos),
+                text_input="-",
+                font=get_font(32),
+                base_color=(235, 235, 235),
+                hovering_color=(255, 110, 110),
+            )
+            btn_mais = Button(
+                image=None,
+                pos=(painel_rect.right - 55, y_pos),
+                text_input="+",
+                font=get_font(32),
+                base_color=(235, 235, 235),
+                hovering_color=(80, 220, 130),
+            )
+
+            txt_valor = get_font(22).render(f"{volumes[chave]}%", True, (255, 209, 102))
+            menu_surf.blit(
+                txt_valor,
+                txt_valor.get_rect(center=(painel_rect.right - 110, y_pos)),
+            )
+
+            for btn in (btn_menos, btn_mais):
+                btn.changeColor(mouse_pos)
+                btn.update(menu_surf)
+
+            botoes_ajuste.append((chave, btn_menos, btn_mais))
+
+        botao_voltar = Button(
+            image=None,
+            pos=(centro_x, painel_rect.top + int(painel_rect.height * 0.87)),
+            text_input="Voltar",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
+        )
+        botao_voltar.changeColor(mouse_pos)
+        botao_voltar.update(menu_surf)
+
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
+                return volumes
+            if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                if botao_voltar.checkForInput(mouse_pos):
+                    return volumes
+                for chave, btn_menos, btn_mais in botoes_ajuste:
+                    if btn_menos.checkForInput(mouse_pos):
+                        volumes[chave] = max(0, volumes[chave] - 10)
+                    elif btn_mais.checkForInput(mouse_pos):
+                        volumes[chave] = min(100, volumes[chave] + 10)
 
         _apresentar_frame(shader, tela_ui, menu_surf)
 
@@ -86,20 +310,9 @@ def options_in_game(shader=None, clock=None):
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
 
-    painel_w = min(520, int(LARGURA_TELA * 0.55))
-    painel_h = int(ALTURA_TELA * 0.62)
-    painel_rect = pygame.Rect(0, 0, painel_w, painel_h)
-    painel_rect.center = (centro_x, int(ALTURA_TELA * 0.52))
-
-    painel_surf = pygame.Surface((painel_w, painel_h), pygame.SRCALPHA)
-    painel_surf.fill((45, 45, 48, 175))
-    pygame.draw.rect(
-        painel_surf,
-        (130, 130, 136, 210),
-        (0, 0, painel_w, painel_h),
-        width=2,
-        border_radius=12,
-    )
+    # Painel ampliado para acomodar 5 botões com espaçamento confortável
+    painel_surf, painel_rect = _criar_painel_in_game(560, 0.58, 0.78)
+    painel_h = painel_rect.height
 
     while True:
         clock.tick(60)
@@ -112,37 +325,55 @@ def options_in_game(shader=None, clock=None):
 
         titulo = get_font(36).render("OPTIONS", True, (240, 240, 240))
         menu_surf.blit(
-            titulo, titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_h * 0.16)))
+            titulo, titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_h * 0.13)))
         )
 
         botao_voltar = Button(
             image=None,
-            pos=(centro_x, painel_rect.top + int(painel_h * 0.42)),
-            text_input="BACK",
-            font=get_font(34),
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.30)),
+            text_input="Continuar",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
+        )
+
+        botao_controles = Button(
+            image=None,
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.44)),
+            text_input="Controles",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
+        )
+
+        botao_audio = Button(
+            image=None,
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.58)),
+            text_input="Áudio",
+            font=get_font(30),
             base_color=(235, 235, 235),
             hovering_color=(80, 220, 130),
         )
 
         botao_menu = Button(
             image=None,
-            pos=(centro_x, painel_rect.top + int(painel_h * 0.60)),
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.72)),
             text_input="Voltar para o menu",
-            font=get_font(32),
+            font=get_font(30),
             base_color=(235, 235, 235),
             hovering_color=(80, 220, 130),
         )
 
         botao_quit = Button(
             image=None,
-            pos=(centro_x, painel_rect.top + int(painel_h * 0.78)),
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.86)),
             text_input="Sair do jogo",
-            font=get_font(32),
+            font=get_font(30),
             base_color=(235, 235, 235),
             hovering_color=(255, 110, 110),
         )
 
-        for botao in (botao_voltar, botao_menu, botao_quit):
+        for botao in (botao_voltar, botao_controles, botao_audio, botao_menu, botao_quit):
             botao.changeColor(mouse_pos)
             botao.update(menu_surf)
 
@@ -150,9 +381,15 @@ def options_in_game(shader=None, clock=None):
             if evento.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
+            if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
+                return "continuar"
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if botao_voltar.checkForInput(mouse_pos):
                     return "continuar"
+                if botao_controles.checkForInput(mouse_pos):
+                    tela_controles(shader, clock)
+                if botao_audio.checkForInput(mouse_pos):
+                    tela_audio(shader, clock)
                 if botao_menu.checkForInput(mouse_pos):
                     return "menu"
                 if botao_quit.checkForInput(mouse_pos):
