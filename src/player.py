@@ -502,5 +502,18 @@ class Player:
         if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
             rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
             pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
-        
-       
+
+    def usar_nigiri(self, percentual_cura=10):
+        if self.nigiris <= 0:
+            print("Sem nigiris restantes")
+            return False
+        if self.vida == self.vida_maxima:
+            print("Vida já está cheia")
+            return False
+        else:
+            self.nigiris -= 1
+            cura = int(self.vida_maxima * percentual_cura) // 100
+            self.vida = min(self.vida_maxima, self.vida + cura)
+            print(f"Nigiri consumido! + {cura} HP! {self.nigiris} restantes")
+            self.scene.sfx.tocar_nigiri()
+            return True

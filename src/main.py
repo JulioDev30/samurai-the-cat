@@ -134,6 +134,8 @@ def main():
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
+                if evento.key == pygame.K_q and scene.jogador:
+                    scene.jogador.usar_nigiri()
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock)
                     if acao == "menu":
