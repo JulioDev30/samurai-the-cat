@@ -11,13 +11,15 @@ RAIZ_PROJETO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 class GerenciarSFX:
     ARQUIVOS_SFX = {
-        "passo": "assets/sounds/sound_effects/footstep_grass.wav",
-        "moeda": "assets/sounds/sound_effects/coin.wav",
-        "pulo": "assets/sounds/sound_effects/jump.wav",
-        "espada": "assets/sounds/sound_effects/attack_sword.wav",
-        "nigiri": "assets/sounds/sound_effects/nigiri.wav",
-        "bau": "assets/sounds/sound_effects/open_chest.wav",
-        "portal": "assets/sounds/sound_effects/portal.wav",
+        "passo": ("assets/sounds/sound_effects/footstep_grass.wav"),
+        "moeda": ("assets/sounds/sound_effects/coin.wav"),
+        "pulo": ("assets/sounds/sound_effects/jump.wav"),
+        "espada": ("assets/sounds/sound_effects/attack_sword.wav"),
+        "nigiri": ("assets/sounds/sound_effects/nigiri.wav"),
+        "coletar_nigiri": ("assets/sounds/sound_effects/coleta_nigiri.wav"), 
+        "bau": ("assets/sounds/sound_effects/open_chest.wav"),
+        "portal": ("assets/sounds/sound_effects/portal.wav"),
+        "maneki neko": ("assets/sounds/sound_effects/maneki_neko.wav"),
         "npc_voz": "assets/sounds/sound_effects/sans.wav",
         "receber_dano": "assets/sounds/sound_effects/receber_dano.wav",
     }
@@ -86,6 +88,12 @@ class GerenciarSFX:
     def tocar_bau(self):
         self.tocar("bau")
 
+    def tocar_coletar_nigiri(self):
+        self.tocar("coletar_nigiri")
+
+    def tocar_maneki_neko(self):
+        self.tocar("maneki neko")
+        
     def tocar_portal(self):
         self.tocar("portal")
 

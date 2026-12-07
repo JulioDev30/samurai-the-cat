@@ -13,19 +13,20 @@ class Nigiri(Coletavel):
             return
         super().coletar()  # Chama o método coletar da classe base para marcar como coletado
 
-        if self.scene and self.scene.sfx:
-            self.scene.sfx.tocar_nigiri()
+        # if self.scene and self.scene.sfx:
+        #     self.scene.sfx.tocar_coletar_nigiri()
 
-        if not self.scene or not self.scene.jogador:
-            print("Cena ou jogador não definido. Não é possível coletar o Nigiri.")
-            return
-        if not hasattr(self.scene.jogador, 'vida') or not hasattr(self.scene.jogador, 'vida_maxima'):
-            print("O jogador não possui atributos de vida. Não é possível coletar o Nigiri.")
-            return
+        # if not self.scene or not self.scene.jogador:
+        #     print("Cena ou jogador não definido. Não é possível coletar o Nigiri.")
+        #     return
+        # if not hasattr(self.scene.jogador, 'vida') or not hasattr(self.scene.jogador, 'vida_maxima'):
+        #     print("O jogador não possui atributos de vida. Não é possível coletar o Nigiri.")
+        #     return
         if hasattr(self.scene.jogador, 'nigiris'):
             self.scene.jogador.nigiris += 1# type: ignore
+            self.scene.sfx.tocar_coletar_nigiri()
             print(f"nigiri coletado! Total: {self.scene.jogador.nigiris}")
-        cura = int(self.scene.jogador.vida_maxima * self.percentual_cura) // 100 # type: ignore
-        self.scene.jogador.vida += cura# type: ignore
-        if self.scene.jogador.vida > self.scene.jogador.vida_maxima:# type: ignore
-            self.scene.jogador.vida = self.scene.jogador.vida_maxima# type: ignore
+        # cura = int(self.scene.jogador.vida_maxima * self.percentual_cura) // 100 # type: ignore
+        # self.scene.jogador.vida += cura# type: ignore
+        # if self.scene.jogador.vida > self.scene.jogador.vida_maxima:# type: ignore
+        #     self.scene.jogador.vida = self.scene.jogador.vida_maxima# type: ignore
