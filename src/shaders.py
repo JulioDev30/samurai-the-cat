@@ -48,94 +48,15 @@ void main() {
 # }
 # """
 
-FRAG_FASE_0 = """
+FRAG_SEM_SHADER = """
 #version 330 core
 
 uniform sampler2D tex;
-uniform float time;
-uniform float intensidade;
-uniform vec2 resolucao;
-
 in vec2 uvs;
 out vec4 f_color;
 
-// Hash simples 2D para variação de folhas
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-// Camada de folhas caindo de cima para baixo com vento para o oeste (esquerda)
-vec3 camada_folhas(vec2 uv, float t, float escala, float velocidade_queda, float vento_oeste, float seed) {
-    vec2 p = uv * escala;
-
-    // Queda de cima para baixo (uvs.y vai de 0.0 no topo a 1.0 embaixo)
-    p.y += t * velocidade_queda;
-
-    // Vento constante para o oeste (somar em uv.x puxa a amostra da direita para a esquerda,
-    // fazendo a folha se mover visualmente para a esquerda/oeste) + leve balanço
-    p.x += t * vento_oeste + sin(t * 1.3 + p.y * 1.6 + seed * 10.0) * 0.22;
-
-    vec2 cell = floor(p);
-    vec2 local = fract(p) - 0.5;
-
-    float rnd = hash21(cell + seed);
-    // Quanto maior o limite (ex.: 0.88), menos folhas aparecem na tela
-    if (rnd < 0.88) {
-        return vec3(0.0);
-    }
-
-    vec2 offset = vec2(
-        hash21(cell + 13.7 + seed) - 0.5,
-        hash21(cell + 29.3 + seed) - 0.5
-    ) * 0.4;
-    vec2 q = local - offset;
-
-    float ang = t * (1.2 + rnd * 2.0) + rnd * 6.2831;
-    float c = cos(ang);
-    float s = sin(ang);
-    q = mat2(c, -s, s, c) * q;
-
-    float folha = length(q * vec2(2.4, 1.1));
-    float mask = 1.0 - smoothstep(0.10, 0.16, folha);
-
-    vec3 cor_folha = mix(vec3(0.25, 0.55, 0.15), vec3(0.85, 0.55, 0.15), fract(rnd * 7.13));
-    return cor_folha * mask * 0.75;
-}
-
 void main() {
-    vec4 cor = texture(tex, uvs);
-
-    // Atmosfera base da floresta (leve tom verde-úmido)
-    vec3 base_floresta = vec3(cor.r * 0.90, cor.g * 1.06, cor.b * 0.92);
-
-    // 1. Luz do sol passando entre árvores em direção ao SUDESTE (cima-esquerda -> baixo-direita)
-    float aspect = resolucao.x / max(resolucao.y, 1.0);
-    vec2 uv_corrigido = vec2(uvs.x * aspect, uvs.y);
-
-    // Linhas diagonais inclinadas para sudeste
-    float diag = uv_corrigido.x * 0.85 - uv_corrigido.y * 0.55;
-
-    // Movimento sutil dos raios acompanhando a direção sudeste
-    float raios = sin(diag * 18.0 - time * 0.015 + sin(uvs.y * 5.0 + time * 0.015) * 1.2) * 0.5 + 0.5;
-    float raios_finos = sin(diag * 37.0 - time * 0.02) * 0.5 + 0.5;
-    float feixes = pow(raios, 2.2) * mix(0.65, 1.15, raios_finos);
-
-    // Atenuação gradual de cima para baixo (luz vindo do topo/noroeste em direção ao sudeste)
-    float atenuacao_vertical = mix(1.0, 0.35, clamp(uvs.y, 0.0, 1.0));
-    vec3 luz_sol = vec3(1.0, 0.90, 0.62) * feixes * atenuacao_vertical * 0.28;
-
-    // 2. Poucas folhas caindo de cima para baixo com vento para o oeste
-    float t_seg = time / 60.0;
-    vec3 folhas = vec3(0.0);
-    folhas += camada_folhas(uv_corrigido, t_seg, 7.5, 0.20, 0.35, 1.1) * 0.55;
-    folhas += camada_folhas(uv_corrigido, t_seg, 4.8, 0.32, 0.55, 4.7) * 0.85;
-
-    vec3 cena_floresta = base_floresta + luz_sol + folhas;
-
-    vec3 final_rgb = mix(cor.rgb, clamp(cena_floresta, 0.0, 1.0), intensidade);
-    f_color = vec4(final_rgb, cor.a);
+    f_color = texture(tex, uvs);
 }
 """
 
@@ -278,18 +199,22 @@ in vec2 uvs;
 out vec4 f_color;
 
 void main() {
-    vec2 sample_pos = vec2(
-        uvs.x + sin(uvs.y * 16.0 + time * 0.03) * 0.04 * intensidade,
-        uvs.y
+    vec4 cor = texture(tex, uvs);
+
+    // Tom avermelhado bem discreto
+    vec3 vermelho_discreto = vec3(
+        min(1.0, cor.r * 1.05),
+        cor.g * 0.86,
+        cor.b * 0.86
     );
-    vec4 cor = texture(tex, sample_pos);
-    vec3 tint = vec3(cor.r * 1.2, cor.g * 0.85, cor.b * 0.85);
-    f_color = vec4(mix(cor.rgb, tint, intensidade), 1.0);
+
+    f_color = vec4(mix(cor.rgb, vermelho_discreto, intensidade), cor.a);
 }
 """
 
 SHADERS_POR_FASE = {
-    0: FRAG_FASE_0,
+    -1: FRAG_SEM_SHADER,
+    0: FRAG_FASE_1,
     1: FRAG_FASE_1,
     2: FRAG_FASE_2,
     3: FRAG_FASE_3,
@@ -396,13 +321,15 @@ class ShaderManager:
         self.ctx.clear(0.0, 0.0, 0.0, 1.0)
         frame_tex = self._surf_to_texture(self.display)
         frame_tex.use(0)
+        
+        efetivamente_ativo = bool(ativo) and fase != -1
 
         if "tex" in program:
             program["tex"] = 0
         if "time" in program:
             program["time"] = float(tempo)
         if "intensidade" in program:
-            program["intensidade"] = float(intensidade) if ativo else 0.0
+            program["intensidade"] = float(intensidade) if efetivamente_ativo else 0.0
         if "jogador_uv" in program:
             program["jogador_uv"] = (float(jogador_uv[0]), float(jogador_uv[1]))
         if "resolucao" in program:
