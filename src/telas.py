@@ -86,42 +86,60 @@ def options_in_game(shader=None, clock=None):
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
 
+    painel_w = min(520, int(LARGURA_TELA * 0.55))
+    painel_h = int(ALTURA_TELA * 0.62)
+    painel_rect = pygame.Rect(0, 0, painel_w, painel_h)
+    painel_rect.center = (centro_x, int(ALTURA_TELA * 0.52))
+
+    painel_surf = pygame.Surface((painel_w, painel_h), pygame.SRCALPHA)
+    painel_surf.fill((45, 45, 48, 175))
+    pygame.draw.rect(
+        painel_surf,
+        (130, 130, 136, 210),
+        (0, 0, painel_w, painel_h),
+        width=2,
+        border_radius=12,
+    )
+
     while True:
         clock.tick(60)
         tela_real = pygame.display.get_surface()
         mouse_pos = _converter_mouse_para_tela(tela_real)
 
         tela_ui = shader.limpar_ui() if shader is not None else None
-        menu_surf.fill((245, 245, 245))
+        menu_surf.fill((0, 0, 0, 0))
+        menu_surf.blit(painel_surf, painel_rect.topleft)
 
-        titulo = get_font(36).render("OPTIONS", True, (20, 20, 20))
-        menu_surf.blit(titulo, titulo.get_rect(center=(centro_x, int(ALTURA_TELA * 0.25))))
+        titulo = get_font(36).render("OPTIONS", True, (240, 240, 240))
+        menu_surf.blit(
+            titulo, titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_h * 0.16)))
+        )
 
         botao_voltar = Button(
             image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.5)),
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.42)),
             text_input="BACK",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
+            font=get_font(34),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
         )
 
         botao_menu = Button(
             image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.6)),
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.60)),
             text_input="Voltar para o menu",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
+            font=get_font(32),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
         )
 
         botao_quit = Button(
             image=None,
-            pos=(centro_x, int(ALTURA_TELA * 0.72)),
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.78)),
             text_input="Sair do jogo",
-            font=get_font(36),
-            base_color=(20, 20, 20),
-            hovering_color=(0, 150, 70),
+            font=get_font(32),
+            base_color=(235, 235, 235),
+            hovering_color=(255, 110, 110),
         )
 
         for botao in (botao_voltar, botao_menu, botao_quit):
