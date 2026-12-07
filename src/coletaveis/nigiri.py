@@ -14,7 +14,7 @@ class Nigiri(Coletavel):
         super().coletar()  # Chama o método coletar da classe base para marcar como coletado
 
         # if self.scene and self.scene.sfx:
-        #     self.scene.sfx.tocar_nigiri()
+        #     self.scene.sfx.tocar_coletar_nigiri()
 
         # if not self.scene or not self.scene.jogador:
         #     print("Cena ou jogador não definido. Não é possível coletar o Nigiri.")
@@ -24,6 +24,7 @@ class Nigiri(Coletavel):
         #     return
         if hasattr(self.scene.jogador, 'nigiris'):
             self.scene.jogador.nigiris += 1# type: ignore
+            self.scene.sfx.tocar_coletar_nigiri()
             print(f"nigiri coletado! Total: {self.scene.jogador.nigiris}")
         # cura = int(self.scene.jogador.vida_maxima * self.percentual_cura) // 100 # type: ignore
         # self.scene.jogador.vida += cura# type: ignore
