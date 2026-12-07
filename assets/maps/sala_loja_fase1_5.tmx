@@ -2,7 +2,6 @@
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="15">
  <properties>
   <property name="in" value="O"/>
-  <property name="out" value="L"/>
  </properties>
  <tileset firstgid="1" name="mapa2" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="spritesheet/tile set campo de batalha.png" width="256" height="256"/>
