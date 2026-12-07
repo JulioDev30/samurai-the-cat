@@ -170,7 +170,7 @@ def options(shader=None, clock=None, sfx=None, musica=None):
                 return
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if botao_controles.checkForInput(mouse_pos):
-                    tela_controles(shader, clock)
+                    tela_controles(shader, clock, sfx, musica)
                 if botao_audio.checkForInput(mouse_pos):
                     tela_audio(shader, clock)
                 if botao_voltar.checkForInput(mouse_pos):
@@ -198,7 +198,8 @@ def _criar_painel_in_game(largura_max: int, proporcao_w: float, proporcao_h: flo
     return painel_surf, painel_rect
 
 
-def tela_controles(shader=None, clock=None):
+
+def tela_controles(shader=None, clock=None, sfx=None, musica=None):
     if clock is None:
         clock = pygame.time.Clock()
 
