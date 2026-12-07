@@ -1,11 +1,13 @@
 """
-    Funções para gerenciar os efeitos sonoros e música de fundo,
-    carregando os arquivos e controlando volumes independetes.
+Funções para gerenciar os efeitos sonoros e música de fundo,
+carregando os arquivos e controlando volumes independentes.
 """
+
 import os
 import pygame
 
 RAIZ_PROJETO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
 
 class GerenciarSFX:
     ARQUIVOS_SFX = {
@@ -17,14 +19,16 @@ class GerenciarSFX:
         "coletar_nigiri": ("assets/sounds/sound_effects/coleta_nigiri.wav"), 
         "bau": ("assets/sounds/sound_effects/open_chest.wav"),
         "portal": ("assets/sounds/sound_effects/portal.wav"),
-        "maneki neko": ("assets/sounds/sound_effects/maneki_neko.wav")
+        "maneki neko": ("assets/sounds/sound_effects/maneki_neko.wav"),
+        "npc_voz": "assets/sounds/sound_effects/sans.wav",
+        "receber_dano": "assets/sounds/sound_effects/receber_dano.wav",
     }
 
     def __init__(self, volume_sfx: float = 1.0, volume_mestre: float = 1.0, num_canais: int = 16):
         if not pygame.mixer.get_init():
             pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=512)
 
-        # num_canais serve como um limite de quantos efeitos podem tocar ao mesmo tempo
+        # num_canais define o limite de canais simultâneos no mixer
         pygame.mixer.set_num_channels(max(8, num_canais))
 
         self.sons: dict[str, pygame.mixer.Sound] = {}
@@ -43,13 +47,13 @@ class GerenciarSFX:
             if os.path.exists(caminho):
                 self.sons[chave] = pygame.mixer.Sound(caminho)
             else:
-                print(f"[ÁUDIO] SFX '{chave}' não encontrado: {caminho}") # Erro ao não encontrar o arquivo
+                print(f"[ÁUDIO] SFX '{chave}' não encontrado: {caminho}")
 
         self.som_passo = self.sons.get("passo")
         self.definir_volume(volume_sfx=volume_sfx, volume_mestre=volume_mestre)
 
     def definir_volume(self, volume_sfx: float | None = None, volume_mestre: float | None = None):
-        # O valume vai ficar no intervalo 0.0 -> 1.0
+        # O volume fica no intervalo 0.0 -> 1.0
         if volume_sfx is not None:
             self.volume_sfx = max(0.0, min(1.0, volume_sfx))
         if volume_mestre is not None:
@@ -92,6 +96,13 @@ class GerenciarSFX:
         
     def tocar_portal(self):
         self.tocar("portal")
+
+    def tocar_voz_npc(self, nome_som: str = "npc_voz"):
+        self.tocar(nome_som)
+
+    def tocar_dano(self):
+        self.tocar("receber_dano")
+
     def atualizar_passos(self, dt: float, andando: bool, no_chao: bool = True):
         if self.som_passo is None:
             return
@@ -107,14 +118,16 @@ class GerenciarSFX:
 
     def parar_todos(self):
         self.canal_passo.stop()
+        self.canal_moeda.stop()
         pygame.mixer.stop()
+
 
 class GerenciadorMusica:
     TRILHAS_POR_FASE = {
-        0: ("assets/sounds/background/fase_vila.ogg"),
-        1: ("assets/sounds/background/fase_floresta.ogg"),
-        2: ("assets/sounds/background/fase_batalha.ogg"),
-        3: ("assets/sounds/background/fase_fogo.ogg"),
+        0: "assets/sounds/background/fase_vila.ogg",
+        1: "assets/sounds/background/fase_floresta.ogg",
+        2: "assets/sounds/background/fase_caverna.ogg",
+        3: "assets/sounds/background/fase_fogo.ogg",
     }
 
     def __init__(self, volume_musica: float = 1.0, volume_mestre: float = 1.0):
@@ -136,15 +149,15 @@ class GerenciadorMusica:
         if fase == self.fase_atual and pygame.mixer.music.get_busy():
             return
 
-        dados = self.TRILHAS_POR_FASE.get(fase)
-        if dados is None:
+        arquivo = self.TRILHAS_POR_FASE.get(fase)
+        if arquivo is None:
             print(f"[ÁUDIO] Nenhuma trilha configurada para a fase {fase}")
             return
 
-        arquivo = dados
         caminho = os.path.normpath(os.path.join(RAIZ_PROJETO, arquivo))
 
         if caminho == self.faixa_atual and pygame.mixer.music.get_busy():
+            self.fase_atual = fase
             return
 
         if not os.path.exists(caminho):
@@ -152,11 +165,11 @@ class GerenciadorMusica:
             return
 
         if not pygame.mixer.get_init():
-            pygame.mixer.init()
+            pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=512)
 
-        pygame.mixer.music.fadeout(200)
         pygame.mixer.music.load(caminho)
         pygame.mixer.music.set_volume(self.volume_musica * self.volume_mestre)
         pygame.mixer.music.play(loops=-1, fade_ms=600)
+        self.fase_atual = fase
         self.faixa_atual = caminho
         print(f"[ÁUDIO] Trocou para Fase {fase}: {caminho}")

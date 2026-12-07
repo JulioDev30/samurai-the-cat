@@ -2,3 +2,5 @@
 **/.DS_Store
 .ruff.toml
 .zed
+**.pkl
+**/.github/
