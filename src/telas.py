@@ -240,9 +240,12 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
-    painel_surf, painel_rect = _criar_painel_in_game(680, 0.72, 0.86)
-
+    altura_painel = int(ALTURA_TELA * 0.95)
+    painel_surf = _carregar_botao("assets/sprites/botoes/tela de configurações.png", altura_alvo=altura_painel)
+    painel_rect = painel_surf.get_rect(center=(centro_x + 45, int(ALTURA_TELA * 0.50)))
     acao_aguardando_entrada = None
+
+    img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png") 
 
     padrao_controles = {
         "esquerda": ("teclado", pygame.K_a),
@@ -265,13 +268,13 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
         menu_surf.fill((0, 0, 0, 0))
         menu_surf.blit(painel_surf, painel_rect.topleft)
 
-        titulo = get_font(30).render("CONTROLES (Teclado ou Mouse)", True, (240, 240, 240))
+        titulo = get_font(30).render("", True, (240, 240, 240))
         menu_surf.blit(
             titulo,
             titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_rect.height * 0.08))),
         )
 
-        y_inicio = painel_rect.top + int(painel_rect.height * 0.17)
+        y_inicio = painel_rect.top + int(painel_rect.height * 0.3)
         espacamento = int(painel_rect.height * 0.075)
         botoes_teclas = []
 
@@ -279,7 +282,7 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
             y_linha = y_inicio + idx * espacamento
 
             txt_acao = get_font(20).render(rotulo, True, (220, 220, 225))
-            menu_surf.blit(txt_acao, (painel_rect.left + 40, y_linha - 10))
+            menu_surf.blit(txt_acao, (painel_rect.left + 75, y_linha - 10))
 
             if acao_aguardando_entrada == chave:
                 texto_btn = "[ Tecla ou Clique... ]"
@@ -290,7 +293,7 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
 
             btn_tecla = Button(
                 image=None,
-                pos=(painel_rect.right - 145, y_linha),
+                pos=(painel_rect.right - 200, y_linha),
                 text_input=texto_btn,
                 font=get_font(19),
                 base_color=cor_base,
@@ -302,7 +305,7 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
 
         botao_padrao = Button(
             image=None,
-            pos=(centro_x - 130, painel_rect.top + int(painel_rect.height * 0.91)),
+            pos=(centro_x - 80, painel_rect.top + int(painel_rect.height * 0.91)),
             text_input="Restaurar Padrão",
             font=get_font(23),
             base_color=(200, 200, 210),
@@ -310,9 +313,9 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
         )
 
         botao_voltar = Button(
-            image=None,
-            pos=(centro_x + 150, painel_rect.top + int(painel_rect.height * 0.91)),
-            text_input="Voltar",
+            image=img_voltar,
+            pos=(centro_x + 100, painel_rect.top + int(painel_rect.height * 0.91)),
+            text_input="",
             font=get_font(25),
             base_color=(235, 235, 235),
             hovering_color=(80, 220, 130),
@@ -375,19 +378,21 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves
     config_atual = gerenciador_saves.carregar_config() or {}
     audio_salvo = config_atual.get("audio", {}) if isinstance(config_atual, dict) else {}
 
+    img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png")
+
     val_mestre = getattr(sfx, "volume_mestre", getattr(musica, "volume_mestre", audio_salvo.get("mestre", 1.0)))
     val_musica = getattr(musica, "volume_musica", audio_salvo.get("musica", 0.2))
     val_sfx = getattr(sfx, "volume_sfx", audio_salvo.get("sfx", 0.8))
 
-    slider_mestre = SliderVolume("Volume Mestre", centro_x, painel_rect.top + int(painel_h * 0.30), valor=val_mestre)
+    slider_mestre = SliderVolume("Volume Geral", centro_x, painel_rect.top + int(painel_h * 0.30), valor=val_mestre)
     slider_musica = SliderVolume("Música", centro_x, painel_rect.top + int(painel_h * 0.48), valor=val_musica)
     slider_sfx = SliderVolume("Efeitos (SFX)", centro_x, painel_rect.top + int(painel_h * 0.66), valor=val_sfx)
     sliders = (slider_mestre, slider_musica, slider_sfx)
 
     botao_voltar = Button(
-        image=None,
+        image=img_voltar,
         pos=(centro_x, painel_rect.top + int(painel_h * 0.87)),
-        text_input="Voltar",
+        text_input="",
         font=get_font(30),
         base_color=(235, 235, 235),
         hovering_color=(80, 220, 130),
