@@ -453,13 +453,17 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
     # painel_surf, painel_rect = _criar_painel_in_game(560, 0.58, 0.78)
     # painel_h = painel_rect.height
 
-    altura_painel = int(ALTURA_TELA * 0.80)
+    altura_painel = int(ALTURA_TELA * 0.95)
     painel_surf = _carregar_botao("assets/sprites/botoes/tela de configurações.png", altura_alvo=altura_painel)
-    painel_rect = painel_surf.get_rect(center=(centro_x, int(ALTURA_TELA * 0.50)))
+    painel_rect = painel_surf.get_rect(center=(centro_x + 45, int(ALTURA_TELA * 0.50)))
     painel_h = painel_rect.height
 
     img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png")
     img_sair_jogo = _carregar_botao("assets/sprites/botoes/botao sair do jogo.png")
+    img_voltar_ao_menu = _carregar_botao("assets/sprites/botoes/botao voltar ao menu.png")
+    img_controles = _carregar_botao("assets/sprites/botoes/botao controles.png")
+    img_audio = _carregar_botao("assets/sprites/botoes/botao audio.png")
+
     try:
         while True:
             clock.tick(60)
@@ -470,14 +474,14 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
             menu_surf.fill((0, 0, 0, 0))
             menu_surf.blit(painel_surf, painel_rect.topleft)
 
-            titulo = get_font(36).render("OPTIONS", True, (240, 240, 240))
+            titulo = get_font(36).render("", True, (240, 240, 240))
             menu_surf.blit(
                 titulo, titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_h * 0.13)))
             )
 
             botao_voltar = Button(
                 image=img_voltar,
-                pos=(centro_x, painel_rect.top + int(painel_h * 0.30)),
+                pos=(centro_x, painel_rect.top + int(painel_h * 0.28)),
                 text_input="",
                 font=get_font(30),
                 base_color=(235, 235, 235),
@@ -485,27 +489,27 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
             )
 
             botao_controles = Button(
-                image=None,
-                pos=(centro_x, painel_rect.top + int(painel_h * 0.44)),
-                text_input="Controles",
+                image=img_controles,
+                pos=(centro_x, painel_rect.top + int(painel_h * 0.43)),
+                text_input="",
                 font=get_font(30),
                 base_color=(235, 235, 235),
                 hovering_color=(80, 220, 130),
             )
 
             botao_audio = Button(
-                image=None,
-                pos=(centro_x, painel_rect.top + int(painel_h * 0.58)),
-                text_input="Áudio",
+                image=img_audio,
+                pos=(centro_x, painel_rect.top + int(painel_h * 0.57)),
+                text_input="",
                 font=get_font(30),
                 base_color=(235, 235, 235),
                 hovering_color=(80, 220, 130),
             )
 
             botao_menu = Button(
-                image=None,
+                image=img_voltar_ao_menu,
                 pos=(centro_x, painel_rect.top + int(painel_h * 0.72)),
-                text_input="Voltar para o menu",
+                text_input="",
                 font=get_font(30),
                 base_color=(235, 235, 235),
                 hovering_color=(80, 220, 130),
@@ -513,7 +517,7 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
 
             botao_quit = Button(
                 image=img_sair_jogo,
-                pos=(centro_x, painel_rect.top + int(painel_h * 0.86)),
+                pos=(centro_x, painel_rect.top + int(painel_h * 0.87)),
                 text_input="",
                 font=get_font(30),
                 base_color=(235, 235, 235),
