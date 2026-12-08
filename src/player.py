@@ -215,33 +215,31 @@ class Player:
             self.pulos_restantes = self.pulos_restantes_max  # Permite pular infinitamente se o debug estiver ativado
 
         teclas = pygame.key.get_pressed()
-        dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
+        botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
 
-        pulou_agora = False
+        dir_x = (
+            int(controle_pressionado(CONTROLES["direita"], teclas, botoes_mouse) or teclas[pygame.K_RIGHT])
+            - int(controle_pressionado(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
+        )
 
-        if self.em_cutscene:
-            dir_x = self.dir_cutscene
-        else:
-            if self.keydown == pygame.K_SPACE:
+        if not self.em_cutscene:
+            if evento_acionou_controle(CONTROLES["pular"], self.keydown, self.mouseDown):
                 pulou_agora = self.pular(dt)
                 if pulou_agora and self.na_escada:
                     self.na_escada = False
-            elif self.keydown == pygame.K_f or self.mouseDown == 1:
+            elif evento_acionou_controle(CONTROLES["ataque"], self.keydown, self.mouseDown):
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
                 if self.scene and self.scene.sfx:
-                    print("tocando som de espada")
                     self.scene.sfx.tocar_espada()
 
-        subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
-        descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
+        subindo = controle_pressionado(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
+        descendo = controle_pressionado(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
 
         self.vel_x = dir_x * self.velocidade
 
         if dir_x != 0:
             self.last_dir_x = dir_x
-
-
 
 
         # Sincroniza estado da escada com a máquina de estados

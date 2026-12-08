@@ -9,6 +9,8 @@ DT_MAX = {
     20: 1/20,   # Aproximadamente 50 ms por frame
 }
 
+
+
 # --- Configurações Gerais ---
 LARGURA_TELA = 1200
 ALTURA_TELA = 22*24
@@ -17,6 +19,87 @@ FPS = 60
 TILE_SIZE = 32 
 SALA_LARGURA_TILES = 42
 SALA_ALTURA_TILES = 20
+
+import pygame
+
+# Dicionário global com as teclas atuais do jogo
+import pygame
+
+# Cada controle é representado por (tipo, codigo):
+# ("teclado", pygame.K_...) ou ("mouse", numero_botao)
+CONTROLES = {
+    "esquerda": ("teclado", pygame.K_a),
+    "direita": ("teclado", pygame.K_d),
+    "pular": ("teclado", pygame.K_SPACE),
+    "subir": ("teclado", pygame.K_w),
+    "descer": ("teclado", pygame.K_s),
+    "ataque": ("mouse", 1),
+    "interagir": ("teclado", pygame.K_e),
+    "curar": ("teclado", pygame.K_q),
+    "mapa": ("teclado", pygame.K_m),
+}
+
+NOMES_ACOES = [
+    ("esquerda", "Mover para Esquerda"),
+    ("direita", "Mover para Direita"),
+    ("pular", "Pular / Pulo Duplo"),
+    ("subir", "Subir Escada"),
+    ("descer", "Descer Escada"),
+    ("ataque", "Atacar"),
+    ("interagir", "Interagir / Entrar na Porta"),
+    ("curar", "Usar Nigiri (Cura)"),
+    ("mapa", "Minimapa Completo"),
+]
+
+NOMES_BOTOES_MOUSE = {
+    1: "MOUSE ESQ",
+    2: "MOUSE MEIO",
+    3: "MOUSE DIR",
+    4: "SCROLL CIMA",
+    5: "SCROLL BAIXO",
+    6: "MOUSE EXTRA 1",
+    7: "MOUSE EXTRA 2",
+}
+
+
+def nome_controle(binding) -> str:
+    """Converte ('teclado', code) ou ('mouse', btn) em texto legível."""
+    # Compatibilidade caso ainda exista algum int antigo salvo
+    if isinstance(binding, int):
+        return pygame.key.name(binding).upper()
+
+    tipo, codigo = binding
+    if tipo == "mouse":
+        return NOMES_BOTOES_MOUSE.get(codigo, f"MOUSE BTN {codigo}")
+    return pygame.key.name(codigo).upper()
+
+
+def controle_pressionado(binding, teclas_estado, botoes_mouse_estado) -> bool:
+    """Verifica se a tecla ou botão do mouse configurado está segurado neste frame."""
+    if isinstance(binding, int):
+        return bool(teclas_estado[binding])
+
+    tipo, codigo = binding
+    if tipo == "mouse":
+        # pygame.mouse.get_pressed(num_buttons=5) é indexado a partir de 0 (botão 1 -> índice 0)
+        idx = codigo - 1
+        return 0 <= idx < len(botoes_mouse_estado) and bool(botoes_mouse_estado[idx])
+    return bool(teclas_estado[codigo])
+
+
+def evento_acionou_controle(binding, keydown, mouse_down: int) -> bool:
+    """Verifica se o evento pontual (keydown ou clique) corresponde ao controle configurado."""
+    if isinstance(binding, int):
+        return keydown == binding
+
+    tipo, codigo = binding
+    if tipo == "mouse":
+        return mouse_down == codigo
+    return keydown == codigo
+
+def nome_tecla(keycode: int) -> str:
+    """Converte o código do Pygame (ex: pygame.K_SPACE) em texto (ex: 'SPACE')."""
+    return pygame.key.name(keycode).upper()
 
 # Cores
 COR_FUNDO = (80, 144, 200)

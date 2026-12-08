@@ -2,7 +2,6 @@ from datetime import datetime
 import os
 import pickle
 
-
 class SaveLoadSystem:
     def __init__(self, file_extension=".pkl", save_folder="saves"):
         self.file_extension = (
@@ -13,6 +12,27 @@ class SaveLoadSystem:
 
     def _caminho_slot(self, slot: int) -> str:
         return os.path.join(self.save_folder, f"slot_{slot}{self.file_extension}")
+
+    def _caminho_config(self) -> str:
+        return os.path.join(self.save_folder, f"config{self.file_extension}")
+
+    def salvar_config(self, controles: dict):
+        dados = {
+            "controles": dict(controles),
+            "salvo_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
+        }
+        with open(self._caminho_config(), "wb") as arquivo:
+            pickle.dump(dados, arquivo)
+
+    def carregar_config(self) -> dict | None:
+        caminho = self._caminho_config()
+        if not os.path.exists(caminho):
+            return None
+        try:
+            with open(caminho, "rb") as arquivo:
+                return pickle.load(arquivo)
+        except (OSError, pickle.PickleError, EOFError):
+            return None
 
     def existe_slot(self, slot: int) -> bool:
         return os.path.exists(self._caminho_slot(slot))

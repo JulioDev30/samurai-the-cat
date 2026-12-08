@@ -272,17 +272,18 @@ class Scene:
         if self.jogador is None or self.em_cutscene():
             return
 
-        if self.keydown == pygame.K_m:
-            self.mostrar_mapa_completo = not self.mostrar_mapa_completo
-        elif self.keydown == pygame.K_r:
-            from sala import GeradorMapaDeadCells
-
-            print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
-            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
-            self.salas = gerador.gerar()
-            self._reiniciar_estado_cena()
+        
         if pygame.key.get_mods() & pygame.KMOD_SHIFT:
-            if self.keydown == pygame.K_c:
+            if self.keydown == pygame.K_m:
+                self.mostrar_mapa_completo = not self.mostrar_mapa_completo
+            elif self.keydown == pygame.K_r:
+                from sala import GeradorMapaDeadCells
+            
+                print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
+                gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
+                self.salas = gerador.gerar()
+                self._reiniciar_estado_cena()
+            elif self.keydown == pygame.K_c:
                 self.Coletables_colision_debug = not self.Coletables_colision_debug
             elif self.keydown == pygame.K_p:
                 self.All_colision_debug = not self.All_colision_debug
@@ -370,7 +371,8 @@ class Scene:
             sala_atual = self.salas.get(coord_atual)
 
             teclas_interacao = pygame.key.get_pressed()
-            interagindo = teclas_interacao[pygame.K_e] or teclas_interacao[pygame.K_w]
+            botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
+            interagindo = controle_pressionado(CONTROLES["interagir"], teclas_interacao, botoes_mouse) or controle_pressionado(CONTROLES["subir"], teclas_interacao, botoes_mouse)
 
             if interagindo:
                 for portal in self.spawn_portal:

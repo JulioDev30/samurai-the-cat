@@ -109,7 +109,15 @@ def main():
     musica.atualizar(mapa.fase)
 
     scene = Scene(salas, sfx=sfx)
+
+    #Salva os controles que o jogador escolheu
     gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
+ 
+    config_salva = gerenciador_saves.carregar_config()
+    if isinstance(config_salva, dict) and "controles" in config_salva:
+        for acao, binding in config_salva["controles"].items():
+            if acao in CONTROLES and isinstance(binding, (tuple, int)):
+                CONTROLES[acao] = binding
 
     escolha_save = telas.main_menu(
         shader, clock, gerenciador_saves, sfx=sfx, musica=musica
@@ -170,8 +178,7 @@ def main():
             elif evento.type == pygame.WINDOWMOVED:
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
-                scene.keydown = evento.key
-                if evento.key == pygame.K_q and scene.jogador:
+                if evento_acionou_controle(CONTROLES["curar"], evento.key, 0) and scene.jogador:
                     scene.jogador.usar_nigiri()
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
@@ -194,6 +201,8 @@ def main():
                             save_inicial_registrado = False
             elif evento.type == pygame.MOUSEBUTTONDOWN:
                 scene.mouseDown = evento.button
+                if evento_acionou_controle(CONTROLES["curar"], None, evento.button) and scene.jogador:
+                    scene.jogador.usar_nigiri()
 
         if scene.final:
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
