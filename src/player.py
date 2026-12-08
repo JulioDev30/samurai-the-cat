@@ -18,14 +18,14 @@ import arte_e_animacao.spritesheet as spritesheet
 class PlayerStates(Enum):
     IDLE         = 0
     INIT_WALKING = 1
-    WALKING      = 2
-    RUNNING      = 3
-    DAMAGED      = 4
-    ATTACKING    = 5
-    JUMPING      = 6
-    FALLING      = 7
-    CLIMBING     = 8
-
+    WALKING   = 2
+    RUNNING   = 3
+    DAMAGED   = 4
+    ATTACKING = 5
+    JUMPING   = 6
+    FALLING   = 7
+    CLIMBING  = 8
+    DIED      = 9
 
 class Player:
     def __init__(self, x, y):
@@ -35,6 +35,7 @@ class Player:
         self.invencivel: bool = False
         self.timer_invencivel: float = 0.0
         self.duracao_invencivel: float = 0.6
+        self.bonus_dano = 0
         self.moedas = 0
         self.manekinekos = 0
         self.nigiris = 0
@@ -127,6 +128,7 @@ class Player:
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1),
+            "died": Animation(sprite_sheet.get_animation_frames(0, 85*3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
         }
 
         self.tempo_inicio_andar = 0.0
@@ -136,6 +138,10 @@ class Player:
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
+        
+        
+        self.morte_contador = 0.0  # Contador para controlar o tempo de morte do jogador
+        self.morte_duracao = 1.0  # Duração em segundos antes de reiniciar a cena após a morte
 
         self.particulas = SistemaParticulas()
 
@@ -183,6 +189,8 @@ class Player:
         self.vivo = self.vida > 0
         self.invencivel = True
         self.timer_invencivel = self.duracao_invencivel
+        if not self.vivo:
+            self.estado = PlayerStates.DIED
 
         self.particulas.emitir_dano(self.rect.centerx, self.rect.centery, quantidade=20)
         if self.scene and self.scene.sfx:
@@ -249,18 +257,23 @@ class Player:
             self.pulos_restantes = self.pulos_restantes_max
 
         teclas = pygame.key.get_pressed()
-        dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
+        botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
+
+        dir_x = (
+            int(controle_pressionado(CONTROLES["direita"], teclas, botoes_mouse) or teclas[pygame.K_RIGHT])
+            - int(controle_pressionado(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
+        )
 
         pulou_agora = False
 
         if self.em_cutscene:
             dir_x = self.dir_cutscene
         else:
-            if self.keydown == pygame.K_SPACE:
+            if evento_acionou_controle(CONTROLES["pular"], self.keydown, self.mouseDown):
                 pulou_agora = self.pular(dt)
                 if pulou_agora and self.na_escada:
                     self.na_escada = False
-            elif self.keydown == pygame.K_f or self.mouseDown == 1:
+            elif evento_acionou_controle(CONTROLES["ataque"], self.keydown, self.mouseDown):
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
 
@@ -276,13 +289,14 @@ class Player:
 
         self.particulas.atualizar(dt)
 
-        subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
-        descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
+        subindo = controle_pressionado(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
+        descendo = controle_pressionado(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
 
         self.vel_x = dir_x * self.velocidade
 
         if dir_x != 0 and not self.dando_dash:
             self.last_dir_x = dir_x
+
 
         # Sincroniza estado da escada com a máquina de estados
         if self.na_escada:
@@ -293,6 +307,15 @@ class Player:
         self.current_animation.paused = False
 
         match self.estado:
+            
+            case PlayerStates.DIED:
+                self.current_animation = self.animations["died"]
+                
+                self.morte_contador += dt
+                if self.morte_contador >= self.morte_duracao:
+                    self.morte_contador = 0.0
+                    self.scene.morte = True  # Sinaliza que o jogador morreu e a cena deve ser reiniciada
+            
             case PlayerStates.CLIMBING:
                 if subindo:
                     nova_animacao = self.animations["climbing"]
@@ -539,3 +562,18 @@ class Player:
         if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
             rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
             pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
+
+    def usar_nigiri(self, percentual_cura=10):
+        if self.nigiris <= 0:
+            print("Sem nigiris restantes")
+            return False
+        if self.vida == self.vida_maxima:
+            print("Vida já está cheia")
+            return False
+        else:
+            self.nigiris -= 1
+            cura = int(self.vida_maxima * percentual_cura) // 100
+            self.vida = min(self.vida_maxima, self.vida + cura)
+            print(f"Nigiri consumido! + {cura} HP! {self.nigiris} restantes")
+            self.scene.sfx.tocar_nigiri()#type:ignore
+            return True

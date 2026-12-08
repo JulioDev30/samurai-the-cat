@@ -28,14 +28,11 @@ void main() {
 }
 """
 
-FRAG_FASE_0 = """
+
+FRAG_SEM_SHADER = """
 #version 330 core
 
 uniform sampler2D tex;
-uniform float time;
-uniform float intensidade;
-uniform vec2 resolucao;
-
 in vec2 uvs;
 out vec4 f_color;
 
@@ -213,18 +210,22 @@ in vec2 uvs;
 out vec4 f_color;
 
 void main() {
-    vec2 sample_pos = vec2(
-        uvs.x + sin(uvs.y * 16.0 + time * 0.03) * 0.04 * intensidade,
-        uvs.y
+    vec4 cor = texture(tex, uvs);
+
+    // Tom avermelhado bem discreto
+    vec3 vermelho_discreto = vec3(
+        min(1.0, cor.r * 1.05),
+        cor.g * 0.86,
+        cor.b * 0.86
     );
-    vec4 cor = texture(tex, sample_pos);
-    vec3 tint = vec3(cor.r * 1.2, cor.g * 0.85, cor.b * 0.85);
-    f_color = vec4(mix(cor.rgb, tint, intensidade), 1.0);
+
+    f_color = vec4(mix(cor.rgb, vermelho_discreto, intensidade), cor.a);
 }
 """
 
 SHADERS_POR_FASE = {
-    0: FRAG_FASE_0,
+    -1: FRAG_SEM_SHADER,
+    0: FRAG_FASE_1,
     1: FRAG_FASE_1,
     2: FRAG_FASE_2,
     3: FRAG_FASE_3,
@@ -344,13 +345,15 @@ class ShaderManager:
         self.ctx.clear(0.0, 0.0, 0.0, 1.0)
         frame_tex = self._surf_to_texture(self.display)
         frame_tex.use(0)
+        
+        efetivamente_ativo = bool(ativo) and fase != -1
 
         if "tex" in program:
             program["tex"] = 0
         if "time" in program:
             program["time"] = float(tempo)
         if "intensidade" in program:
-            program["intensidade"] = float(intensidade) if ativo else 0.0
+            program["intensidade"] = float(intensidade) if efetivamente_ativo else 0.0
         if "jogador_uv" in program:
             program["jogador_uv"] = (self._luz_uv_suave[0], self._luz_uv_suave[1])
         if "resolucao" in program:
