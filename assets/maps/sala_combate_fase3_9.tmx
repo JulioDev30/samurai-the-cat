@@ -56,7 +56,7 @@
 </data>
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="1" name="bau" type="coletavel" x="1152.01" y="96.3883"/>
+  <object id="1" name="bau" type="coletavel" x="1181.08" y="135.148"/>
   <object id="2" name="nigiri" type="coletavel" x="46.2408" y="92.4816"/>
   <object id="3" name="moeda" type="coletavel" x="320.842" y="95.8248">
    <capsule/>
