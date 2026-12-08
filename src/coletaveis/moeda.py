@@ -14,6 +14,9 @@ class Moeda(Coletavel):
 
         super().coletar()  # Chama o método coletar da classe base para marcar como coletado
 
+        if self.scene and hasattr(self.scene, "particulas") and self.scene.particulas:
+                    self.scene.particulas.emitir_coleta_moeda(self.rect.centerx, self.rect.centery)
+
         if self.scene and self.scene.sfx:
             self.scene.sfx.tocar_moeda()
 
@@ -23,4 +26,3 @@ class Moeda(Coletavel):
         if hasattr(self.scene.jogador, 'moedas'):
             self.scene.jogador.moedas += self.valor # type: ignore
             print(f"Moeda coletada! Valor: {self.valor}. Total de moedas: {self.scene.jogador.moedas}")# type: ignore
-            

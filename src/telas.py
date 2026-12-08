@@ -248,16 +248,16 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
     img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png") 
 
     padrao_controles = {
-        "esquerda": ("teclado", pygame.K_a),
-        "direita": ("teclado", pygame.K_d),
-        "pular": ("teclado", pygame.K_SPACE),
-        "subir": ("teclado", pygame.K_w),
-        "descer": ("teclado", pygame.K_s),
-        "ataque": ("mouse", 1),
-        "interagir": ("teclado", pygame.K_e),
-        "curar": ("teclado", pygame.K_q),
-        "mapa": ("teclado", pygame.K_m),
-    }
+    "esquerda": ("teclado", pygame.K_a),
+    "direita": ("teclado", pygame.K_d),
+    "pular": ("teclado", pygame.K_SPACE),
+    "subir": ("teclado", pygame.K_w),
+    "descer": ("teclado", pygame.K_s),
+    "ataque": ("mouse", 1),
+    "dash": ("teclado", pygame.K_LSHIFT),
+    "interagir": ("teclado", pygame.K_e),
+    "curar": ("teclado", pygame.K_q),
+}
 
     while True:
         clock.tick(60)

@@ -130,7 +130,8 @@ class Sala:
             ty = SALA_ALTURA_TILES - 2
 
             if ty < len(self.grid) and tx < len(self.grid[ty]):
-                self.grid[ty][tx] = TILE_SAIDA if self.tipo == TipoSala.SAIDA else TILE_PORTAL
+                if self.tmx_data is None:
+                    self.grid[ty][tx] = TILE_SAIDA if self.tipo == TipoSala.SAIDA else TILE_PORTAL
                 self.tem_portal = True
                 self.pos_portal = (tx, ty)
 

@@ -4,7 +4,19 @@ import pygame
 
 
 class Particula:
-    def __init__(self, x: float, y: float, vx: float, vy: float, cor: tuple, tamanho: float, vida: float, gravidade: float = 450.0):
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        cor: tuple,
+        tamanho: float,
+        vida: float,
+        gravidade: float = 450.0,
+        tipo: str = "quadrado",
+        arrasto: float = 1.0,
+    ):
         self.x = x
         self.y = y
         self.vx = vx
@@ -15,6 +27,8 @@ class Particula:
         self.vida_max = vida
         self.vida = vida
         self.gravidade = gravidade
+        self.tipo = tipo
+        self.arrasto = arrasto
 
     def atualizar(self, dt: float) -> bool:
         """Atualiza posição e tempo de vida. Retorna False quando a partícula morre."""
@@ -22,23 +36,52 @@ class Particula:
         if self.vida <= 0:
             return False
 
-        self.vy += self.gravidade * dt
+        self.vx *= self.arrasto
+        self.vy = self.vy * self.arrasto + self.gravidade * dt
         self.x += self.vx * dt
         self.y += self.vy * dt
 
-        # Encolhe gradualmente conforme perde vida
         proporcao = max(0.0, self.vida / self.vida_max)
-        self.tamanho = max(1.0, self.tamanho_inicial * proporcao)
+        if self.tipo == "anel":
+            # O anel cresce conforme perde vida
+            self.tamanho = self.tamanho_inicial + (1.0 - proporcao) * 28.0
+        else:
+            self.tamanho = max(1.0, self.tamanho_inicial * proporcao)
         return True
 
     def desenhar(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
         proporcao = max(0.0, self.vida / self.vida_max)
         alpha = int(255 * proporcao)
-        lado = int(self.tamanho)
+        px = int(self.x - cam_x)
+        py = int(self.y - cam_y)
 
+        if self.tipo == "anel":
+            raio = max(2, int(self.tamanho))
+            tam = raio * 2 + 4
+            centro = tam // 2
+            surf = pygame.Surface((tam, tam), pygame.SRCALPHA)
+            pygame.draw.circle(surf, (*self.cor[:3], int(alpha * 0.85)), (centro, centro), raio, 2)
+            tela.blit(surf, (px - centro, py - centro))
+            return
+
+        if self.tipo == "estrela":
+            raio = max(2, int(self.tamanho))
+            tam = raio * 2 + 2
+            centro = tam // 2
+            surf = pygame.Surface((tam, tam), pygame.SRCALPHA)
+            cor_alpha = (*self.cor[:3], alpha)
+
+            # Cruz principal + brilho central branco
+            pygame.draw.line(surf, cor_alpha, (centro - raio, centro), (centro + raio, centro), 1)
+            pygame.draw.line(surf, cor_alpha, (centro, centro - raio), (centro, centro + raio), 1)
+            pygame.draw.circle(surf, (255, 255, 245, alpha), (centro, centro), 1)
+            tela.blit(surf, (px - centro, py - centro))
+            return
+
+        lado = int(self.tamanho)
         surf = pygame.Surface((lado, lado), pygame.SRCALPHA)
         surf.fill((*self.cor[:3], alpha))
-        tela.blit(surf, (int(self.x - cam_x - lado / 2), int(self.y - cam_y - lado / 2)))
+        tela.blit(surf, (int(px - lado / 2), int(py - lado / 2)))
 
 
 class SistemaParticulas:
@@ -46,7 +89,6 @@ class SistemaParticulas:
         self.particulas: list[Particula] = []
 
     def emitir_cortes(self, x: float, y: float, direcao: int = 1, quantidade: int = 12):
-
         cores_corte = [
             (255, 250, 220),  # Branco quente
             (255, 215, 110),  # Dourado
@@ -92,7 +134,6 @@ class SistemaParticulas:
             )
 
     def emitir_dano(self, x: float, y: float, quantidade: int = 18):
-
         cores_dano = [
             (235, 45, 45),   # Vermelho vivo
             (180, 20, 30),   # Vermelho escuro
@@ -112,6 +153,57 @@ class SistemaParticulas:
 
             self.particulas.append(
                 Particula(x, y, vx, vy, cor, tamanho, vida, gravidade=520.0)
+            )
+
+    def emitir_coleta_moeda(self, x: float, y: float, quantidade: int = 18):
+        """Efeito de coleta: anel de luz dourada + explosão ascendente de estrelinhas e faíscas."""
+        cores_ouro = [
+            (255, 250, 200),  # Flash branco-dourado
+            (255, 225, 80),   # Ouro brilhante
+            (245, 185, 35),   # Ouro intenso
+            (215, 140, 20),   # Âmbar/bronze
+        ]
+
+        # 1. Anel de luz que expande rápido no ponto da coleta
+        self.particulas.append(
+            Particula(
+                x=x,
+                y=y,
+                vx=0.0,
+                vy=0.0,
+                cor=(255, 235, 110),
+                tamanho=4.0,
+                vida=0.26,
+                gravidade=0.0,
+                tipo="anel",
+            )
+        )
+
+        # 2. Explosão radial que sobe em fonte e desacelera no ar
+        for i in range(quantidade):
+            angulo = (math.tau / quantidade) * i + random.uniform(-0.2, 0.2)
+            velocidade = random.uniform(80.0, 190.0)
+            vx = math.cos(angulo) * velocidade
+            vy = math.sin(angulo) * velocidade - random.uniform(60.0, 130.0)
+
+            cor = random.choice(cores_ouro)
+            tipo = "estrela" if i % 2 == 0 else "quadrado"
+            tamanho = random.uniform(4.0, 6.5) if tipo == "estrela" else random.uniform(3.0, 5.0)
+            vida = random.uniform(0.32, 0.55)
+
+            self.particulas.append(
+                Particula(
+                    x=x,
+                    y=y,
+                    vx=vx,
+                    vy=vy,
+                    cor=cor,
+                    tamanho=tamanho,
+                    vida=vida,
+                    gravidade=190.0,
+                    tipo=tipo,
+                    arrasto=0.94,
+                )
             )
 
     def atualizar(self, dt: float):

@@ -138,8 +138,8 @@ class Player:
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
-        
-        
+
+
         self.morte_contador = 0.0  # Contador para controlar o tempo de morte do jogador
         self.morte_duracao = 1.0  # Duração em segundos antes de reiniciar a cena após a morte
 
@@ -196,6 +196,12 @@ class Player:
         if self.scene and self.scene.sfx:
             self.scene.sfx.tocar_dano()
 
+        if self.scene:
+            if hasattr(self.scene, "aplicar_hitstop"):
+                self.scene.aplicar_hitstop(0.09)
+            if hasattr(self.scene, "aplicar_screen_shake"):
+                self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
+
         if not self.vivo and self.scene:
             self.scene.morte = True
 
@@ -236,7 +242,7 @@ class Player:
                 self.rastros_dash.remove(rastro)
 
         if not self.em_cutscene:
-            if self.keydown in (pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_k):
+            if controle_pressionado(CONTROLES["dash"], self.keydown, self.mouseDown):
                 self.iniciar_dash()
 
         if self.invencivel:
@@ -260,8 +266,8 @@ class Player:
         botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
 
         dir_x = (
-            int(controle_pressionado(CONTROLES["direita"], teclas, botoes_mouse) or teclas[pygame.K_RIGHT])
-            - int(controle_pressionado(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
+            int(controle_pressionando(CONTROLES["direita"], teclas, botoes_mouse) or teclas[pygame.K_RIGHT])
+            - int(controle_pressionando(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
         )
 
         pulou_agora = False
@@ -269,11 +275,11 @@ class Player:
         if self.em_cutscene:
             dir_x = self.dir_cutscene
         else:
-            if evento_acionou_controle(CONTROLES["pular"], self.keydown, self.mouseDown):
+            if controle_pressionado(CONTROLES["pular"], self.keydown, self.mouseDown):
                 pulou_agora = self.pular(dt)
                 if pulou_agora and self.na_escada:
                     self.na_escada = False
-            elif evento_acionou_controle(CONTROLES["ataque"], self.keydown, self.mouseDown):
+            elif controle_pressionado(CONTROLES["ataque"], self.keydown, self.mouseDown):
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
 
@@ -289,8 +295,8 @@ class Player:
 
         self.particulas.atualizar(dt)
 
-        subindo = controle_pressionado(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
-        descendo = controle_pressionado(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
+        subindo = controle_pressionando(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
+        descendo = controle_pressionando(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
 
         self.vel_x = dir_x * self.velocidade
 
@@ -307,15 +313,15 @@ class Player:
         self.current_animation.paused = False
 
         match self.estado:
-            
+
             case PlayerStates.DIED:
                 self.current_animation = self.animations["died"]
-                
+
                 self.morte_contador += dt
                 if self.morte_contador >= self.morte_duracao:
                     self.morte_contador = 0.0
                     self.scene.morte = True  # Sinaliza que o jogador morreu e a cena deve ser reiniciada
-            
+
             case PlayerStates.CLIMBING:
                 if subindo:
                     nova_animacao = self.animations["climbing"]

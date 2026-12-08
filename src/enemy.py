@@ -74,7 +74,7 @@ class Enemy:
         self.atacou = False  # Flag para indicar se o inimigo atacou recentemente
         
         
-        self.raio_perceguicao = 500  # Raio de percepção do inimigo em pixels
+        self.raio_perceguicao = 320  # Raio de percepção do inimigo em pixels
         self.perto = False  # Flag para indicar se o jogador está próximo do inimigo
         self.distancia_parada = 30
         
@@ -140,7 +140,7 @@ class Enemy:
         chao = [
             tile_rect
             for tipo, tile_rect, sala, _, _ in tiles
-            if tipo > 0 and tipo not in sala.tiles_especiais["todos"]
+            if tipo > 0 and (tipo not in sala.tiles_especiais["todos"] or tipo in sala.tiles_especiais["espinho"])
         ]
 
         pe_y = self.rect.bottom
@@ -169,7 +169,7 @@ class Enemy:
 
         for tipo, tile_rect, sala, tx, ty in tiles:
             T_especiais = sala.tiles_especiais
-            if tipo > 0 and tipo not in T_especiais["todos"] and self.rect.colliderect(tile_rect):
+            if tipo > 0 and (tipo not in T_especiais["todos"] or tipo in T_especiais["espinho"]) and self.rect.colliderect(tile_rect):
                 if self.vel_x > 0:
                     self.rect.right = tile_rect.left
                 elif self.vel_x < 0:

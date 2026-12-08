@@ -14,6 +14,7 @@ import random
 from spawn import SpawnPoint
 from portal import Portal
 from npc import NPC
+from particulas import SistemaParticulas
 
 import enemy
 from player import Player
@@ -48,6 +49,7 @@ class Scene:
         self.npcs: list[NPC] = []
         self.entidades: list[Player | enemy.Enemy | NPC] = [self.jogador]
         self.coletaveis: list[Coletavel | None] = []
+        self.particulas = SistemaParticulas()
 
         self.cutscene_atual: Cutscene | None = None
 
@@ -73,6 +75,13 @@ class Scene:
 
         self.shader_ativo = True
         self.intensidade_shader = 1.0
+        self.hitstop_timer = 0.0
+
+        self.shake_timer = 0.0
+        self.shake_duracao = 0.0
+        self.shake_intensidade = 0.0
+        self.shake_offset_x = 0
+        self.shake_offset_y = 0
 
         self._gerar_objetos_tmx()
 
@@ -84,6 +93,32 @@ class Scene:
 
     def em_cutscene(self) -> bool:
         return self.cutscene_atual is not None and self.cutscene_atual.ativa
+
+    def aplicar_hitstop(self, duracao: float = 0.09):
+        # Congela o mundo por alugns milissegundos
+        self.hitstop_timer = max(self.hitstop_timer, duracao)
+
+    def aplicar_screen_shake(self, intensidade: float = 8.0, duracao: float = 0.18):
+        # Aplica tremor de camera
+        if intensidade >= self.shake_intensidade or self.shake_timer <= 0.0:
+            self.shake_intensidade = intensidade
+        self.shake_duracao = max(self.shake_duracao, duracao)
+        self.shake_timer = max(self.shake_timer, duracao)
+
+    def _atualizar_screen_shake(self, dt: float):
+        if self.shake_timer <= 0.0:
+            self.shake_timer = 0.0
+            self.shake_intensidade = 0.0
+            self.shake_offset_x = 0
+            self.shake_offset_y = 0
+            return
+
+        self.shake_timer = max(0.0, self.shake_timer - dt)
+        fator = self.shake_timer / max(self.shake_duracao, 0.001)
+        amplitude_atual = self.shake_intensidade * fator
+
+        self.shake_offset_x = int(round(random.uniform(-amplitude_atual, amplitude_atual)))
+        self.shake_offset_y = int(round(random.uniform(-amplitude_atual, amplitude_atual)))
 
     def encaixar_jogador_no_chao(self, margem_tiles: int = 4):
         if self.jogador is None:
@@ -263,6 +298,12 @@ class Scene:
         self.spawn_enemies.clear()
         self.npcs.clear()
         self.coletaveis.clear()
+        self.particulas.particulas.clear()
+        self.hitstop_timer = 0.0
+        self.shake_timer = 0.0
+        self.shake_intensidade = 0.0
+        self.shake_offset_x = 0
+        self.shake_offset_y = 0
         self.cutscene_atual = None
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
@@ -273,13 +314,12 @@ class Scene:
         if self.jogador is None or self.em_cutscene():
             return
 
-        
         if pygame.key.get_mods() & pygame.KMOD_SHIFT:
             if self.keydown == pygame.K_m:
                 self.mostrar_mapa_completo = not self.mostrar_mapa_completo
             elif self.keydown == pygame.K_r:
                 from sala import GeradorMapaDeadCells
-            
+
                 print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
                 gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
                 self.salas = gerador.gerar()
@@ -314,6 +354,14 @@ class Scene:
 
     def atualizar(self, dt):
         if self.jogador is None:
+            return
+
+        self._atualizar_screen_shake(dt)
+        if self.hitstop_timer > 0.0:
+            self.hitstop_timer = max(0.0, self.hitstop_timer - dt)
+            self.update_camera(dt)
+            self.keydown = None
+            self.mouseDown = 0
             return
 
         if self.cutscene_atual is not None and self.cutscene_atual.ativa:
@@ -357,23 +405,27 @@ class Scene:
                 if not self.em_cutscene():
                     coletavel.atualizar(dt)
 
+        self.particulas.atualizar(dt)
+
         self.jogador.keydown = None if self.em_cutscene() else self.keydown
         self.jogador.mouseDown = 0 if self.em_cutscene() else self.mouseDown
 
         self.Keyboard()
 
-        self.update_camera()
-
+        keydown, mouse_down = self.keydown, self.mouseDown
         self.keydown = None
         self.mouseDown = 0
+
+        self.update_camera()
 
         if not self.em_cutscene():
             coord_atual = self.jogador.sala_atual_coord()
             sala_atual = self.salas.get(coord_atual)
 
-            teclas_interacao = pygame.key.get_pressed()
-            botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
-            interagindo = controle_pressionado(CONTROLES["interagir"], teclas_interacao, botoes_mouse) or controle_pressionado(CONTROLES["subir"], teclas_interacao, botoes_mouse)
+            interagindo = (
+                controle_pressionado(CONTROLES["interagir"], keydown, mouse_down)
+                or controle_pressionado(CONTROLES["subir"], keydown, mouse_down)
+            )
 
             if interagindo:
                 for portal in self.spawn_portal:
@@ -641,6 +693,8 @@ class Scene:
             if coletavel is not None and not coletavel.coletado:
                 coletavel.draw(tela, cam_x, cam_y)
 
+        self.particulas.desenhar(tela, cam_x, cam_y)
+
         for spawn in self.spawn_enemies:
             if spawn is not None:
                 spawn.draw(tela, cam_x, cam_y)
@@ -704,8 +758,13 @@ class Scene:
         tx, ty = sala.pos_portal
         base_x = coord_destino[0] * SALA_LARGURA_TILES * TILE_SIZE
         base_y = coord_destino[1] * SALA_ALTURA_TILES * TILE_SIZE
-        jogador.pos_x = base_x + tx * TILE_SIZE + TILE_SIZE // 2
-        jogador.pos_y = base_y + (ty + 1) * TILE_SIZE
+        linha_chao = ty if sala.grid[ty][tx] > 0 else ty + 1
+        jogador.rect.midbottom = (
+            base_x + tx * TILE_SIZE + TILE_SIZE // 2,
+            base_y + linha_chao * TILE_SIZE,
+        )
+        jogador.pos_x = float(jogador.rect.x)
+        jogador.pos_y = float(jogador.rect.y)
         jogador.vel_x = 0
         jogador.vel_y = 0
         jogador.na_escada = False
@@ -736,4 +795,6 @@ class Scene:
 
     def desenhar(self, screen, dt):
         self.screen = screen
-        self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
+        cam_final_x = int(self.cam_x) + self.shake_offset_x
+        cam_final_y = int(self.cam_y) + self.shake_offset_y
+        self.desenhar_mundo(screen, self.salas, self.jogador, cam_final_x, cam_final_y, self.fonte)
