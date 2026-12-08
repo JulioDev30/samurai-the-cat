@@ -348,8 +348,8 @@ def main():
         parallax.desenhar(tela_mundo, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
         scene.desenhar(tela_mundo, dt)
 
-        raio_base = 0.16
-        suavidade_base = 0.08
+        raio_base = 0.24
+        suavidade_base = 0.24
         tem_tocha = bool(
             mapa.fase == 2
             and scene.jogador is not None

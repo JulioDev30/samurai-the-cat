@@ -213,6 +213,14 @@ class Player:
             self.pos_y = float(self.rect.y)
             self.take_damage(dano)
 
+    def _aplicar_perigo_tile_invertido(self, tile_rect, dano: int):
+        if self.rect.colliderect(tile_rect):
+            self.rect.top = tile_rect.bottom
+            self.vel_y = max(self.vel_y, 200.0)
+            self.dando_dash = False
+            self.pos_y = float(self.rect.y)
+            self.take_damage(dano)
+
     def iniciar_dash(self):
         if self.dando_dash or self.dash_cooldown_timer > 0.0:
             return False
@@ -462,6 +470,9 @@ class Player:
 
             elif (tipo in T_especiais["espinho"]) and self.rect.colliderect(tile_rect):
                 self._aplicar_perigo_tile(tile_rect, dano=1)
+
+            elif (tipo in T_especiais.get("espinho_invertido", ())) and self.rect.colliderect(tile_rect):
+                self._aplicar_perigo_tile_invertido(tile_rect, dano=1)
 
             elif (tipo in T_especiais.get("lava", ())) and self.rect.colliderect(tile_rect):
                 self._aplicar_perigo_tile(tile_rect, dano=3)
