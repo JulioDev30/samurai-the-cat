@@ -16,11 +16,21 @@ class SaveLoadSystem:
     def _caminho_config(self) -> str:
         return os.path.join(self.save_folder, f"config{self.file_extension}")
 
-    def salvar_config(self, controles: dict):
-        dados = {
-            "controles": dict(controles),
-            "salvo_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
-        }
+    def salvar_config(self, controles: dict | None = None, audio: dict | None = None):
+        dados = self.carregar_config() or {}
+        if not isinstance(dados, dict):
+            dados = {}
+
+        if controles is not None:
+            dados["controles"] = dict(controles)
+        if audio is not None:
+            dados["audio"] = {
+                "mestre": float(audio.get("mestre", 1.0)),
+                "musica": float(audio.get("musica", 0.2)),
+                "sfx": float(audio.get("sfx", 0.8)),
+            }
+
+        dados["salvo_em"] = datetime.now().strftime("%d/%m/%Y %H:%M")
         with open(self._caminho_config(), "wb") as arquivo:
             pickle.dump(dados, arquivo)
 
