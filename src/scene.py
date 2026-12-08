@@ -4,6 +4,7 @@ from coletaveis.nigiri import Nigiri
 from coletaveis.manekiNeko import ManekiNeko
 from coletaveis.bau import Bau
 from coletaveis.tocha import Tocha
+from coletaveis.loja import gerar_loja
 from cutscene import Cutscene
 import pygame
 import mapa
@@ -451,6 +452,7 @@ class Scene:
                 continue
 
             portal_encontrado_na_sala = False
+            spawns_itens_loja: list[tuple[float, float]] = []
 
             for obj in sala.tmx_data.objects:
                 x_mundo = obj.x + base_x
@@ -495,6 +497,9 @@ class Scene:
                     self.spawn_portal.append(portal)
                     portal_encontrado_na_sala = True
 
+                elif tipo_obj == "item":
+                    spawns_itens_loja.append((x_mundo, y_mundo))
+
                 elif tipo_obj == "coletavel":
                     if obj.name == "moeda":
                         coletavel = Moeda(x_mundo, y_mundo, 91, 93, valor=1)
@@ -528,6 +533,9 @@ class Scene:
 
                 if tipo_obj == "saida":
                     self.final = True
+
+            if spawns_itens_loja:
+                gerar_loja(self, spawns_itens_loja)
 
             if sala.tipo == TipoSala.SAIDA and not portal_encontrado_na_sala:
                 if sala.pos_portal:
