@@ -231,6 +231,12 @@ class Player:
                 self.scene.aplicar_hitstop(0.09)
             if hasattr(self.scene, "aplicar_screen_shake"):
                 self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
+                
+        self.vivo = self.vida > 0
+        self.invencivel = True
+        self.timer_invencivel = self.duracao_invencivel
+        if not self.vivo:
+            self.estado = PlayerStates.DIED
 
     def _aplicar_perigo_tile(self, tile_rect, dano: int):
         if self.rect.colliderect(tile_rect):
