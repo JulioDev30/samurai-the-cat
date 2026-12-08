@@ -43,10 +43,10 @@ def _apresentar_frame(shader, tela_ui, menu_surf: pygame.Surface):
 
 
 class SliderVolume:
-    def __init__(self, rotulo: str, x: int, y: int, largura: int = 340, valor: float = 1.0):
+    def __init__(self, rotulo: str, x: int, y: int, largura: int = 300, valor: float = 1.0):
         self.rotulo = rotulo
         self.valor = max(0.0, min(1.0, float(valor)))
-        self.trilho_rect = pygame.Rect(x - largura // 2, y, largura, 12)
+        self.trilho_rect = pygame.Rect(x - largura // 2 + 30, y, largura, 12)
         self.raio_knob = 12
         self.arrastando = False
 
@@ -124,8 +124,6 @@ def options(shader=None, clock=None, sfx=None, musica=None):
     painel_h = painel_rect.height
 
     img_voltar = _carregar_botao("assets/sprites/botoes/botao retornar tela inicial.png")
-    img_sair_jogo = _carregar_botao("assets/sprites/botoes/botao sair do jogo.png")
-    img_voltar_ao_menu = _carregar_botao("assets/sprites/botoes/botao voltar ao menu.png")
     img_controles = _carregar_botao("assets/sprites/botoes/botao controles.png")
     img_audio = _carregar_botao("assets/sprites/botoes/botao audio.png")
 
@@ -369,8 +367,11 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
-    painel_surf, painel_rect = _criar_painel_in_game(580, 0.60, 0.72)
 
+    altura_painel = int(ALTURA_TELA * 0.95)
+    painel_surf = _carregar_botao("assets/sprites/botoes/tela de configurações.png", altura_alvo=altura_painel)
+    painel_rect = painel_surf.get_rect(center=(centro_x + 45, int(ALTURA_TELA * 0.50)))
+    painel_h = painel_rect.height
     config_atual = gerenciador_saves.carregar_config() or {}
     audio_salvo = config_atual.get("audio", {}) if isinstance(config_atual, dict) else {}
 
@@ -378,14 +379,14 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves
     val_musica = getattr(musica, "volume_musica", audio_salvo.get("musica", 0.2))
     val_sfx = getattr(sfx, "volume_sfx", audio_salvo.get("sfx", 0.8))
 
-    slider_mestre = SliderVolume("Volume Mestre", centro_x, painel_rect.top + int(painel_rect.height * 0.30), valor=val_mestre)
-    slider_musica = SliderVolume("Música", centro_x, painel_rect.top + int(painel_rect.height * 0.48), valor=val_musica)
-    slider_sfx = SliderVolume("Efeitos (SFX)", centro_x, painel_rect.top + int(painel_rect.height * 0.66), valor=val_sfx)
+    slider_mestre = SliderVolume("Volume Mestre", centro_x, painel_rect.top + int(painel_h * 0.30), valor=val_mestre)
+    slider_musica = SliderVolume("Música", centro_x, painel_rect.top + int(painel_h * 0.48), valor=val_musica)
+    slider_sfx = SliderVolume("Efeitos (SFX)", centro_x, painel_rect.top + int(painel_h * 0.66), valor=val_sfx)
     sliders = (slider_mestre, slider_musica, slider_sfx)
 
     botao_voltar = Button(
         image=None,
-        pos=(centro_x, painel_rect.top + int(painel_rect.height * 0.87)),
+        pos=(centro_x, painel_rect.top + int(painel_h * 0.87)),
         text_input="Voltar",
         font=get_font(30),
         base_color=(235, 235, 235),
@@ -410,7 +411,7 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves
         menu_surf.fill((0, 0, 0, 0))
         menu_surf.blit(painel_surf, painel_rect.topleft)
 
-        titulo = get_font(34).render("ÁUDIO", True, (240, 240, 240))
+        titulo = get_font(34).render("", True, (240, 240, 240))
         menu_surf.blit(
             titulo,
             titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_rect.height * 0.13))),
