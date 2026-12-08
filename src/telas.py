@@ -279,7 +279,7 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
         botoes_teclas = []
 
         for idx, (chave, rotulo) in enumerate(NOMES_ACOES):
-            y_linha = y_inicio + idx * espacamento
+            y_linha = y_inicio + idx * espacamento - 40
 
             txt_acao = get_font(20).render(rotulo, True, (220, 220, 225))
             menu_surf.blit(txt_acao, (painel_rect.left + 75, y_linha - 10))
