@@ -11,17 +11,17 @@ RAIZ_PROJETO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 class GerenciarSFX:
     ARQUIVOS_SFX = {
-        "passo": ("assets/sounds/sound_effects/footstep_grass.wav"),
-        "moeda": ("assets/sounds/sound_effects/coin.wav"),
-        "pulo": ("assets/sounds/sound_effects/jump.wav"),
-        "espada": ("assets/sounds/sound_effects/attack_sword.wav"),
-        "nigiri": ("assets/sounds/sound_effects/nigiri.wav"),
-        "coletar_nigiri": ("assets/sounds/sound_effects/coleta_nigiri.wav"), 
-        "bau": ("assets/sounds/sound_effects/open_chest.wav"),
-        "portal": ("assets/sounds/sound_effects/portal.wav"),
-        "maneki neko": ("assets/sounds/sound_effects/maneki_neko.wav"),
-        "npc_voz": "assets/sounds/sound_effects/sans.wav",
-        "receber_dano": "assets/sounds/sound_effects/receber_dano.wav",
+        "passo":          {"arquivo": "assets/sounds/sound_effects/footstep_grass.wav", "volume": 0.45},
+        "moeda":          {"arquivo": "assets/sounds/sound_effects/coin.wav",           "volume": 0.40},
+        "pulo":           {"arquivo": "assets/sounds/sound_effects/jump.wav",           "volume": 0.45},
+        "espada":         {"arquivo": "assets/sounds/sound_effects/attack_sword.wav",   "volume": 0.25},
+        "nigiri":         {"arquivo": "assets/sounds/sound_effects/nigiri.wav",         "volume": 0.45},
+        "coletar_nigiri": {"arquivo": "assets/sounds/sound_effects/coleta_nigiri.wav",  "volume": 0.45},
+        "bau":            {"arquivo": "assets/sounds/sound_effects/open_chest.wav",     "volume": 0.35},
+        "portal":         {"arquivo": "assets/sounds/sound_effects/portal.wav",         "volume": 0.50},
+        "maneki neko":    {"arquivo": "assets/sounds/sound_effects/maneki_neko.wav",    "volume": 0.35},
+        "npc_voz":        {"arquivo": "assets/sounds/sound_effects/sans.wav",           "volume": 0.15},
+        "receber_dano":   {"arquivo": "assets/sounds/sound_effects/receber_dano.wav",   "volume": 0.50},
     }
 
     def __init__(self, volume_sfx: float = 1.0, volume_mestre: float = 1.0, num_canais: int = 16):
@@ -42,8 +42,8 @@ class GerenciarSFX:
         self.tempo_parado = 0.0
         self.tolerancia_parada = 0.08  # ignora micro-oscilações de 1 frame no chão
 
-        for chave, rel_path in self.ARQUIVOS_SFX.items():
-            caminho = os.path.normpath(os.path.join(RAIZ_PROJETO, rel_path))
+        for chave, dados in self.ARQUIVOS_SFX.items():
+            caminho = os.path.normpath(os.path.join(RAIZ_PROJETO, dados["arquivo"]))
             if os.path.exists(caminho):
                 self.sons[chave] = pygame.mixer.Sound(caminho)
             else:
@@ -60,8 +60,9 @@ class GerenciarSFX:
             self.volume_mestre = max(0.0, min(1.0, volume_mestre))
 
         volume_final = self.volume_sfx * self.volume_mestre
-        for som in self.sons.values():
-            som.set_volume(volume_final)
+        for chave, som in self.sons.items():
+            vol_individual = self.ARQUIVOS_SFX[chave]["volume"]
+            som.set_volume(max(0.0, min(1.0, volume_final * vol_individual)))
 
     def tocar(self, nome: str):
         som = self.sons.get(nome)
@@ -93,7 +94,7 @@ class GerenciarSFX:
 
     def tocar_maneki_neko(self):
         self.tocar("maneki neko")
-        
+
     def tocar_portal(self):
         self.tocar("portal")
 

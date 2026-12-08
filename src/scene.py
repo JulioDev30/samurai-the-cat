@@ -13,6 +13,7 @@ import random
 from spawn import SpawnPoint
 from portal import Portal
 from npc import NPC
+from particulas import SistemaParticulas
 
 import enemy
 from player import Player
@@ -47,6 +48,7 @@ class Scene:
         self.npcs: list[NPC] = []
         self.entidades: list[Player | enemy.Enemy | NPC] = [self.jogador]
         self.coletaveis: list[Coletavel | None] = []
+        self.particulas = SistemaParticulas()
 
         self.cutscene_atual: Cutscene | None = None
 
@@ -262,6 +264,7 @@ class Scene:
         self.spawn_enemies.clear()
         self.npcs.clear()
         self.coletaveis.clear()
+        self.particulas.particulas.clear()
         self.cutscene_atual = None
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
@@ -272,13 +275,12 @@ class Scene:
         if self.jogador is None or self.em_cutscene():
             return
 
-        
         if pygame.key.get_mods() & pygame.KMOD_SHIFT:
             if self.keydown == pygame.K_m:
                 self.mostrar_mapa_completo = not self.mostrar_mapa_completo
             elif self.keydown == pygame.K_r:
                 from sala import GeradorMapaDeadCells
-            
+
                 print(f"[INFO] A reiniciar o mapa da Fase {mapa.fase}...")
                 gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
                 self.salas = gerador.gerar()
@@ -355,6 +357,8 @@ class Scene:
                         coletavel.scene = self
                 if not self.em_cutscene():
                     coletavel.atualizar(dt)
+
+        self.particulas.atualizar(dt)
 
         self.jogador.keydown = None if self.em_cutscene() else self.keydown
         self.jogador.mouseDown = 0 if self.em_cutscene() else self.mouseDown
@@ -632,6 +636,8 @@ class Scene:
         for coletavel in self.coletaveis:
             if coletavel is not None and not coletavel.coletado:
                 coletavel.draw(tela, cam_x, cam_y)
+
+        self.particulas.desenhar(tela, cam_x, cam_y)
 
         for spawn in self.spawn_enemies:
             if spawn is not None:
