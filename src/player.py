@@ -28,6 +28,7 @@ class PlayerStates(Enum):
     CLIMBING  = 8
     DIED      = 9
 
+
 class Player:
     def __init__(self, x, y):
         self.vida_maxima = 100
@@ -140,7 +141,7 @@ class Player:
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1),
-            "died": Animation(sprite_sheet.get_animation_frames(0, 85*3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
+            "died": Animation(sprite_sheet.get_animation_frames(0, 85 * 3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
         }
 
         self.tempo_inicio_andar = 0.0
@@ -150,7 +151,6 @@ class Player:
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
-
 
         self.morte_contador = 0.0  # Contador para controlar o tempo de morte do jogador
         self.morte_duracao = 1.0  # Duração em segundos antes de reiniciar a cena após a morte
@@ -217,12 +217,24 @@ class Player:
             if hasattr(self.scene, "aplicar_screen_shake"):
                 self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
 
-        self.vivo = self.vida > 0
-        self.invencivel = True
-        self.timer_invencivel = self.duracao_invencivel
+    def _aplicar_perigo_tile(self, tile_rect, dano: int):
+        if self.rect.colliderect(tile_rect):
+            self.rect.bottom = tile_rect.top
+            self.vel_y = self.forca_pulo
+            self.no_chao = True
+            self.pulos_restantes = self.pulos_restantes_max
+            self.pode_dash_ar = True
+            self.dando_dash = False
+            self.pos_y = float(self.rect.y)
+            self.take_damage(dano)
 
-        if not self.vivo:
-            self.estado = PlayerStates.DIED
+    def _aplicar_perigo_tile_invertido(self, tile_rect, dano: int):
+        if self.rect.colliderect(tile_rect):
+            self.rect.top = tile_rect.bottom
+            self.vel_y = max(self.vel_y, 200.0)
+            self.dando_dash = False
+            self.pos_y = float(self.rect.y)
+            self.take_damage(dano)
 
     def iniciar_dash(self):
         if self.dando_dash or self.dash_cooldown_timer > 0.0:
@@ -339,7 +351,6 @@ class Player:
 
         if dir_x != 0 and not self.dando_dash:
             self.last_dir_x = dir_x
-
 
         # Sincroniza estado da escada com a máquina de estados
         if self.na_escada:
@@ -493,16 +504,13 @@ class Player:
                 tocando_escada = True
 
             elif (tipo in T_especiais["espinho"]) and self.rect.colliderect(tile_rect):
-                plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
-                if self.rect.colliderect(plat_rect):
-                    self.rect.bottom = plat_rect.top
-                    self.vel_y = self.forca_pulo
-                    self.no_chao = True
-                    self.pulos_restantes = self.pulos_restantes_max
-                    self.pode_dash_ar = True
-                    self.dando_dash = False
-                    self.pos_y = float(self.rect.y)
-                    self.take_damage(1)
+                self._aplicar_perigo_tile(tile_rect, dano=1)
+
+            elif (tipo in T_especiais.get("espinho_invertido", ())) and self.rect.colliderect(tile_rect):
+                self._aplicar_perigo_tile_invertido(tile_rect, dano=1)
+
+            elif (tipo in T_especiais.get("lava", ())) and self.rect.colliderect(tile_rect):
+                self._aplicar_perigo_tile(tile_rect, dano=3)
 
             elif self.rect.colliderect(tile_rect):
                 if tipo not in self.tilesnaotratados:
@@ -555,6 +563,12 @@ class Player:
 
                 self.pos_y = float(self.rect.y)
 
+            elif (tipo in T_especiais["espinho"]) and self.rect.colliderect(tile_rect):
+                self._aplicar_perigo_tile(tile_rect, dano=1)
+
+            elif (tipo in T_especiais.get("lava", ())) and self.rect.colliderect(tile_rect):
+                self._aplicar_perigo_tile(tile_rect, dano=3)
+
             # Topo da escada (plataforma semi-sólida)
             elif (tipo in T_especiais["escada"]) and self.vel_y > 0 and not descendo:
                 plat_rect = pygame.Rect(tile_rect.x, tile_rect.y, TILE_SIZE, TILE_SIZE // 3)
@@ -598,7 +612,6 @@ class Player:
             rastro["sprite"].set_alpha(int(rastro["alpha"]))
             tela.blit(rastro["sprite"], (rastro["x"] - cam_x, rastro["y"] - cam_y))
 
-
         if not self.invencivel or int(self.timer_invencivel * 15) % 2 == 0:
             tela.blit(self.sprite, rect_img_tela)
 
@@ -620,5 +633,5 @@ class Player:
             cura = int(self.vida_maxima * percentual_cura) // 100
             self.vida = min(self.vida_maxima, self.vida + cura)
             print(f"Nigiri consumido! + {cura} HP! {self.nigiris} restantes")
-            self.scene.sfx.tocar_nigiri()#type:ignore
+            self.scene.sfx.tocar_nigiri()  # type: ignore
             return True
