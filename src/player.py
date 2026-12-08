@@ -138,8 +138,8 @@ class Player:
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
-        
-        
+
+
         self.morte_contador = 0.0  # Contador para controlar o tempo de morte do jogador
         self.morte_duracao = 1.0  # Duração em segundos antes de reiniciar a cena após a morte
 
@@ -195,6 +195,12 @@ class Player:
         self.particulas.emitir_dano(self.rect.centerx, self.rect.centery, quantidade=20)
         if self.scene and self.scene.sfx:
             self.scene.sfx.tocar_dano()
+
+        if self.scene:
+            if hasattr(self.scene, "aplicar_hitstop"):
+                self.scene.aplicar_hitstop(0.09)
+            if hasattr(self.scene, "aplicar_screen_shake"):
+                self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
 
         if not self.vivo and self.scene:
             self.scene.morte = True
@@ -307,15 +313,15 @@ class Player:
         self.current_animation.paused = False
 
         match self.estado:
-            
+
             case PlayerStates.DIED:
                 self.current_animation = self.animations["died"]
-                
+
                 self.morte_contador += dt
                 if self.morte_contador >= self.morte_duracao:
                     self.morte_contador = 0.0
                     self.scene.morte = True  # Sinaliza que o jogador morreu e a cena deve ser reiniciada
-            
+
             case PlayerStates.CLIMBING:
                 if subindo:
                     nova_animacao = self.animations["climbing"]
