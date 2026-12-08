@@ -44,14 +44,14 @@ CATALOGO_ANEIS = {
         "sprite": "assets/sprites/Aneis/Anel_terra.png",
         "efeito": _pulo_triplo,
     },
-    "Anel Vácuo": {
+    # "Anel Vácuo": {
+    #     "descricao": "",
+    #     "sprite": "assets/sprites/Aneis/Anel_vacuo.png",
+    #     "efeito": _resistencia_dano,
+    # },
+    "Anel do Vácuo": {
         "descricao": "",
         "sprite": "assets/sprites/Aneis/Anel_vacuo.png",
-        "efeito": _resistencia_dano,
-    },
-    "Anel do Vento": {
-        "descricao": "",
-        "sprite": "assets/sprites/Aneis/Anel_vento.png",
         "efeito": _aumento_moedas,
     },
 }
