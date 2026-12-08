@@ -350,7 +350,7 @@ def main():
         scene.desenhar(tela_mundo, dt)
 
         raio_base = 0.30
-        suavidade_base = 0.10
+        suavidade_base = 0.25
         tem_tocha = bool(
             mapa.fase == 2
             and scene.jogador is not None
