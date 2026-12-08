@@ -36,7 +36,6 @@ CONTROLES = {
     "ataque": ("mouse", 1),
     "interagir": ("teclado", pygame.K_e),
     "curar": ("teclado", pygame.K_q),
-    "mapa": ("teclado", pygame.K_m),
 }
 
 NOMES_ACOES = [
@@ -48,7 +47,6 @@ NOMES_ACOES = [
     ("ataque", "Atacar"),
     ("interagir", "Interagir / Entrar na Porta"),
     ("curar", "Usar Nigiri (Cura)"),
-    ("mapa", "Minimapa Completo"),
 ]
 
 NOMES_BOTOES_MOUSE = {
@@ -430,43 +428,64 @@ def obter_cutscene_fase(fase: int) -> Cutscene | None:
         return Cutscene(
             "intro_floresta",
             [
-                PassoCutscene(
-                    tipo="carregamento",
-                    imagem="assets/sprites/cenários/cenário fase 1 floresta.jpg",
-                    duracao=2.0,
-                    texto_carregamento="Entrando na floresta",
-                ),
                 PassoCutscene(tipo="esperar", duracao=1.5),
                 PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase1.json"),
-            ],
+            ]
         )
     if fase == 2:
         return Cutscene(
             "intro_fase2",
             [
-                PassoCutscene(
-                    tipo="carregamento",
-                    imagem="assets/sprites/cenários/cenario fase 2.jpg",
-                    duracao=2.0,
-                    texto_carregamento="Entrando na caverna",
-                ),
                 PassoCutscene(tipo="esperar", duracao=1.0),
                 PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase2.json"),
-            ],
+            ]
         )
     if fase == 3:
             return Cutscene(
                 "intro_fase3",
                 [
-                    PassoCutscene(
-                        tipo="carregamento",
-                        imagem="assets/sprites/cenários/fase 3 16 bit.jpg",
-                        duracao=2.0,
-                        texto_carregamento="Entrando em ???",
-                    ),
                     PassoCutscene(tipo="esperar", duracao=1.0),
                     PassoCutscene(tipo="fala", arquivo_fala="cutscene_fase3.json"),
-                ],
+                ]  
             )
 
+    return None
+
+def obter_cutscene_carregamento(fase: int) -> Cutscene | None:
+    if fase == 1:
+            return Cutscene(
+                "intro_floresta",
+                [
+                    PassoCutscene(
+                        tipo="carregamento",
+                        imagem="assets/sprites/cenários/cenário fase 1 floresta.jpg",
+                        duracao=2.0,
+                        texto_carregamento="Entrando na floresta",
+                    ),
+                ]
+            )
+    if fase == 2:
+            return Cutscene(
+                "intro_fase2",
+                [
+                    PassoCutscene(
+                        tipo="carregamento",
+                        imagem="assets/sprites/cenários/cenario fase 2.jpg",
+                        duracao=2.0,
+                        texto_carregamento="Entrando na caverna",
+                    )
+                ]
+            )
+    if fase == 3:
+                return Cutscene(
+                    "intro_fase3",
+                    [
+                        PassoCutscene(
+                            tipo="carregamento",
+                            imagem="assets/sprites/cenários/fase 3 16 bit.jpg",
+                            duracao=2.0,
+                            texto_carregamento="Entrando em ???",
+                        ),
+                    ]
+                )
     return None

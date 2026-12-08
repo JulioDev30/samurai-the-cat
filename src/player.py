@@ -222,7 +222,11 @@ class Player:
             - int(controle_pressionado(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
         )
 
-        if not self.em_cutscene:
+        pulou_agora = False
+
+        if self.em_cutscene:
+            dir_x = self.dir_cutscene
+        else:
             if evento_acionou_controle(CONTROLES["pular"], self.keydown, self.mouseDown):
                 pulou_agora = self.pular(dt)
                 if pulou_agora and self.na_escada:
