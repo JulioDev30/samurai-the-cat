@@ -21,7 +21,6 @@ class Coletavel:
         self.coletado = False
         self.requer_interacao = requer_interacao
         self.distancia_interacao = distancia_interacao
-        self._tecla_e_anterior = False
         self.sprite_sheet: spritesheet.Spritesheet | None = None
         self.sprite: pygame.Surface | None = None
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
@@ -43,15 +42,13 @@ class Coletavel:
         jogador = self.scene.jogador
 
         if self.requer_interacao:
-            teclas = pygame.key.get_pressed()
-            botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
-            tecla_interagir = controle_pressionado(CONTROLES["interagir"], teclas, botoes_mouse)
-            pressionou_interagir = tecla_interagir and not self._tecla_e_anterior
-            self._tecla_e_anterior = tecla_interagir
-
-            distancia = distancia_ate_jogador(self, jogador)
-            if pressionou_interagir and distancia <= self.distancia_interacao:
+            if (
+                controle_pressionado(CONTROLES["interagir"], self.scene.keydown, self.scene.mouseDown)
+                and distancia_ate_jogador(self, jogador) <= self.distancia_interacao
+            ):
                 self.coletar()
+        elif self.rect.colliderect(jogador.rect):
+            self.coletar()
     
 
     def draw(self, tela, cam_x = 0, cam_y = 0):

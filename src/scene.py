@@ -362,19 +362,19 @@ class Scene:
 
         self.Keyboard()
 
-        self.update_camera()
+        keydown, mouse_down = self.keydown, self.mouseDown
+        self.keydown = None
+        self.mouseDown = 0
 
-        
+        self.update_camera()
 
         if not self.em_cutscene():
             coord_atual = self.jogador.sala_atual_coord()
             sala_atual = self.salas.get(coord_atual)
 
-            teclas_interacao = pygame.key.get_pressed()
-            botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
             interagindo = (
-                controle_pressionando(CONTROLES["interagir"], teclas_interacao, botoes_mouse)
-                or controle_pressionando(CONTROLES["subir"], teclas_interacao, botoes_mouse)
+                controle_pressionado(CONTROLES["interagir"], keydown, mouse_down)
+                or controle_pressionado(CONTROLES["subir"], keydown, mouse_down)
             )
 
             if interagindo:
@@ -408,8 +408,6 @@ class Scene:
                         if self.sfx is not None:
                             self.sfx.tocar_portal()
                         return
-        self.keydown = None
-        self.mouseDown = 0
 
     def entrar_fase_alternativa(self):
         mapa.fase = mapa.FASE_ALTERNATIVA

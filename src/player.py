@@ -236,7 +236,7 @@ class Player:
                 self.rastros_dash.remove(rastro)
 
         if not self.em_cutscene:
-            if evento_acionou_controle(CONTROLES["dash"], self.keydown, self.mouseDown):
+            if controle_pressionado(CONTROLES["dash"], self.keydown, self.mouseDown):
                 self.iniciar_dash()
 
         if self.invencivel:
