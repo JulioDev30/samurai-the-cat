@@ -16,6 +16,7 @@ from scene import Scene
 from shaders import ShaderManager
 import telas
 
+from coletaveis.aneis import Anel
 
 def _shader_desativado_na_sala(scene: Scene) -> bool:
     if mapa.fase != 1 or scene.jogador is None:

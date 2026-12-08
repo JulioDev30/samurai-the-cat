@@ -9,18 +9,31 @@ if TYPE_CHECKING:
 class Sword(Melee):
     def __init__(self, owner, x, y, largura, altura, duracao):
         super().__init__(x, y, largura, altura, duracao)
+        self.owner = owner
+        self.dano_base = 25
         dano_jogador = getattr(owner, "dano", 10)
         self.damage = {
             "Player": dano_jogador,  # Dano causado ao jogador (dinâmico por fase quando owner é Enemy)
-            "Enemy": 25,             # Dano causado ao inimigo
+            "Enemy": self._calcular_dano_enemy    # Dano causado ao inimigo
             "Boss": 30               # Dano causado ao boss
         }
-        self.owner = owner  # Define o dono do ataque corpo a corpo
         self.atk = False    # Variável para controlar se o ataque está ativo ou não
         self.ativo = False  # Variável para controlar se o ataque está ativo ou não
 
+    def _calcular_dano_enemy(self) -> int:
+        from coletaveis.aneis import calcular_dano_critico
+
+        if self.owner is None:
+            return self.dano_base
+        bonus_base = getattr(self.owner, "bonus dano", 0)
+        dano_com_anel = calcular_dano_critico(getattr(self.owner, "aneis", []), self.dano_base)
+        return self.dano_base + bonus_base + dano_com_anel
+      
     def Atk(self):
         if not self.atk:
+            self.damage["Enemy"] = self._calcular_dano_enemy()
+            if hasattr(self.owner, "aneis"):
+                print(f"[TESTE] Dano do golpe: {self.damage['Enemy']} | Anéis: {self.owner.aneis}")
             self.atk = True
             self.ativo = True
 

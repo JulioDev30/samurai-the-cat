@@ -21,13 +21,9 @@ def gerar_drop(scene: "Scene | None", x, y, valores= []):
     elif valor <= valores[1]:
         item = Nigiri(x, y, 91, 93, 20)
     n_moedas = random.randint(valores[3], valores[4])
+    n_moedas = int(n_moedas * getattr(scene.jogador, "multiplicador_moedas", 1))
     scene.jogador.moedas += n_moedas
     print(f"{n_moedas} moedas recebidas")
-
-    #     para quando os anéis forem implementados
-    # elif valor >= valores[2]:
-    #     tipo_anel = random.random(aneis_restantes)
-    #     aneis_coletados.append(tipo_anel)
 
     if item != None:
         item.scene = scene
