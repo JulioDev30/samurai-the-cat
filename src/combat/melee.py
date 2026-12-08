@@ -55,6 +55,9 @@ class Melee:
                 self.atingidos.add(other)
                 acertou_alguem = True
 
+                if hasattr(self.owner, "aplicar_roubo_de_vida"):
+                    self.owner.aplicar_roubo_de_vida()
+
                 if hasattr(self.owner, "particulas"):
                     direcao = getattr(self.owner, "last_dir_x", 1)
                     self.owner.particulas.emitir_impacto_espada(
