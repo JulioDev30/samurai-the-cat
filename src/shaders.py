@@ -28,11 +28,46 @@ void main() {
 }
 """
 
-
+# Fase -1: sem pós-processamento (repassa a tela limpa)
 FRAG_SEM_SHADER = """
 #version 330 core
 
 uniform sampler2D tex;
+in vec2 uvs;
+out vec4 f_color;
+
+void main() {
+    f_color = texture(tex, uvs);
+}
+"""
+
+# Fase 0 (Vila): realce sutil sem efeitos da floresta
+FRAG_FASE_0 = """
+#version 330 core
+
+uniform sampler2D tex;
+uniform float time;
+uniform float intensidade;
+
+in vec2 uvs;
+out vec4 f_color;
+
+void main() {
+    vec4 cor = texture(tex, uvs);
+    vec3 realce = vec3(cor.r * 1.03, cor.g * 1.03, cor.b * 1.10);
+    f_color = vec4(mix(cor.rgb, realce, intensidade), cor.a);
+}
+"""
+
+# Fase 1 (Floresta): atmosfera úmida com raios de sol e folhas caindo
+FRAG_FASE_1 = """
+#version 330 core
+
+uniform sampler2D tex;
+uniform float time;
+uniform float intensidade;
+uniform vec2 resolucao;
+
 in vec2 uvs;
 out vec4 f_color;
 
@@ -99,9 +134,7 @@ void main() {
 }
 """
 
-FRAG_FASE_1 = FRAG_FASE_0
-
-# Fase 2: escuridão de caverna + iluminação realista de tocha
+# Fase 2: escuridão de caverna + chama inicial fraca ou tocha completa
 FRAG_FASE_2 = """
 #version 330 core
 
@@ -118,7 +151,6 @@ in vec2 uvs;
 out vec4 f_color;
 
 float ruido_fogo(float t) {
-    // Combina 3 ondas senoidais para simular chama tremulando naturalmente
     float w1 = sin(t * 0.14) * 0.045;
     float w2 = sin(t * 0.31 + 1.7) * 0.028;
     float w3 = cos(t * 0.67 + 0.4) * 0.015;
@@ -126,7 +158,6 @@ float ruido_fogo(float t) {
 }
 
 float dither(vec2 coord) {
-    // Elimina faixas visíveis (color banding) no degradê da luz
     return (fract(sin(dot(coord, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
 }
 
@@ -137,7 +168,6 @@ void main() {
     vec2 delta = (uvs - jogador_uv) * vec2(aspect, 1.0);
     float dist = length(delta);
 
-    // Escuridão profunda azulada (sombra natural de caverna/noite)
     vec3 sombra_ambiente = cor.rgb * vec3(0.06, 0.07, 0.12);
     vec3 cena_iluminada = sombra_ambiente;
 
@@ -146,18 +176,15 @@ void main() {
         float raio_dinamico = raio_luz * (1.0 + flicker * 0.75);
         float borda_dinamica = suavidade_luz * (1.25 + flicker * 0.5);
 
-        // 1. Mantém o mesmo alcance amplo e suave
         float halo = 1.0 - smoothstep(raio_dinamico * 0.45, raio_dinamico + borda_dinamica, dist);
         halo = pow(clamp(halo, 0.0, 1.0), 1.05);
 
-        // 2. Transição suave de calor sem saturação agressiva
         float fogo_medio = 1.0 - smoothstep(raio_dinamico * 0.15, raio_dinamico * 0.90, dist);
         fogo_medio = pow(clamp(fogo_medio, 0.0, 1.0), 1.35);
 
         float nucleo = 1.0 - smoothstep(0.0, raio_dinamico * 0.50, dist);
         nucleo = pow(clamp(nucleo, 0.0, 1.0), 2.0);
 
-        // Tom de chama mais leve e neutro (âmbar claro -> branco-quente suave)
         vec3 cor_borda  = vec3(1.08, 0.86, 0.64);
         vec3 cor_meio   = vec3(1.16, 0.98, 0.78);
         vec3 cor_nucleo = vec3(1.25, 1.15, 0.98);
@@ -165,12 +192,10 @@ void main() {
         vec3 tint_fogo = mix(cor_borda, cor_meio, fogo_medio);
         tint_fogo = mix(tint_fogo, cor_nucleo, nucleo);
 
-        // Preserva melhor as cores originais dos sprites com leve toque quente
         vec3 luz_aplicada = cor.rgb * tint_fogo * (1.02 + flicker * 1.1);
 
-        // Brilho atmosférico bem sutil para não lavar o contraste
         vec3 brilho_ar = vec3(1.0, 0.78, 0.48) * fogo_medio * 0.07
-                        + vec3(1.0, 0.92, 0.75) * nucleo * 0.09;
+                       + vec3(1.0, 0.92, 0.75) * nucleo * 0.09;
 
         cena_iluminada = mix(sombra_ambiente, luz_aplicada, halo) + brilho_ar;
     } else {
@@ -185,7 +210,6 @@ void main() {
         float nucleo_pequeno = 1.0 - smoothstep(0.0, raio_pequeno * 0.45, dist);
         nucleo_pequeno = pow(clamp(nucleo_pequeno, 0.0, 1.0), 2.0);
 
-        // Tom de chama menor e mais contida
         vec3 cor_pequena = mix(vec3(1.02, 0.78, 0.55), vec3(1.15, 0.96, 0.75), nucleo_pequeno);
         vec3 luz_inicial = cor.rgb * cor_pequena * (0.92 + flicker * 0.8);
         vec3 brilho_inicial = vec3(1.0, 0.75, 0.45) * nucleo_pequeno * 0.06;
@@ -199,6 +223,7 @@ void main() {
 }
 """
 
+# Fase 3: tom avermelhado discreto
 FRAG_FASE_3 = """
 #version 330 core
 
@@ -212,7 +237,6 @@ out vec4 f_color;
 void main() {
     vec4 cor = texture(tex, uvs);
 
-    // Tom avermelhado bem discreto
     vec3 vermelho_discreto = vec3(
         min(1.0, cor.r * 1.05),
         cor.g * 0.86,
@@ -225,7 +249,7 @@ void main() {
 
 SHADERS_POR_FASE = {
     -1: FRAG_SEM_SHADER,
-    0: FRAG_FASE_1,
+    0: FRAG_FASE_0,
     1: FRAG_FASE_1,
     2: FRAG_FASE_2,
     3: FRAG_FASE_3,
@@ -254,7 +278,6 @@ class ShaderManager:
         self.display = pygame.Surface((largura, altura))
         self.ui_display = pygame.Surface((largura, altura), pygame.SRCALPHA)
 
-        # Posição suavizada da luz para dar inércia natural à tocha em movimento
         self._luz_uv_suave = [0.5, 0.5]
 
         self.quad_buffer = self.ctx.buffer(
@@ -332,7 +355,6 @@ class ShaderManager:
     ):
         program, render_object = self._obter_pipeline_fase(fase)
 
-        # Suaviza o movimento da luz (se teletransportar de sala, encaixa direto)
         dx = jogador_uv[0] - self._luz_uv_suave[0]
         dy = jogador_uv[1] - self._luz_uv_suave[1]
         if math.hypot(dx, dy) > 0.25:
@@ -345,7 +367,7 @@ class ShaderManager:
         self.ctx.clear(0.0, 0.0, 0.0, 1.0)
         frame_tex = self._surf_to_texture(self.display)
         frame_tex.use(0)
-        
+
         efetivamente_ativo = bool(ativo) and fase != -1
 
         if "tex" in program:
