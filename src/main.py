@@ -128,12 +128,26 @@ def main():
 
     # Carrega os controles que o jogador escolheu
     gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
-
     config_salva = gerenciador_saves.carregar_config()
-    if isinstance(config_salva, dict) and "controles" in config_salva:
-        for acao, binding in config_salva["controles"].items():
-            if acao in CONTROLES and isinstance(binding, (tuple, int)):
-                CONTROLES[acao] = binding#type: ignore
+
+    vol_mestre = 1.0
+    vol_musica = 0.2
+    vol_sfx = 0.8
+
+    if isinstance(config_salva, dict):
+        if "controles" in config_salva:
+            for acao, binding in config_salva["controles"].items():
+                if acao in CONTROLES and isinstance(binding, (tuple, int)):
+                    CONTROLES[acao] = binding#type:ignore
+
+        audio_salvo = config_salva.get("audio")
+        if isinstance(audio_salvo, dict):
+            vol_mestre = float(audio_salvo.get("mestre", vol_mestre))
+            vol_musica = float(audio_salvo.get("musica", vol_musica))
+            vol_sfx = float(audio_salvo.get("sfx", vol_sfx))
+
+    musica = GerenciadorMusica(volume_musica=vol_musica, volume_mestre=vol_mestre)
+    sfx = GerenciarSFX(volume_sfx=vol_sfx, volume_mestre=vol_mestre)
 
     escolha_save = telas.main_menu(
         shader, clock, gerenciador_saves, sfx=sfx, musica=musica

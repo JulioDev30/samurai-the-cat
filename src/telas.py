@@ -350,17 +350,22 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
         _apresentar_frame(shader, tela_ui, menu_surf)
 
 
-def tela_audio(shader=None, clock=None, sfx=None, musica=None):
+def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves=None):
     if clock is None:
         clock = pygame.time.Clock()
+    if gerenciador_saves is None:
+        gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
     painel_surf, painel_rect = _criar_painel_in_game(580, 0.60, 0.72)
 
-    val_mestre = getattr(sfx, "volume_mestre", getattr(musica, "volume_mestre", 1.0))
-    val_musica = getattr(musica, "volume_musica", 0.6)
-    val_sfx = getattr(sfx, "volume_sfx", 0.8)
+    config_atual = gerenciador_saves.carregar_config() or {}
+    audio_salvo = config_atual.get("audio", {}) if isinstance(config_atual, dict) else {}
+
+    val_mestre = getattr(sfx, "volume_mestre", getattr(musica, "volume_mestre", audio_salvo.get("mestre", 1.0)))
+    val_musica = getattr(musica, "volume_musica", audio_salvo.get("musica", 0.2))
+    val_sfx = getattr(sfx, "volume_sfx", audio_salvo.get("sfx", 0.8))
 
     slider_mestre = SliderVolume("Volume Mestre", centro_x, painel_rect.top + int(painel_rect.height * 0.30), valor=val_mestre)
     slider_musica = SliderVolume("Música", centro_x, painel_rect.top + int(painel_rect.height * 0.48), valor=val_musica)
@@ -375,6 +380,15 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None):
         base_color=(235, 235, 235),
         hovering_color=(80, 220, 130),
     )
+
+    def _salvar_estado_audio():
+        gerenciador_saves.salvar_config(
+            audio={
+                "mestre": slider_mestre.valor,
+                "musica": slider_musica.valor,
+                "sfx": slider_sfx.valor,
+            }
+        )
 
     while True:
         clock.tick(60)
@@ -399,9 +413,11 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None):
 
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
+                _salvar_estado_audio()
                 pygame.quit()
                 sys.exit()
             if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
+                _salvar_estado_audio()
                 return
 
             alterou_volume = False
@@ -417,9 +433,11 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None):
                     musica=musica,
                     sfx=sfx,
                 )
+                _salvar_estado_audio()
 
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if botao_voltar.checkForInput(mouse_pos):
+                    _salvar_estado_audio()
                     return
 
         _apresentar_frame(shader, tela_ui, menu_surf)
