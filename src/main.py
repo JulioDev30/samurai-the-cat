@@ -133,7 +133,7 @@ def main():
     if isinstance(config_salva, dict) and "controles" in config_salva:
         for acao, binding in config_salva["controles"].items():
             if acao in CONTROLES and isinstance(binding, (tuple, int)):
-                CONTROLES[acao] = binding
+                CONTROLES[acao] = binding#type: ignore
 
     escolha_save = telas.main_menu(
         shader, clock, gerenciador_saves, sfx=sfx, musica=musica

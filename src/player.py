@@ -32,6 +32,7 @@ class PlayerStates(Enum):
     JUMPING   = 6
     FALLING   = 7
     CLIMBING  = 8
+    DIED      = 9
 
 class Player:
     def __init__(self, x, y):
@@ -122,7 +123,8 @@ class Player:
             "attacking_left": Animation(sprite_sheet_atk.get_flipped_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
-            "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1)
+            "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1),
+            "died": Animation(sprite_sheet.get_animation_frames(0, 85*3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
         }
 
         self.tempo_inicio_andar = 0.0
@@ -133,6 +135,10 @@ class Player:
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
+        
+        
+        self.morte_contador = 0.0  # Contador para controlar o tempo de morte do jogador
+        self.morte_duracao = 1.0  # Duração em segundos antes de reiniciar a cena após a morte
 
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
@@ -178,12 +184,11 @@ class Player:
         self.vivo = self.vida > 0
         self.invencivel = True
         self.timer_invencivel = self.duracao_invencivel
+        if not self.vivo:
+            self.estado = PlayerStates.DIED
 
         if self.scene and self.scene.sfx:
             self.scene.sfx.tocar_dano()
-
-        if not self.vivo and self.scene:
-            self.scene.morte = True
 
 
     def sala_atual_coord(self):
@@ -256,6 +261,15 @@ class Player:
         self.current_animation.paused = False
 
         match self.estado:
+            
+            case PlayerStates.DIED:
+                self.current_animation = self.animations["died"]
+                
+                self.morte_contador += dt
+                if self.morte_contador >= self.morte_duracao:
+                    self.morte_contador = 0.0
+                    self.scene.morte = True  # Sinaliza que o jogador morreu e a cena deve ser reiniciada
+            
             case PlayerStates.CLIMBING:
                 if subindo:
                     nova_animacao = self.animations["climbing"]
