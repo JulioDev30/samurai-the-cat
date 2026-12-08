@@ -41,7 +41,7 @@ class Enemy:
         self.gravidade = 1980.0
         self.vel_terminal = 900.5
 
-        self.vida = 10  # Vida inicial do inimigo
+        self.vida = 80  # Vida inicial do inimigo
         self.cor = COR_INIMIGO  # Cor do inimigo, definida no arquivo de configuração
         
         self.scene: Scene|None = None  # Referência à cena atual, será definida externamente

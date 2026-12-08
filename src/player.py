@@ -145,6 +145,8 @@ class Player:
 
         self.particulas = SistemaParticulas()
 
+        #self.equipar_anel("Anel d") #PARA TESTAR ANÉIS
+
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
         self.pos_y = float(y)
@@ -162,6 +164,18 @@ class Player:
         self.na_escada = False
         self.estado = PlayerStates.IDLE
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
+
+    def equipar_anel(self, tipo_anel: str):
+        from coletaveis.aneis import CATALOGO_ANEIS
+
+        dados = CATALOGO_ANEIS.get(tipo_anel)
+        if not dados:
+            return
+
+        self.aneis.append(tipo_anel)
+        efeito = dados.get("efeito")
+        if efeito is not None:
+            efeito(self)
 
     def pular(self, dt):
         if self.na_escada:
