@@ -4,6 +4,7 @@ if TYPE_CHECKING:
 import pygame
 import arte_e_animacao.spritesheet as spritesheet
 from subtitle import distancia_ate_jogador
+from config import CONTROLES, controle_pressionado
 
 
 class Coletavel:
@@ -42,15 +43,14 @@ class Coletavel:
         jogador = self.scene.jogador
 
         if self.requer_interacao:
-            tecla_e = bool(pygame.key.get_pressed()[pygame.K_e])
-            pressionou_e = tecla_e and not self._tecla_e_anterior
-            self._tecla_e_anterior = tecla_e
+            teclas = pygame.key.get_pressed()
+            botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
+            tecla_interagir = controle_pressionado(CONTROLES["interagir"], teclas, botoes_mouse)
+            pressionou_interagir = tecla_interagir and not self._tecla_e_anterior
+            self._tecla_e_anterior = tecla_interagir
 
             distancia = distancia_ate_jogador(self, jogador)
-            if pressionou_e and distancia <= self.distancia_interacao:
-                self.coletar()
-        else:
-            if self.rect.colliderect(jogador.rect):
+            if pressionou_interagir and distancia <= self.distancia_interacao:
                 self.coletar()
     
 

@@ -236,7 +236,7 @@ class Player:
                 self.rastros_dash.remove(rastro)
 
         if not self.em_cutscene:
-            if self.keydown in (pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_k):
+            if evento_acionou_controle(CONTROLES["dash"], self.keydown, self.mouseDown):
                 self.iniciar_dash()
 
         if self.invencivel:

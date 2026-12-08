@@ -10,7 +10,6 @@ DT_MAX = {
 }
 
 
-
 # --- Configurações Gerais ---
 LARGURA_TELA = 1200
 ALTURA_TELA = 22*24
@@ -34,6 +33,7 @@ CONTROLES = {
     "subir": ("teclado", pygame.K_w),
     "descer": ("teclado", pygame.K_s),
     "ataque": ("mouse", 1),
+    "dash": ("teclado", pygame.K_LSHIFT),
     "interagir": ("teclado", pygame.K_e),
     "curar": ("teclado", pygame.K_q),
 }
@@ -45,6 +45,7 @@ NOMES_ACOES = [
     ("subir", "Subir Escada"),
     ("descer", "Descer Escada"),
     ("ataque", "Atacar"),
+    ("dash", "Dash"),
     ("interagir", "Interagir / Entrar na Porta"),
     ("curar", "Usar Nigiri (Cura)"),
 ]
