@@ -450,9 +450,16 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
 
-    painel_surf, painel_rect = _criar_painel_in_game(560, 0.58, 0.78)
+    # painel_surf, painel_rect = _criar_painel_in_game(560, 0.58, 0.78)
+    # painel_h = painel_rect.height
+
+    altura_painel = int(ALTURA_TELA * 0.80)
+    painel_surf = _carregar_botao("assets/sprites/botoes/tela de configurações.png", altura_alvo=altura_painel)
+    painel_rect = painel_surf.get_rect(center=(centro_x, int(ALTURA_TELA * 0.50)))
     painel_h = painel_rect.height
 
+    img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png")
+    img_sair_jogo = _carregar_botao("assets/sprites/botoes/botao sair do jogo.png")
     try:
         while True:
             clock.tick(60)
@@ -469,9 +476,9 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
             )
 
             botao_voltar = Button(
-                image=None,
+                image=img_voltar,
                 pos=(centro_x, painel_rect.top + int(painel_h * 0.30)),
-                text_input="Continuar",
+                text_input="",
                 font=get_font(30),
                 base_color=(235, 235, 235),
                 hovering_color=(80, 220, 130),
@@ -505,9 +512,9 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
             )
 
             botao_quit = Button(
-                image=None,
+                image=img_sair_jogo,
                 pos=(centro_x, painel_rect.top + int(painel_h * 0.86)),
-                text_input="Sair do jogo",
+                text_input="",
                 font=get_font(30),
                 base_color=(235, 235, 235),
                 hovering_color=(255, 110, 110),
@@ -717,6 +724,11 @@ def selecionar_save(shader=None, clock=None, gerenciador_saves=None):
 
         _apresentar_frame(shader, tela_ui, menu_surf)
 
+def _carregar_botao(caminho: str, altura_alvo: int = 72) -> pygame.Surface:
+    img = pygame.image.load(caminho).convert_alpha()
+    proporcao = altura_alvo / img.get_height()
+    largura_alvo = int(img.get_width() * proporcao)
+    return pygame.transform.scale(img, (largura_alvo, altura_alvo))
 
 def main_menu(shader=None, clock=None, gerenciador_saves=None, sfx=None, musica=None):
     if clock is None:
@@ -731,24 +743,14 @@ def main_menu(shader=None, clock=None, gerenciador_saves=None, sfx=None, musica=
     y_opcoes = int(ALTURA_TELA * 0.60)
     y_sair = int(ALTURA_TELA * 0.82)
 
-    sheet_jogar = Spritesheet("assets/sprites/botoes/botao retomar.png")
-    sheet_opcoes = Spritesheet("assets/sprites/botoes/botao opções.png")
-    sheet_sair = Spritesheet("assets/sprites/botoes/botao sair do jogo.png")
-
-    img_jogar = pygame.transform.smoothscale(
-        sheet_jogar.get_scaled_image(0, 0, 1000, 396, 5), (240, 64)
-    )
-    img_opcoes = pygame.transform.smoothscale(
-        sheet_opcoes.get_scaled_image(0, 0, 1000, 396, 5), (240, 64)
-    )
-    img_sair = pygame.transform.smoothscale(
-        sheet_sair.get_scaled_image(0, 0, 1000, 396, 5), (240, 64)
-    )
+    img_jogar = _carregar_botao("assets/sprites/botoes/botao retomar.png")
+    img_opcoes = _carregar_botao("assets/sprites/botoes/botao opções.png")
+    img_sair = _carregar_botao("assets/sprites/botoes/botao sair do jogo.png")
 
     botao_jogar = Button(
         image=img_jogar,
         pos=(centro_x, y_jogar),
-        text_input="PLAY",
+        text_input="",
         font=get_font(28),
         base_color="#d7fcd4",
         hovering_color="White",
@@ -756,7 +758,7 @@ def main_menu(shader=None, clock=None, gerenciador_saves=None, sfx=None, musica=
     botao_opcoes = Button(
         image=img_opcoes,
         pos=(centro_x, y_opcoes),
-        text_input="OPTIONS",
+        text_input="",
         font=get_font(28),
         base_color="#d7fcd4",
         hovering_color="White",
@@ -764,7 +766,7 @@ def main_menu(shader=None, clock=None, gerenciador_saves=None, sfx=None, musica=
     botao_sair = Button(
         image=img_sair,
         pos=(centro_x, y_sair),
-        text_input="QUIT",
+        text_input="",
         font=get_font(28),
         base_color="#d7fcd4",
         hovering_color="White",
