@@ -242,7 +242,7 @@ def main():
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
-                if evento_acionou_controle(CONTROLES["curar"], evento.key, 0) and scene.jogador:
+                if controle_pressionado(CONTROLES["curar"], evento.key, 0) and scene.jogador:
                     scene.jogador.usar_nigiri()
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
@@ -272,7 +272,7 @@ def main():
                             save_inicial_registrado = False
             elif evento.type == pygame.MOUSEBUTTONDOWN:
                 scene.mouseDown = evento.button
-                if evento_acionou_controle(CONTROLES["curar"], None, evento.button) and scene.jogador:
+                if controle_pressionado(CONTROLES["curar"], None, evento.button) and scene.jogador:
                     scene.jogador.usar_nigiri()
 
         if scene.final:
