@@ -14,7 +14,7 @@ class Sword(Melee):
         dano_jogador = getattr(owner, "dano", 10)
         self.damage = {
             "Player": dano_jogador,  # Dano causado ao jogador (dinâmico por fase quando owner é Enemy)
-            "Enemy": self._calcular_dano_enemy    # Dano causado ao inimigo
+            "Enemy": self._calcular_dano_enemy,    # Dano causado ao inimigo
             "Boss": 30               # Dano causado ao boss
         }
         self.atk = False    # Variável para controlar se o ataque está ativo ou não
