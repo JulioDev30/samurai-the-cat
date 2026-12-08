@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="3">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="4">
  <tileset firstgid="1" name="mapa2" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="spritesheet/tile set campo de batalha.png" width="256" height="256"/>
  </tileset>
@@ -69,5 +69,6 @@
  <objectgroup id="2" name="Camada de Objetos 1">
   <object id="1" name="jogador" type="spawn" x="146.49" y="459.911"/>
   <object id="2" name="porta_2" type="portal" x="138.123" y="429.763"/>
+  <object id="3" name="totem" type="totem" x="1153.78" y="255.823"/>
  </objectgroup>
 </map>

@@ -6,6 +6,7 @@ if TYPE_CHECKING:
 import pygame
 import arte_e_animacao.spritesheet as spritesheet
 from subtitle import distancia_ate_jogador
+from config import CONTROLES, controle_pressionado
 
 
 class Coletavel:
@@ -38,7 +39,6 @@ class Coletavel:
         self.coletado = False
         self.requer_interacao = requer_interacao
         self.distancia_interacao = distancia_interacao
-        self._tecla_e_anterior = False
         self.sprite_sheet: spritesheet.Spritesheet | None = None
         self.sprite: pygame.Surface | None = None
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
@@ -77,16 +77,14 @@ class Coletavel:
         jogador = self.scene.jogador
 
         if self.requer_interacao:
-            tecla_e = bool(pygame.key.get_pressed()[pygame.K_e])
-            pressionou_e = tecla_e and not self._tecla_e_anterior
-            self._tecla_e_anterior = tecla_e
-
-            distancia = distancia_ate_jogador(self, jogador)
-            if pressionou_e and distancia <= self.distancia_interacao:
+            if (
+                controle_pressionado(CONTROLES["interagir"], self.scene.keydown, self.scene.mouseDown)
+                and distancia_ate_jogador(self, jogador) <= self.distancia_interacao
+            ):
                 self.coletar()
-        else:
-            if self.rect.colliderect(jogador.rect):
-                self.coletar()
+        elif self.rect.colliderect(jogador.rect):
+            self.coletar()
+    
 
     def _gerar_sprite_3d(self, sprite_original: pygame.Surface) -> tuple[pygame.Surface, float]:
         largura_orig, altura_orig = sprite_original.get_size()

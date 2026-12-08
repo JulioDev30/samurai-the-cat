@@ -4,6 +4,7 @@ from coletaveis.nigiri import Nigiri
 from coletaveis.manekiNeko import ManekiNeko
 from coletaveis.bau import Bau
 from coletaveis.tocha import Tocha
+from coletaveis.loja import gerar_loja
 from cutscene import Cutscene
 import pygame
 import mapa
@@ -411,18 +412,20 @@ class Scene:
 
         self.Keyboard()
 
-        self.update_camera()
-
+        keydown, mouse_down = self.keydown, self.mouseDown
         self.keydown = None
         self.mouseDown = 0
+
+        self.update_camera()
 
         if not self.em_cutscene():
             coord_atual = self.jogador.sala_atual_coord()
             sala_atual = self.salas.get(coord_atual)
 
-            teclas_interacao = pygame.key.get_pressed()
-            botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
-            interagindo = controle_pressionado(CONTROLES["interagir"], teclas_interacao, botoes_mouse) or controle_pressionado(CONTROLES["subir"], teclas_interacao, botoes_mouse)
+            interagindo = (
+                controle_pressionado(CONTROLES["interagir"], keydown, mouse_down)
+                or controle_pressionado(CONTROLES["subir"], keydown, mouse_down)
+            )
 
             if interagindo:
                 for portal in self.spawn_portal:
@@ -501,6 +504,7 @@ class Scene:
                 continue
 
             portal_encontrado_na_sala = False
+            spawns_itens_loja: list[tuple[float, float]] = []
 
             for obj in sala.tmx_data.objects:
                 x_mundo = obj.x + base_x
@@ -545,6 +549,9 @@ class Scene:
                     self.spawn_portal.append(portal)
                     portal_encontrado_na_sala = True
 
+                elif tipo_obj == "item":
+                    spawns_itens_loja.append((x_mundo, y_mundo))
+
                 elif tipo_obj == "coletavel":
                     if obj.name == "moeda":
                         coletavel = Moeda(x_mundo, y_mundo, 91, 93, valor=1)
@@ -578,6 +585,9 @@ class Scene:
 
                 if tipo_obj == "saida":
                     self.final = True
+
+            if spawns_itens_loja:
+                gerar_loja(self, spawns_itens_loja)
 
             if sala.tipo == TipoSala.SAIDA and not portal_encontrado_na_sala:
                 if sala.pos_portal:
@@ -748,8 +758,13 @@ class Scene:
         tx, ty = sala.pos_portal
         base_x = coord_destino[0] * SALA_LARGURA_TILES * TILE_SIZE
         base_y = coord_destino[1] * SALA_ALTURA_TILES * TILE_SIZE
-        jogador.pos_x = base_x + tx * TILE_SIZE + TILE_SIZE // 2
-        jogador.pos_y = base_y + (ty + 1) * TILE_SIZE
+        linha_chao = ty if sala.grid[ty][tx] > 0 else ty + 1
+        jogador.rect.midbottom = (
+            base_x + tx * TILE_SIZE + TILE_SIZE // 2,
+            base_y + linha_chao * TILE_SIZE,
+        )
+        jogador.pos_x = float(jogador.rect.x)
+        jogador.pos_y = float(jogador.rect.y)
         jogador.vel_x = 0
         jogador.vel_y = 0
         jogador.na_escada = False

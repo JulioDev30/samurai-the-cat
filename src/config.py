@@ -10,7 +10,6 @@ DT_MAX = {
 }
 
 
-
 # --- Configurações Gerais ---
 LARGURA_TELA = 1200
 ALTURA_TELA = 22*24
@@ -34,6 +33,7 @@ CONTROLES = {
     "subir": ("teclado", pygame.K_w),
     "descer": ("teclado", pygame.K_s),
     "ataque": ("mouse", 1),
+    "dash": ("teclado", pygame.K_LSHIFT),
     "interagir": ("teclado", pygame.K_e),
     "curar": ("teclado", pygame.K_q),
 }
@@ -45,6 +45,7 @@ NOMES_ACOES = [
     ("subir", "Subir Escada"),
     ("descer", "Descer Escada"),
     ("ataque", "Atacar"),
+    ("dash", "Dash"),
     ("interagir", "Interagir / Entrar na Porta"),
     ("curar", "Usar Nigiri (Cura)"),
 ]
@@ -72,7 +73,7 @@ def nome_controle(binding) -> str:
     return pygame.key.name(codigo).upper()
 
 
-def controle_pressionado(binding, teclas_estado, botoes_mouse_estado) -> bool:
+def controle_pressionando(binding, teclas_estado, botoes_mouse_estado) -> bool:
     """Verifica se a tecla ou botão do mouse configurado está segurado neste frame."""
     if isinstance(binding, int):
         return bool(teclas_estado[binding])
@@ -85,7 +86,7 @@ def controle_pressionado(binding, teclas_estado, botoes_mouse_estado) -> bool:
     return bool(teclas_estado[codigo])
 
 
-def evento_acionou_controle(binding, keydown, mouse_down: int) -> bool:
+def controle_pressionado(binding, keydown, mouse_down: int) -> bool:
     """Verifica se o evento pontual (keydown ou clique) corresponde ao controle configurado."""
     if isinstance(binding, int):
         return keydown == binding

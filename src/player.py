@@ -242,7 +242,7 @@ class Player:
                 self.rastros_dash.remove(rastro)
 
         if not self.em_cutscene:
-            if self.keydown in (pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_k):
+            if controle_pressionado(CONTROLES["dash"], self.keydown, self.mouseDown):
                 self.iniciar_dash()
 
         if self.invencivel:
@@ -266,8 +266,8 @@ class Player:
         botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
 
         dir_x = (
-            int(controle_pressionado(CONTROLES["direita"], teclas, botoes_mouse) or teclas[pygame.K_RIGHT])
-            - int(controle_pressionado(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
+            int(controle_pressionando(CONTROLES["direita"], teclas, botoes_mouse) or teclas[pygame.K_RIGHT])
+            - int(controle_pressionando(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
         )
 
         pulou_agora = False
@@ -275,11 +275,11 @@ class Player:
         if self.em_cutscene:
             dir_x = self.dir_cutscene
         else:
-            if evento_acionou_controle(CONTROLES["pular"], self.keydown, self.mouseDown):
+            if controle_pressionado(CONTROLES["pular"], self.keydown, self.mouseDown):
                 pulou_agora = self.pular(dt)
                 if pulou_agora and self.na_escada:
                     self.na_escada = False
-            elif evento_acionou_controle(CONTROLES["ataque"], self.keydown, self.mouseDown):
+            elif controle_pressionado(CONTROLES["ataque"], self.keydown, self.mouseDown):
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
 
@@ -295,8 +295,8 @@ class Player:
 
         self.particulas.atualizar(dt)
 
-        subindo = controle_pressionado(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
-        descendo = controle_pressionado(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
+        subindo = controle_pressionando(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
+        descendo = controle_pressionando(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
 
         self.vel_x = dir_x * self.velocidade
 
