@@ -35,7 +35,7 @@ class HUD:
         img = pygame.image.load(caminho).convert_alpha()
         return pygame.transform.scale(img, (tamanho, tamanho))
 
-    def _desenhar_contador(self, tela, icone, valor, x, y): 
+    def _desenhar_contador(self, tela, icone, valor, x, y):
         # manda o icone pra esquerda
         tela.blit(icone, (x, y))
 
@@ -101,16 +101,16 @@ class HUD:
     def _desenhar_modo_dev(self, tela, scene):
         hud_controles = self.fonte_ui.render("[A/D] Mover | [ESPAÇO] Pulo | [W/S] Escadas | [R] Novo Mapa", True, self.cor_texto)
         tela.blit(hud_controles, (20, 20))
-        
+
         inf_jump_status = "[J] [X] Infinite Jump" if scene.Infinite_jump_debug else "[J] [ ] Infinite Jump"
         deb_all_status = "[P] [X] All" if scene.All_colision_debug else "[P] [ ] All"
         deb_tile_status = "[T] [X] Tiles" if scene.Tile_colision_debug else "[T] [ ] Tiles"
         deb_entities_status = "[E] [X] Entities" if scene.Entities_colision_debug else "[E] [ ] Entities"
         deb_coletables_status = "[C] [X] Coletables" if scene.Coletables_colision_debug else "[C] [ ] Coletables"
         hud_debug = self.fonte_ui.render(f"Debug: {deb_all_status} | {deb_tile_status} | {deb_entities_status} | {deb_coletables_status} | {inf_jump_status} | [F1] Ocultar Mapa", True, self.cor_texto)
-        tela.blit(hud_debug, (20, 48))        
-        
-        
+        tela.blit(hud_debug, (20, 48))
+
+
         enq_camera_status = "[F2] [X] Enquadrar Camera na Sala" if scene.Enquadrar_camera_Sala else "[F2] [ ] Enquadrar Camera na Sala"
         imortal_status = "[ I ] [X] Imortal" if scene.Imortal_debug else "[ I ] [ ] Imortal"
         hud_debug2 = self.fonte_ui.render(f"Debug: {enq_camera_status} | {imortal_status}", True, self.cor_texto)

@@ -16,7 +16,6 @@ from scene import Scene
 from shaders import ShaderManager
 import telas
 
-
 def _shader_desativado_na_sala(scene: Scene) -> bool:
     if mapa.fase != 1 or scene.jogador is None:
         return False
@@ -44,21 +43,39 @@ def _shader_desativado_na_sala(scene: Scene) -> bool:
 
     return False
 
-def _capturar_estado_save(scene: Scene, fases_cutscene_rodaram: set[int]) -> dict:
+
+def _criar_stats_padrao() -> dict:
+    return {
+        "runs_iniciadas": 1,
+        "inimigos_mortos": 0,
+        "moedas_coletadas": 0,
+        "fases_cutscene_rodaram": set(),
+    }
+
+
+def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
     jogador = scene.jogador
     return {
         "fase": mapa.fase,
         "manekinekos": getattr(jogador, "manekinekos", 0) if jogador is not None else 0,
+        "runs_iniciadas": stats_save["runs_iniciadas"],
+        "inimigos_mortos": stats_save["inimigos_mortos"],
+        "moedas_coletadas": stats_save["moedas_coletadas"],
+        "fases_cutscene_rodaram": list(stats_save["fases_cutscene_rodaram"]),
     }
 
 
-def _aplicar_dados_persistentes(dados: dict, scene: Scene, fases_cutscene_rodaram: set[int]):
+def _aplicar_dados_persistentes(dados: dict | None, scene: Scene, stats_save: dict):
+    stats_save.clear()
+    stats_save.update(_criar_stats_padrao())
+
     if not isinstance(dados, dict):
         return
 
-    fases_salvas = dados.get("fases_cutscene_rodaram", [])
-    fases_cutscene_rodaram.clear()
-    fases_cutscene_rodaram.update(fases_salvas)
+    stats_save["runs_iniciadas"] = int(dados.get("runs_iniciadas", 1))
+    stats_save["inimigos_mortos"] = int(dados.get("inimigos_mortos", 0))
+    stats_save["moedas_coletadas"] = int(dados.get("moedas_coletadas", 0))
+    stats_save["fases_cutscene_rodaram"] = set(dados.get("fases_cutscene_rodaram", []))
 
     jogador = scene.jogador
     if jogador is not None:
@@ -68,7 +85,7 @@ def _aplicar_dados_persistentes(dados: dict, scene: Scene, fases_cutscene_rodara
 
 def _preparar_inicio_fase_zero(
     dados_save: dict | None,
-    fases_cutscene_rodaram: set[int],
+    stats_save: dict,
     sfx: GerenciarSFX | None = None,
 ):
     mapa.fase = 0
@@ -76,9 +93,7 @@ def _preparar_inicio_fase_zero(
     parallax = ParallaxBackground(fase_inicial=mapa.fase)
     salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
     scene = Scene(salas, sfx=sfx)
-    fases_cutscene_rodaram.clear()
-    if isinstance(dados_save, dict):
-        _aplicar_dados_persistentes(dados_save, scene, fases_cutscene_rodaram)
+    _aplicar_dados_persistentes(dados_save, scene, stats_save)
     return parallax, scene
 
 
@@ -109,7 +124,29 @@ def main():
     musica.atualizar(mapa.fase)
 
     scene = Scene(salas, sfx=sfx)
+
+    # Carrega os controles que o jogador escolheu
     gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
+    config_salva = gerenciador_saves.carregar_config()
+
+    vol_mestre = 1.0
+    vol_musica = 0.2
+    vol_sfx = 0.8
+
+    if isinstance(config_salva, dict):
+        if "controles" in config_salva:
+            for acao, binding in config_salva["controles"].items():
+                if acao in CONTROLES and isinstance(binding, (tuple, int)):
+                    CONTROLES[acao] = binding#type:ignore
+
+        audio_salvo = config_salva.get("audio")
+        if isinstance(audio_salvo, dict):
+            vol_mestre = float(audio_salvo.get("mestre", vol_mestre))
+            vol_musica = float(audio_salvo.get("musica", vol_musica))
+            vol_sfx = float(audio_salvo.get("sfx", vol_sfx))
+
+    musica = GerenciadorMusica(volume_musica=vol_musica, volume_mestre=vol_mestre)
+    sfx = GerenciarSFX(volume_sfx=vol_sfx, volume_mestre=vol_mestre)
 
     escolha_save = telas.main_menu(
         shader, clock, gerenciador_saves, sfx=sfx, musica=musica
@@ -127,55 +164,92 @@ def main():
     )
 
     hud = HUD()
-    fases_cutscene_rodaram: set[int] = set()
+    stats_save = _criar_stats_padrao()
     parallax, scene = _preparar_inicio_fase_zero(
-        dados_save, fases_cutscene_rodaram, sfx=sfx
+        dados_save, stats_save, sfx=sfx
     )
 
     rodando = True
     tempo = 0.0
     ultima_fase = mapa.fase
     save_inicial_registrado = False
+    transicao_executada_na_fase: set[int] = set()
+
+    # Rastreia o delta da run atual para somar ao total acumulado do save
+    moedas_anteriores_run = getattr(scene.jogador, "moedas", 0) if scene.jogador else 0
+    inimigos_vivos_antes = len(getattr(scene, "enemies", []))
 
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
 
+        # --- CONTABILIZA MOEDAS COLETADAS NA RUN ---
+        if scene.jogador is not None:
+            moedas_atuais = getattr(scene.jogador, "moedas", 0)
+            if moedas_atuais > moedas_anteriores_run:
+                stats_save["moedas_coletadas"] += (moedas_atuais - moedas_anteriores_run)
+            moedas_anteriores_run = moedas_atuais
+
+        # --- CONTABILIZA INIMIGOS MORTOS NA RUN ---
+        inimigos_atuais = len(getattr(scene, "enemies", []))
+        if inimigos_atuais < inimigos_vivos_antes:
+            stats_save["inimigos_mortos"] += (inimigos_vivos_antes - inimigos_atuais)
+        inimigos_vivos_antes = inimigos_atuais
+
         if not save_inicial_registrado and mapa.fase > 0:
             gerenciador_saves.salvar_slot(
-                slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
+                slot_ativo, _capturar_estado_save(scene, stats_save)
             )
             save_inicial_registrado = True
 
         if mapa.fase != ultima_fase:
-            fases_cutscene_rodaram.discard(ultima_fase)
             ultima_fase = mapa.fase
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             parallax = ParallaxBackground(fase_inicial=mapa.fase)
+            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
+            transicao_executada_na_fase.discard(mapa.fase)
+            gerenciador_saves.salvar_slot(
+                slot_ativo, _capturar_estado_save(scene, stats_save)
+            )
 
-        if mapa.fase not in fases_cutscene_rodaram and scene.jogador is not None:
-            cutscene = obter_cutscene_fase(mapa.fase)
-            if cutscene is not None:
-                scene.iniciar_cutscene(cutscene)
-            fases_cutscene_rodaram.add(mapa.fase)
+        if scene.jogador is not None and not scene.em_cutscene():
+            # 1) Cutscene de tela de carregamento: toca TODA VEZ que entra na fase
+            if mapa.fase not in transicao_executada_na_fase:
+                transicao_executada_na_fase.add(mapa.fase)
+                cutscene_loading = obter_cutscene_carregamento(mapa.fase)  # ou sua função de loading
+                if cutscene_loading is not None:
+                    scene.iniciar_cutscene(cutscene_loading)
+
+            # 2) Cutscene de entrada na fase: toca APENAS NA 1ª VEZ que o player chega nessa fase no save
+            elif mapa.fase not in stats_save["fases_cutscene_rodaram"]:
+                stats_save["fases_cutscene_rodaram"].add(mapa.fase)
+                cutscene_entrada = obter_cutscene_fase(mapa.fase)
+                if cutscene_entrada is not None:
+                    scene.iniciar_cutscene(cutscene_entrada)
+                gerenciador_saves.salvar_slot(
+                    slot_ativo, _capturar_estado_save(scene, stats_save)
+                )
 
         tempo += 1.0
         scene.window_moved = False
 
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
-                manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
-                if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
-                    scene.jogador.manekinekos = manekis_salvos
+                gerenciador_saves.salvar_slot(
+                    slot_ativo, _capturar_estado_save(scene, stats_save)
+                )
                 rodando = False
             elif evento.type == pygame.WINDOWMOVED:
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
-                if evento.key == pygame.K_q and scene.jogador:
+                if evento_acionou_controle(CONTROLES["curar"], evento.key, 0) and scene.jogador:
                     scene.jogador.usar_nigiri()
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
                     if acao == "menu":
+                        gerenciador_saves.salvar_slot(
+                            slot_ativo, _capturar_estado_save(scene, stats_save)
+                        )
                         escolha_save = telas.main_menu(
                             shader, clock, gerenciador_saves, sfx=sfx, musica=musica
                         )
@@ -188,22 +262,36 @@ def main():
                                 escolha_save.get("dados") if carregar_existente else None
                             )
                             parallax, scene = _preparar_inicio_fase_zero(
-                                dados_save, fases_cutscene_rodaram, sfx=sfx
+                                dados_save, stats_save, sfx=sfx
                             )
+                            moedas_anteriores_run = (
+                                getattr(scene.jogador, "moedas", 0) if scene.jogador else 0
+                            )
+                            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
                             ultima_fase = mapa.fase
                             save_inicial_registrado = False
             elif evento.type == pygame.MOUSEBUTTONDOWN:
                 scene.mouseDown = evento.button
+                if evento_acionou_controle(CONTROLES["curar"], None, evento.button) and scene.jogador:
+                    scene.jogador.usar_nigiri()
 
         if scene.final:
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             musica.atualizar(mapa.fase)
             scene = Scene(salas, sfx=sfx)
+            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
 
         if scene.morte:
             sfx.parar_todos()
+            transicao_executada_na_fase.clear()
             manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
+
+            # Incrementa o contador de runs e grava no save antes de voltar à vila
+            stats_save["runs_iniciadas"] += 1
+            gerenciador_saves.salvar_slot(
+                slot_ativo, _capturar_estado_save(scene, stats_save)
+            )
 
             mapa.fase = 0
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
@@ -217,12 +305,11 @@ def main():
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
                 scene.jogador.manekinekos = manekis_salvos
 
+            moedas_anteriores_run = 0
+            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
             musica.atualizar(mapa.fase)
             ultima_fase = mapa.fase
             save_inicial_registrado = False
-            gerenciador_saves.salvar_slot(
-                slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
-            )
 
         scene.atualizar(dt)
         musica.atualizar(mapa.fase)
@@ -236,16 +323,22 @@ def main():
         parallax.desenhar(tela_mundo, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
         scene.desenhar(tela_mundo, dt)
 
-        raio_base = 0.16
-        suavidade_base = 0.08
         tem_tocha = bool(
             mapa.fase == 2
             and scene.jogador is not None
             and getattr(scene.jogador, "tem_tocha", False)
         )
+        raio_base = 0.34 if tem_tocha else 0.16
+        suavidade_base = 0.22 if tem_tocha else 0.08
 
-        raio_luz_atual = raio_base * 2.0 if tem_tocha else raio_base
-        suavidade_atual = suavidade_base * 2.0 if tem_tocha else suavidade_base
+        # Desloca o centro da luz levemente para frente e para cima (na altura da tocha)
+        luz_uv = scene.obter_jogador_uv()
+        if tem_tocha and scene.jogador is not None:
+            dir_x = getattr(scene.jogador, "last_dir_x", 1)
+            luz_uv = (
+                luz_uv[0] + (dir_x * 14) / LARGURA_TELA,
+                luz_uv[1] - 10 / ALTURA_TELA,
+            )
 
         shader_permitido = (
             getattr(scene, "shader_ativo", True)
@@ -258,9 +351,10 @@ def main():
             fase=mapa.fase,
             ativo=shader_permitido,
             intensidade=getattr(scene, "intensidade_shader", 1.0),
-            jogador_uv=scene.obter_jogador_uv(),
-            raio_luz=raio_luz_atual,
-            suavidade_luz=suavidade_atual,
+            jogador_uv=luz_uv,
+            raio_luz=raio_base,
+            suavidade_luz=suavidade_base,
+            tem_tocha=tem_tocha,
         )
 
         tela_ui = shader.limpar_ui()
@@ -273,6 +367,7 @@ def main():
 
     pygame.quit()
     sys.exit()
+
 
 if __name__ == "__main__":
     main()

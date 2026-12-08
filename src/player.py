@@ -1,9 +1,8 @@
 import pygame
 from config import *
 from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES, TILE_SIZE
-
+from particulas import SistemaParticulas
 from enum import Enum
-
 from typing import TYPE_CHECKING
 
 from arte_e_animacao.Animation import Animation
@@ -12,18 +11,12 @@ if TYPE_CHECKING:
     from scene import Scene
 
 from combat.sword import Sword
-
 import colisao
-
-"""
-    @todo: adicionar sistema de status ao jogador (vida [x] stamina [ ] )
-    @todo: testar a realocação da funçao de obter_tiles_proximos para o arquivo de colisao.py, e ver se funciona corretamente,depois remover a função do player.py
-"""
-
 import arte_e_animacao.spritesheet as spritesheet
 
+
 class PlayerStates(Enum):
-    IDLE      = 0
+    IDLE         = 0
     INIT_WALKING = 1
     WALKING   = 2
     RUNNING   = 3
@@ -32,10 +25,10 @@ class PlayerStates(Enum):
     JUMPING   = 6
     FALLING   = 7
     CLIMBING  = 8
+    DIED      = 9
 
 class Player:
     def __init__(self, x, y):
-
         self.vida_maxima = 100
         self.vida = 100
         self.vivo: bool = True
@@ -55,21 +48,37 @@ class Player:
         self.last_width = self.width
         self.last_height = self.height
 
-        self.scale = 0.7  # Escala para reduzir o tamanho do sprite
+        # Configuração de dash
+        self.dash_velocidade = 700.0
+        self.dash_duracao = 0.11
+        self.dash_cooldown = 0.50
+        self.dash_timer = 0.0
+        self.dash_cooldown_timer = 0.0
+        self.dash_dir = 1
+        self.dando_dash = False
+        self.pode_dash_ar = True
+        self.rastros_dash = []
+
+        self.scale = 0.7
 
         self.c_width = 40
         self.c_height = 65
         self.c_offset_x = 0
         self.c_offset_y = 0
 
-        self.rect = pygame.Rect(x + self.c_offset_x, y + self.c_offset_y, self.c_width * self.scale, self.c_height * self.scale)
+        self.rect = pygame.Rect(
+            x + self.c_offset_x,
+            y + self.c_offset_y,
+            self.c_width * self.scale,
+            self.c_height * self.scale,
+        )
 
         self.pos_x = float(x)
         self.pos_y = float(y)
 
         self.vel_x = 0.0
         self.vel_y = 0.0
-        self.last_dir_x = 1  # Última direção horizontal do jogador (1 para direita, -1 para esquerda)
+        self.last_dir_x = 1
 
         self.velocidade = 300
 
@@ -89,50 +98,52 @@ class Player:
         self.keydown = None
         self.mouseDown = 0
 
-        #Cuida do player e sua movimentação na cutscene
+        # Cutscene
         self.em_cutscene = False
-        self.dir_cutscene = 0  # -1 esquerda, 0 parado, 1 direita
+        self.dir_cutscene = 0
 
-        self.scene: Scene|None = None  # Referência à cena atual, será definida externamente
+        self.scene: Scene | None = None
 
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
         sprite_sheet_atk = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_atk.png")
         sprite_sheet_escada = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_escada.png")
 
-        self.vivo = True  # Estado de vida do jogador, inicialmente vivo
-
-
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
 
-        # IMPORTANTE: Atualiza pos_x e pos_y com o novo topleft calculado pela âncora
         self.pos_x = float(self.rect.x)
         self.pos_y = float(self.rect.y)
 
         self.animations = {
             "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
             "init_walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
-            "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64*3, 0, self.width, self.height, 5, self.scale), frame_duration=0.1),
+            "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64 * 3, 0, self.width, self.height, 5, self.scale), frame_duration=0.1),
             "init_walking_right": Animation(sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
-            "walking_right": Animation(sprite_sheet.get_animation_frames(64*3, 0, self.width, self.height, 5, self.scale), frame_duration=0.1),
-            "jumping": Animation(sprite_sheet.get_animation_frames(64*2, 85, self.width, self.height, 3, self.scale), frame_duration=0.2,loop=False),
-            "jumping_walking_left": Animation(sprite_sheet.get_flipped_animation_frames(0, 85*2, self.width, self.height, 3, self.scale), frame_duration=0.2,loop=False),
-            "jumping_walking_right": Animation(sprite_sheet.get_animation_frames(0, 85*2, self.width, self.height, 3, self.scale), frame_duration=0.2,loop=False),
+            "walking_right": Animation(sprite_sheet.get_animation_frames(64 * 3, 0, self.width, self.height, 5, self.scale), frame_duration=0.1),
+            "jumping": Animation(sprite_sheet.get_animation_frames(64 * 2, 85, self.width, self.height, 3, self.scale), frame_duration=0.2, loop=False),
+            "jumping_walking_left": Animation(sprite_sheet.get_flipped_animation_frames(0, 85 * 2, self.width, self.height, 3, self.scale), frame_duration=0.2, loop=False),
+            "jumping_walking_right": Animation(sprite_sheet.get_animation_frames(0, 85 * 2, self.width, self.height, 3, self.scale), frame_duration=0.2, loop=False),
             "attacking_left": Animation(sprite_sheet_atk.get_flipped_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
-            "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1)
+            "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1),
+            "died": Animation(sprite_sheet.get_animation_frames(0, 85*3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
         }
 
         self.tempo_inicio_andar = 0.0
         self.direcao_animacao = "right"
-
         self.current_animation = self.animations["idle"]
 
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
         self.atacando = False
+        
+        
+        self.morte_contador = 0.0  # Contador para controlar o tempo de morte do jogador
+        self.morte_duracao = 1.0  # Duração em segundos antes de reiniciar a cena após a morte
+
+        self.particulas = SistemaParticulas()
 
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
@@ -142,6 +153,10 @@ class Player:
         self.vel_y = 0.0
         self.invencivel = False
         self.timer_invencivel = 0.0
+        self.dando_dash = False
+        self.dash_timer = 0.0
+        self.pode_dash_ar = True
+        self.rastros_dash.clear()
         self.no_chao = False
         self.pulos_restantes = self.pulos_restantes_max
         self.na_escada = False
@@ -156,12 +171,8 @@ class Player:
                 self.scene.sfx.tocar_pulo()
         elif self.pulos_restantes > 0:
             self.pulos_restantes -= 1
-            if self.scene:
-                if self.scene.sfx:
-                    print("tocando som de pulo")
-                    self.scene.sfx.tocar_pulo()
-                else:
-                    print("sfx não definido na cena")
+            if self.scene and self.scene.sfx:
+                self.scene.sfx.tocar_pulo()
         else:
             return False
 
@@ -171,31 +182,62 @@ class Player:
         return True
 
     def take_damage(self, amount):
-        if not self.vivo or self.invencivel:
+        if not self.vivo or self.invencivel or self.dando_dash:
             return
 
         self.vida = max(0, self.vida - amount)
         self.vivo = self.vida > 0
         self.invencivel = True
         self.timer_invencivel = self.duracao_invencivel
+        if not self.vivo:
+            self.estado = PlayerStates.DIED
 
+        self.particulas.emitir_dano(self.rect.centerx, self.rect.centery, quantidade=20)
         if self.scene and self.scene.sfx:
             self.scene.sfx.tocar_dano()
 
         if not self.vivo and self.scene:
             self.scene.morte = True
 
+    def iniciar_dash(self):
+        if self.dando_dash or self.dash_cooldown_timer > 0.0:
+            return False
+        if not self.no_chao and not self.pode_dash_ar:
+            return False
+
+        self.dando_dash = True
+        self.dash_timer = self.dash_duracao
+        self.dash_cooldown_timer = self.dash_cooldown
+        self.dash_dir = self.last_dir_x if self.last_dir_x != 0 else 1
+        self.na_escada = False
+
+        if not self.no_chao:
+            self.pode_dash_ar = False
+
+        return True
 
     def sala_atual_coord(self):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
         sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
         return (int(self.rect.centerx // sala_largura_px), int(self.rect.centery // sala_altura_px))
 
-    tilesnaotratados = set()  # Conjunto para armazenar os tipos de tiles não tratados
+    tilesnaotratados = set()
+
     def atualizar(self, dt: float):
-        # Evita ficar alterando o tamanho do retângulo do jogador a cada frame, o que poderia causar problemas de colisão
         if self.scene is None:
             return
+
+        if self.dash_cooldown_timer > 0.0:
+            self.dash_cooldown_timer = max(0.0, self.dash_cooldown_timer - dt)
+
+        for rastro in self.rastros_dash[:]:
+            rastro["alpha"] -= 900 * dt
+            if rastro["alpha"] <= 0:
+                self.rastros_dash.remove(rastro)
+
+        if not self.em_cutscene:
+            if self.keydown in (pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_k):
+                self.iniciar_dash()
 
         if self.invencivel:
             self.timer_invencivel -= dt
@@ -212,36 +254,48 @@ class Player:
         self.vel_x = 0
 
         if self.scene and self.scene.Infinite_jump_debug:
-            self.pulos_restantes = self.pulos_restantes_max  # Permite pular infinitamente se o debug estiver ativado
+            self.pulos_restantes = self.pulos_restantes_max
 
         teclas = pygame.key.get_pressed()
-        dir_x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
+        botoes_mouse = pygame.mouse.get_pressed(num_buttons=5)
+
+        dir_x = (
+            int(controle_pressionado(CONTROLES["direita"], teclas, botoes_mouse) or teclas[pygame.K_RIGHT])
+            - int(controle_pressionado(CONTROLES["esquerda"], teclas, botoes_mouse) or teclas[pygame.K_LEFT])
+        )
 
         pulou_agora = False
 
         if self.em_cutscene:
             dir_x = self.dir_cutscene
         else:
-            if self.keydown == pygame.K_SPACE:
+            if evento_acionou_controle(CONTROLES["pular"], self.keydown, self.mouseDown):
                 pulou_agora = self.pular(dt)
                 if pulou_agora and self.na_escada:
                     self.na_escada = False
-            elif self.keydown == pygame.K_f or self.mouseDown == 1:
+            elif evento_acionou_controle(CONTROLES["ataque"], self.keydown, self.mouseDown):
                 self.sword.Atk()
                 self.estado = PlayerStates.ATTACKING
+
+                offset_x = self.last_dir_x * (self.rect.width * 0.7)
+                self.particulas.emitir_cortes(
+                    self.rect.centerx + offset_x,
+                    self.rect.centery,
+                    direcao=self.last_dir_x,
+                )
+
                 if self.scene and self.scene.sfx:
-                    print("tocando som de espada")
                     self.scene.sfx.tocar_espada()
 
-        subindo = teclas[pygame.K_w] or teclas[pygame.K_UP]
-        descendo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
+        self.particulas.atualizar(dt)
+
+        subindo = controle_pressionado(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
+        descendo = controle_pressionado(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
 
         self.vel_x = dir_x * self.velocidade
 
-        if dir_x != 0:
+        if dir_x != 0 and not self.dando_dash:
             self.last_dir_x = dir_x
-
-
 
 
         # Sincroniza estado da escada com a máquina de estados
@@ -250,10 +304,18 @@ class Player:
         elif self.estado == PlayerStates.CLIMBING:
             self.estado = PlayerStates.IDLE if self.no_chao else PlayerStates.FALLING
 
-        # Garante que animações fora da escada não fiquem pausadas
         self.current_animation.paused = False
 
         match self.estado:
+            
+            case PlayerStates.DIED:
+                self.current_animation = self.animations["died"]
+                
+                self.morte_contador += dt
+                if self.morte_contador >= self.morte_duracao:
+                    self.morte_contador = 0.0
+                    self.scene.morte = True  # Sinaliza que o jogador morreu e a cena deve ser reiniciada
+            
             case PlayerStates.CLIMBING:
                 if subindo:
                     nova_animacao = self.animations["climbing"]
@@ -279,7 +341,6 @@ class Player:
                 else:
                     self.direcao_animacao = "left" if dir_x < 0 else "right"
                     self.tempo_inicio_andar = 0.0
-
                     self.current_animation = self.animations[f"init_walking_{self.direcao_animacao}"]
                     self.current_animation.reset()
                     self.estado = PlayerStates.INIT_WALKING
@@ -319,6 +380,7 @@ class Player:
             case PlayerStates.JUMPING | PlayerStates.FALLING:
                 if self.no_chao:
                     self.pulos_restantes = self.pulos_restantes_max
+                    self.pode_dash_ar = True
 
                     if dir_x == 0:
                         self.estado = PlayerStates.IDLE
@@ -345,6 +407,24 @@ class Player:
             case _:
                 pass
 
+        if self.dando_dash:
+            self.dash_timer -= dt
+            self.vel_x = self.dash_dir * self.dash_velocidade
+            self.vel_y = 0.0
+
+            fantasma = self.sprite.copy()
+            fantasma.fill((120, 200, 255, 255), special_flags=pygame.BLEND_RGBA_MULT)
+            self.rastros_dash.append({
+                "sprite": fantasma,
+                "x": self.image_rect.x,
+                "y": self.image_rect.y,
+                "alpha": 160,
+            })
+
+            if self.dash_timer <= 0.0:
+                self.dando_dash = False
+                self.vel_x = 0.0
+
         # --- MOVIMENTO E COLISÃO HORIZONTAL (X) ---
         self.pos_x += self.vel_x * dt
         self.rect.x = int(self.pos_x)
@@ -361,6 +441,8 @@ class Player:
                 elif self.vel_x < 0:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
+                if self.dando_dash:
+                    self.dando_dash = False
 
             elif (tipo in T_especiais["escada"]) and self.rect.colliderect(tile_rect):
                 tocando_escada = True
@@ -372,6 +454,8 @@ class Player:
                     self.vel_y = self.forca_pulo
                     self.no_chao = True
                     self.pulos_restantes = self.pulos_restantes_max
+                    self.pode_dash_ar = True
+                    self.dando_dash = False
                     self.pos_y = float(self.rect.y)
                     self.take_damage(1)
 
@@ -381,15 +465,15 @@ class Player:
                     print(f"Tile não tratado: {tipo}")
 
         # --- CONTROLE DE ENTRADA/SAÍDA DA ESCADA ---
-        if tocando_escada and (subindo or descendo) and not pulou_agora:
+        if tocando_escada and (subindo or descendo) and not pulou_agora and not self.dando_dash:
             self.na_escada = True
             self.pulos_restantes = self.pulos_restantes_max
+            self.pode_dash_ar = True
         elif not tocando_escada:
             self.na_escada = False
 
-        if self.em_cutscene:
-                    dir_x = self.dir_cutscene
-        else:
+        # --- MOVIMENTO E COLISÃO VERTICAL (Y) ---
+        if not self.em_cutscene and not self.dando_dash:
             if self.na_escada:
                 self.vel_y = 0
                 if subindo:
@@ -413,6 +497,7 @@ class Player:
                     self.vel_y = 0
                     self.no_chao = True
                     self.pulos_restantes = self.pulos_restantes_max
+                    self.pode_dash_ar = True
 
                     if self.na_escada and descendo:
                         self.na_escada = False
@@ -432,6 +517,7 @@ class Player:
                     self.rect.bottom = plat_rect.top
                     self.vel_y = 0
                     self.no_chao = True
+                    self.pode_dash_ar = True
                     if self.estado in (PlayerStates.JUMPING, PlayerStates.FALLING, PlayerStates.CLIMBING):
                         self.estado = PlayerStates.IDLE
                     self.pulos_restantes = self.pulos_restantes_max
@@ -441,7 +527,6 @@ class Player:
         if coord_atual in self.scene.salas:
             self.scene.salas[coord_atual].descoberta = True
 
-        # Atualiza a animação antes de alinhar o rect visual
         self.current_animation.update(dt)
         self.sprite = self.current_animation.get_current_frame()
 
@@ -449,26 +534,31 @@ class Player:
             self.sprite,
             self.rect,
             self.anchor,
-            (self.c_offset_x, self.c_offset_y)
+            (self.c_offset_x, self.c_offset_y),
         )
 
     def draw(self, tela, cam_x=0, cam_y=0):
-
         if self.sword and self.scene and self.scene.Entities_colision_debug:
+            self.sword.desenhar(tela, cam_x, cam_y)
 
-            self.sword.desenhar(tela,cam_x, cam_y)  # Desenha a espada, se existir
-
-        # Calcula a posição visual na tela aplicando o deslocamento da câmera
         rect_img_tela = pygame.Rect(
             self.image_rect.x - cam_x,
             self.image_rect.y - cam_y,
             self.image_rect.width,
-            self.image_rect.height
+            self.image_rect.height,
         )
-        tela.blit(self.sprite, rect_img_tela)
+
+        self.particulas.desenhar(tela, cam_x, cam_y)
+        for rastro in self.rastros_dash:
+            rastro["sprite"].set_alpha(int(rastro["alpha"]))
+            tela.blit(rastro["sprite"], (rastro["x"] - cam_x, rastro["y"] - cam_y))
+
+
+        if not self.invencivel or int(self.timer_invencivel * 15) % 2 == 0:
+            tela.blit(self.sprite, rect_img_tela)
 
         if not self.scene:
-            return  # Se a cena não estiver definida, não faz nada
+            return
         if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
             rect_c_tela = pygame.Rect(self.rect.x - cam_x, self.rect.y - cam_y, self.rect.width, self.rect.height)
             pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
