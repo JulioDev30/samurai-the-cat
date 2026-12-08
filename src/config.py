@@ -233,7 +233,6 @@ TILES_ESPECIAIS_PADRAO = criar_config_tiles({
 
 TILES_ESPECIAIS_COMBATE_FASE_1 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA, TILE_ESCADA_2},
     "espinho": {TILE_ESPINHO, TILE_ESPINHO_2},
@@ -242,7 +241,6 @@ TILES_ESPECIAIS_COMBATE_FASE_1 = criar_config_tiles({
 
 TILES_ESPECIAIS_COMBATE_FASE_1_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_3, TILE_ESCADA_4},
     "espinho": {TILE_ESPINHO_3, TILE_ESPINHO_4},
     "espinho_invertido": {TILE_ESPINHO_CIMA_3, TILE_ESPINHO_CIMA_4},
@@ -250,7 +248,6 @@ TILES_ESPECIAIS_COMBATE_FASE_1_2 = criar_config_tiles({
 
 TILES_ESPECIAIS_COMBATE_FASE_1_3 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
     "espinho": {TILE_ESPINHO, TILE_ESPINHO_FASE2_2, TILE_ESPINHO_FASE_3_1, TILE_ESPINHO_FASE_3_2},
     "espinho_invertido": {TILE_ESPINHO_CIMA, TILE_ESPINHO_CIMA_2},
@@ -293,7 +290,6 @@ TILES_ESPECIAIS_TESOURO_FASE_1_2 = criar_config_tiles({
 
 TILES_ESPECIAIS_COMBATE_FASE_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA, TILE_ESCADA_2},
     "espinho": {TILE_ESPINHO_FASE2_1},
@@ -302,7 +298,6 @@ TILES_ESPECIAIS_COMBATE_FASE_2 = criar_config_tiles({
 
 TILES_ESPECIAIS_COMBATE_FASE_2_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA_3, TILE_ESCADA_4},
     "espinho": {TILE_ESPINHO_FASE2_2},
@@ -311,7 +306,6 @@ TILES_ESPECIAIS_COMBATE_FASE_2_2 = criar_config_tiles({
 
 TILES_ESPECIAIS_COMBATE_FASE_2_3 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
     "espinho": {TILE_ESPINHO_FASE2_2},
@@ -320,7 +314,6 @@ TILES_ESPECIAIS_COMBATE_FASE_2_3 = criar_config_tiles({
 
 TILES_ESPECIAIS_TESOURO_FASE_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
     "espinho": {TILE_ESPINHO_FASE2_1, TILE_ESPINHO_3, TILE_ESPINHO_4},
@@ -329,7 +322,6 @@ TILES_ESPECIAIS_TESOURO_FASE_2 = criar_config_tiles({
 
 TILES_ESPECIAIS_TESOURO_FASE_2_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA, TILE_ESCADA_2},
     "espinho": {TILE_ESPINHO_FASE2_1, TILE_ESPINHO_5, TILE_ESPINHO_6},
@@ -338,7 +330,6 @@ TILES_ESPECIAIS_TESOURO_FASE_2_2 = criar_config_tiles({
 
 TILES_ESPECIAIS_TESOURO_FASE_2_3 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
     "espinho": {TILE_ESPINHO_FASE2_2},
@@ -347,7 +338,6 @@ TILES_ESPECIAIS_TESOURO_FASE_2_3 = criar_config_tiles({
 
 TILES_ESPECIAIS_LOJA_FASE_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
     "espinho": {TILE_ESPINHO_FASE2_2, TILE_ESPINHO, TILE_ESPINHO_2},
@@ -355,7 +345,6 @@ TILES_ESPECIAIS_LOJA_FASE_2 = criar_config_tiles({
 })
 TILES_ESPECIAIS_LOJA_FASE_2_2 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
-    "meio_solidos": {17, 18, 19},
     "meio_solidos_inverso": {999},#placeholder
     "escada": {TILE_ESCADA_5, TILE_ESCADA_6},
     "espinho": {TILE_ESPINHO_FASE2_2, TILE_ESPINHO, TILE_ESPINHO_2},
