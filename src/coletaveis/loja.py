@@ -1,0 +1,200 @@
+from typing import TYPE_CHECKING
+import os
+import random
+import pygame
+from coletaveis.coletavel import Coletavel
+from subtitle import distancia_ate_jogador
+
+if TYPE_CHECKING:
+    from scene import Scene
+
+def aumentar_vida_max(jogador):
+    jogador.vida_maxima += 20
+    jogador.vida += 20
+
+def cura_total(jogador):
+    jogador.vida = jogador.vida_maxima
+
+def aumento_de_dano(jogador):
+    jogador.bonus_dano += 10
+
+def pulo_triplo(jogador):
+    jogador.pulos_restantes += 1
+    jogador.pulos_restantes_max += 1
+
+def dash_duplo(jogador): # É SÓ UM MOCK, CONSERTAR DEPOIS DO MERGE
+    jogador.dashs_restantes += 1
+    jogador.dashs_restantes_max += 1 
+
+def restaurar_vida_extra(jogador): #TAMBÉM É MOCK
+    jogador.vidas_restantes += 1
+
+def aumentar_velocidade(jogador):
+    jogador.velocidade *= 1.25
+
+def maneki_neko(jogador):
+    jogador.manekinekos += 1
+
+ITENS_LOJA = {
+    "vida_max": {
+        "nome": "Temaki",
+        "preco": 50,
+        "sprite": "assets/sprites/loja/temaki.png",
+        "efeito": aumentar_vida_max
+    },
+    "cura_total": {
+        "nome": "Lata de Sardinha",
+        "preco": 30,
+        "sprite": "assets/sprites/loja/sardinha.png",
+        "efeito": cura_total,
+    },
+    "dmg_boost": {
+        "nome": "Catnip",
+        "preco": 45,
+        "sprite": "assets/sprites/loja/catnip.png",
+        "efeito": aumento_de_dano,
+    },
+    "pulo_triplo": {
+        "nome": "Anel do Vácuo",
+        "preco": 300,
+        "sprite": "assets/sprites/Aneis/Anel_vacuo.png",
+        "efeito": pulo_triplo,
+},
+    "dash_duplo": {
+        "nome": "Anel do Vento",
+        "preco": 300,
+        "sprite": "assets/sprites/Aneis/Anel_vento.png",
+        "efeito": dash_duplo,
+},
+    "vida_bonus": {
+        "nome": "Amuleto da Sorte",
+        "preco": 300,
+        "sprite": "assets/sprites/loja/omamori.png", #fazer sprite
+        "efeito": restaurar_vida_extra
+},
+    "velocidade_bonus": {
+        "nome": "Chá Matcha",
+        "preco": 100,
+        "sprite": "assets/sprites/loja/matcha.png", #fazer sprite,
+        "efeito": aumentar_velocidade
+}, 
+    "maneki_neko": {
+        "nome": "Maneki Neko",
+        "preco": 250,
+        "sprite": "assets/sprites/Coletaveis/MANEKI NEKO COLETÁVEL.png",
+        "efeito": maneki_neko
+},
+    }
+
+
+
+class ItemLoja(Coletavel):
+    def __init__(self, x: float, y: float, chave_item: str, dados_item: dict, scale: float = 0.8):
+        self.chave_item = chave_item
+        self.nome = dados_item["nome"]
+        self.preco = int(dados_item["preco"])
+        self.efeito = dados_item["efeito"]
+
+        sprite_surf = self._carregar_sprite(dados_item.get("sprite", ""), scale)
+        w, h = sprite_surf.get_size()
+
+        super().__init__(
+            x=x,
+            y=y,
+            w=w,
+            h=h,
+            tipo=f"loja_{chave_item}",
+            scale=1.0,
+            requer_interacao=True,
+            distancia_interacao=110,
+        )
+        self.sprite = sprite_surf
+        self._fonte_ui = pygame.font.SysFont("arial", 16, bold=True)
+
+    @staticmethod
+    def _carregar_sprite(caminho: str, scale: float) -> pygame.Surface:
+        if caminho and os.path.exists(caminho):
+            img = pygame.image.load(caminho).convert_alpha()
+            if scale != 1.0:
+                novo_tam = (
+                    max(1, int(img.get_width() * scale)),
+                    max(1, int(img.get_height() * scale)),
+                )
+                img = pygame.transform.smoothscale(img, novo_tam)
+            return img
+
+        placeholder = pygame.Surface((36, 36), pygame.SRCALPHA)
+        pygame.draw.rect(placeholder, (255, 209, 102), (0, 0, 36, 36), border_radius=6)
+        pygame.draw.rect(placeholder, (40, 40, 45), (0, 0, 36, 36), width=2, border_radius=6)
+        return placeholder
+
+    def coletar(self):
+        if self.coletado or not self.scene or not self.scene.jogador:
+            return
+
+        jogador = self.scene.jogador
+        if jogador.moedas < self.preco:
+            print(f"Moedas insuficientes para {self.nome}! ({jogador.moedas}/{self.preco})")
+            return
+
+        jogador.moedas -= self.preco
+        self.efeito(jogador)
+        self.coletado = True
+
+        if self.scene.sfx and hasattr(self.scene.sfx, "tocar_compra"):
+            self.scene.sfx.tocar_compra()
+        print(f"Comprou {self.nome} por {self.preco} moedas!")
+
+    def draw(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
+        if self.coletado or not self.sprite:
+            return
+
+        rect_tela = pygame.Rect(
+            self.rect.x - cam_x,
+            self.rect.y - cam_y,
+            self.rect.width,
+            self.rect.height,
+        )
+        tela.blit(self.sprite, rect_tela)
+
+        if self.scene and self.scene.jogador:
+            dist = distancia_ate_jogador(self, self.scene.jogador)
+            if dist <= self.distancia_interacao:
+                pode_pagar = self.scene.jogador.moedas >= self.preco
+                cor_preco = (120, 255, 140) if pode_pagar else (255, 100, 100)
+                tecla_txt = "E"
+
+                txt_nome = self._fonte_ui.render(f"{self.nome} [{tecla_txt}]", True, (245, 245, 245))
+                txt_preco = self._fonte_ui.render(f"{self.preco} moedas", True, cor_preco)
+
+                cx = rect_tela.centerx
+                tela.blit(txt_nome, txt_nome.get_rect(center=(cx, rect_tela.top - 28)))
+                tela.blit(txt_preco, txt_preco.get_rect(center=(cx, rect_tela.top - 10)))
+
+
+def gerar_loja(
+    scene: "Scene | None",
+    spawns_loja: list[tuple[float, float]],
+    itens_permitidos: list[str] | None = None,
+) -> list[ItemLoja]:
+    """Sorteia itens únicos de ITENS_LOJA para cada ponto de spawn definido no TMX da sala."""
+    if not scene or not spawns_loja:
+        return []
+
+    chaves_disponiveis = [
+        k for k in (itens_permitidos or list(ITENS_LOJA.keys())) if k in ITENS_LOJA
+    ]
+    if not chaves_disponiveis:
+        return []
+
+    qtd = min(len(spawns_loja), len(chaves_disponiveis))
+    chaves_sorteadas = random.sample(chaves_disponiveis, qtd)
+
+    criados: list[ItemLoja] = []
+    for (x_mundo, y_mundo), chave in zip(spawns_loja, chaves_sorteadas):
+        item = ItemLoja(x_mundo, y_mundo, chave, ITENS_LOJA[chave])
+        item.scene = scene
+        scene.coletaveis.append(item)
+        criados.append(item)
+
+    return criados
