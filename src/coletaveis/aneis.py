@@ -26,8 +26,7 @@ def _resistencia_dano(jogador):
     jogador.max_pulos += 1
 
 def _aumento_moedas(jogador):
-    jogador.revives_restantes += 1
-
+    jogador.multiplicador_moedas = 3
 
 CATALOGO_ANEIS = {
     "Anel do Fogo": {

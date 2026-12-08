@@ -37,6 +37,7 @@ class Player:
         self.duracao_invencivel: float = 0.6
         self.bonus_dano = 0
         self.moedas = 0
+        self.multiplicador_moedas = 1
         self.manekinekos = 0
         self.nigiris = 0
         self.tem_tocha = False
@@ -145,7 +146,7 @@ class Player:
 
         self.particulas = SistemaParticulas()
 
-        #self.equipar_anel("Anel d") #PARA TESTAR ANÉIS
+        self.equipar_anel("Anel do Vento") #PARA TESTAR ANÉIS
 
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
