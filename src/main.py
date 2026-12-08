@@ -8,7 +8,7 @@ import mapa
 from arte_e_animacao.parallax import ParallaxBackground
 from audio import GerenciadorMusica, GerenciarSFX
 from config import *
-from config import obter_cutscene_fase
+from config import obter_cutscene_fase, obter_cutscene_carregamento
 from hud import HUD
 from sala import GeradorMapaDeadCells
 from saves import SaveLoadSystem
@@ -49,6 +49,7 @@ def _capturar_estado_save(scene: Scene, fases_cutscene_rodaram: set[int]) -> dic
     return {
         "fase": mapa.fase,
         "manekinekos": getattr(jogador, "manekinekos", 0) if jogador is not None else 0,
+        "fases_cutscene_rodaram": list(fases_cutscene_rodaram),
     }
 
 
@@ -136,6 +137,7 @@ def main():
     tempo = 0.0
     ultima_fase = mapa.fase
     save_inicial_registrado = False
+    carregamento_rodou_na_fase: set[int] = set()
 
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
@@ -147,17 +149,26 @@ def main():
             save_inicial_registrado = True
 
         if mapa.fase != ultima_fase:
-            fases_cutscene_rodaram.discard(ultima_fase)
             ultima_fase = mapa.fase
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             parallax = ParallaxBackground(fase_inicial=mapa.fase)
+            carregamento_rodou_na_fase.discard(mapa.fase)
 
-        if mapa.fase not in fases_cutscene_rodaram and scene.jogador is not None:
-            cutscene = obter_cutscene_fase(mapa.fase)
-            if cutscene is not None:
-                scene.iniciar_cutscene(cutscene)
-            fases_cutscene_rodaram.add(mapa.fase)
+        if scene.jogador is not None and not scene.em_cutscene():
+            if mapa.fase not in carregamento_rodou_na_fase:
+                carregamento_rodou_na_fase.add(mapa.fase)
+                cutscene_loading = obter_cutscene_carregamento(mapa.fase)
+                if cutscene_loading is not None:
+                    scene.iniciar_cutscene(cutscene_loading)
 
+            elif mapa.fase not in fases_cutscene_rodaram:
+                fases_cutscene_rodaram.add(mapa.fase)
+                cutscene = obter_cutscene_fase(mapa.fase)
+                if cutscene is not None:
+                    scene.iniciar_cutscene(cutscene)
+                gerenciador_saves.salvar_slot(
+                    slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
+                )
         tempo += 1.0
         scene.window_moved = False
 
@@ -205,6 +216,7 @@ def main():
 
         if scene.morte:
             sfx.parar_todos()
+            carregamento_rodou_na_fase.clear()
             manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
 
             mapa.fase = 0
