@@ -500,6 +500,7 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_combate_fase3_31.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_fase3_32.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_fase3_32.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_33.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_final_fase3_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_final_fase3_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_final_fase3_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
