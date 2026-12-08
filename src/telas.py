@@ -115,12 +115,19 @@ def options(shader=None, clock=None, sfx=None, musica=None):
     if clock is None:
         clock = pygame.time.Clock()
 
-    fundo_menu = pygame.transform.smoothscale(BG, (LARGURA_TELA, ALTURA_TELA))
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
 
-    painel_surf, painel_rect = _criar_painel_in_game(560, 0.58, 0.62)
+    altura_painel = int(ALTURA_TELA * 0.95)
+    painel_surf = _carregar_botao("assets/sprites/botoes/tela de configurações.png", altura_alvo=altura_painel)
+    painel_rect = painel_surf.get_rect(center=(centro_x + 45, int(ALTURA_TELA * 0.50)))
     painel_h = painel_rect.height
+
+    img_voltar = _carregar_botao("assets/sprites/botoes/botao retornar tela inicial.png")
+    img_sair_jogo = _carregar_botao("assets/sprites/botoes/botao sair do jogo.png")
+    img_voltar_ao_menu = _carregar_botao("assets/sprites/botoes/botao voltar ao menu.png")
+    img_controles = _carregar_botao("assets/sprites/botoes/botao controles.png")
+    img_audio = _carregar_botao("assets/sprites/botoes/botao audio.png")
 
     while True:
         clock.tick(60)
@@ -128,43 +135,42 @@ def options(shader=None, clock=None, sfx=None, musica=None):
         mouse_pos = _converter_mouse_para_tela(tela_real)
 
         tela_ui = shader.limpar_ui() if shader is not None else None
-        menu_surf.blit(fundo_menu, (0, 0))
+        menu_surf.fill((0, 0, 0, 0))
         menu_surf.blit(painel_surf, painel_rect.topleft)
 
-        titulo = get_font(36).render("OPTIONS", True, (240, 240, 240))
+        titulo = get_font(36).render("", True, (240, 240, 240))
         menu_surf.blit(
-            titulo,
-            titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_h * 0.16))),
+            titulo, titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_h * 0.13)))
+        )
+
+        botao_voltar = Button(
+            image=img_voltar,
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.70)),
+            text_input="",
+            font=get_font(30),
+            base_color=(235, 235, 235),
+            hovering_color=(80, 220, 130),
         )
 
         botao_controles = Button(
-            image=None,
-            pos=(centro_x, painel_rect.top + int(painel_h * 0.40)),
-            text_input="Controles",
+            image=img_controles,
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.30)),
+            text_input="",
             font=get_font(30),
             base_color=(235, 235, 235),
             hovering_color=(80, 220, 130),
         )
 
         botao_audio = Button(
-            image=None,
-            pos=(centro_x, painel_rect.top + int(painel_h * 0.58)),
-            text_input="Áudio",
+            image=img_audio,
+            pos=(centro_x, painel_rect.top + int(painel_h * 0.50)),
+            text_input="",
             font=get_font(30),
             base_color=(235, 235, 235),
             hovering_color=(80, 220, 130),
         )
 
-        botao_voltar = Button(
-            image=None,
-            pos=(centro_x, painel_rect.top + int(painel_h * 0.78)),
-            text_input="Voltar",
-            font=get_font(30),
-            base_color=(235, 235, 235),
-            hovering_color=(80, 220, 130),
-        )
-
-        for botao in (botao_controles, botao_audio, botao_voltar):
+        for botao in (botao_voltar, botao_controles, botao_audio):
             botao.changeColor(mouse_pos)
             botao.update(menu_surf)
 
@@ -173,14 +179,14 @@ def options(shader=None, clock=None, sfx=None, musica=None):
                 pygame.quit()
                 sys.exit()
             if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
-                return
+                return "continuar"
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                if botao_voltar.checkForInput(mouse_pos):
+                    return "continuar"
                 if botao_controles.checkForInput(mouse_pos):
                     tela_controles(shader, clock)
                 if botao_audio.checkForInput(mouse_pos):
                     tela_audio(shader, clock, sfx=sfx, musica=musica)
-                if botao_voltar.checkForInput(mouse_pos):
-                    return
 
         _apresentar_frame(shader, tela_ui, menu_surf)
 
