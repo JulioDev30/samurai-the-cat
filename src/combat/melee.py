@@ -16,7 +16,8 @@ class Melee:
         self.others: list[Player | Enemy] = []  # Lista de outros jogadores ou inimigos que podem ser afetados pelo ataque
         self.damage = {
             "Player": 10,  # Dano causado ao jogador
-            "Enemy": 20    # Dano causado ao inimigo
+            "Enemy": 20,    # Dano causado ao inimigo
+            "Boss": 30    # Dano causado ao boss
         }
         self.atk = True  # Variável para controlar se o ataque está ativo ou não
         self.atingidos = set()  # Conjunto para armazenar os inimigos atingidos

@@ -202,9 +202,6 @@ class Player:
             if hasattr(self.scene, "aplicar_screen_shake"):
                 self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
 
-        if not self.vivo and self.scene:
-            self.scene.morte = True
-
     def iniciar_dash(self):
         if self.dando_dash or self.dash_cooldown_timer > 0.0:
             return False

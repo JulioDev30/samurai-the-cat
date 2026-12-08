@@ -10,7 +10,8 @@ class Sword(Melee):
         super().__init__(x, y, largura, altura, duracao)
         self.damage = {
             "Player": 10,  # Dano causado ao jogador
-            "Enemy": 25    # Dano causado ao inimigo
+            "Enemy": 25,    # Dano causado ao inimigo
+            "Boss": 30    # Dano causado ao boss
         }
         self.owner = owner  # Define o jogador como o dono do ataque corpo a corpo
         self.atk = False  # Variável para controlar se o ataque está ativo ou não
