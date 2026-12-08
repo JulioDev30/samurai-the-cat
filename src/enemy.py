@@ -22,18 +22,78 @@ CONFIG_INIMIGOS_FASE = {
         "vida": 10,
         "dano": 10,
         "atk_cooldown": 1.0,
+        "anims":{
+            "idle": {
+                "sprite_sheet": SPRITE_INIMIGO_PADRAO,
+                "frames": [(0, 0, 64, 64)],
+                "quantity": 1,
+                "flip": False,
+            },
+            "walking_left": {
+                "sprite_sheet": SPRITE_INIMIGO_PADRAO,
+                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "quantity": 2,
+                "flip": True,
+            },
+            "walking_right": {
+                "sprite_sheet": SPRITE_INIMIGO_PADRAO,
+                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "quantity": 2,
+                "flip": False,
+            },
+        }
     },
     2: {
         "sprite": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
         "vida": 18,
         "dano": 20,
         "atk_cooldown": 1.5,
+        "anims":{
+            "idle": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
+                "frames": [(0, 0, 64, 64)],
+                "quantity": 1,
+                "flip": False
+            },
+            "walking_left": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
+                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "quantity": 2,
+                "flip": True
+            },
+            "walking_right": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
+                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "quantity": 2,
+                "flip": False,
+            },
+        }
     },
     3: {
         "sprite": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
         "vida": 28,
         "dano": 30,
         "atk_cooldown": 0.70,
+        "anims":{
+            "idle": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
+                "frames": [(0, 0, 64, 64)],
+                "quantity": 1,
+                "flip": False,
+            },
+            "walking_left": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
+                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "quantity": 2,
+                "flip": True,
+            },
+            "walking_right": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
+                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "quantity": 2,
+                "flip": False,
+            },
+        }
     },
 }
 
@@ -95,11 +155,28 @@ class Enemy:
         self.pos_x = float(self.rect.x)
         self.pos_y = float(self.rect.y)
 
-        self.animations = {
-            "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
-            "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
-            "walking_right": Animation(sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
-        }
+        # self.animations = {
+        #     "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
+        #     "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
+        #     "walking_right": Animation(sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
+        # }
+        
+        self.animations = {}
+        for anim_name, anim_data in cfg["anims"].items():
+            anim_sprite_sheet_path = anim_data["sprite_sheet"]
+            anim_frames = anim_data["frames"]
+            anim_sprite_sheet = spritesheet.Spritesheet(anim_sprite_sheet_path)
+            quantity = anim_data.get("quantity", len(anim_frames))
+            flip = anim_data.get("flip", False)
+            if flip:
+                frames = anim_sprite_sheet.get_flipped_animation_frames(
+                    anim_frames[0][0], anim_frames[0][1], anim_frames[0][2], anim_frames[0][3], quantity, self.scale
+                )
+            else:
+                frames = anim_sprite_sheet.get_animation_frames(
+                    anim_frames[0][0], anim_frames[0][1], anim_frames[0][2], anim_frames[0][3], quantity, self.scale
+                )
+            self.animations[anim_name] = Animation(frames, frame_duration=0.1)
 
         self.current_animation = self.animations["idle"]
 
