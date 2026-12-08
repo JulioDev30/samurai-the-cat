@@ -8,7 +8,6 @@ import pygame
 
 RAIZ_PROJETO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-
 class GerenciarSFX:
     ARQUIVOS_SFX = {
         "passo":          {"arquivo": "assets/sounds/sound_effects/footstep_grass.wav", "volume": 0.45},

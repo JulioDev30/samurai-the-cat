@@ -74,6 +74,7 @@ class Scene:
 
         self.shader_ativo = True
         self.intensidade_shader = 1.0
+        self.hitstop_timer = 0.0
 
         self._gerar_objetos_tmx()
 
@@ -85,6 +86,10 @@ class Scene:
 
     def em_cutscene(self) -> bool:
         return self.cutscene_atual is not None and self.cutscene_atual.ativa
+
+    def aplicar_hitstop(self, duracao: float = 0.09):
+        # Congela o mundo por alugns milissegundos
+        self.hitstop_timer = max(self.hitstop_timer, duracao)
 
     def encaixar_jogador_no_chao(self, margem_tiles: int = 4):
         if self.jogador is None:
@@ -315,6 +320,13 @@ class Scene:
 
     def atualizar(self, dt):
         if self.jogador is None:
+            return
+
+        if self.hitstop_timer > 0.0:
+            self.hitstop_timer = max(0.0, self.hitstop_timer - dt)
+            self.update_camera(dt)
+            self.keydown = None
+            self.mouseDown = 0
             return
 
         if self.cutscene_atual is not None and self.cutscene_atual.ativa:
