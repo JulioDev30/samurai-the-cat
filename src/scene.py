@@ -704,8 +704,13 @@ class Scene:
         tx, ty = sala.pos_portal
         base_x = coord_destino[0] * SALA_LARGURA_TILES * TILE_SIZE
         base_y = coord_destino[1] * SALA_ALTURA_TILES * TILE_SIZE
-        jogador.pos_x = base_x + tx * TILE_SIZE + TILE_SIZE // 2
-        jogador.pos_y = base_y + (ty + 1) * TILE_SIZE
+        linha_chao = ty if sala.grid[ty][tx] > 0 else ty + 1
+        jogador.rect.midbottom = (
+            base_x + tx * TILE_SIZE + TILE_SIZE // 2,
+            base_y + linha_chao * TILE_SIZE,
+        )
+        jogador.pos_x = float(jogador.rect.x)
+        jogador.pos_y = float(jogador.rect.y)
         jogador.vel_x = 0
         jogador.vel_y = 0
         jogador.na_escada = False
