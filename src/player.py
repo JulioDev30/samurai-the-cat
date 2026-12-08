@@ -196,8 +196,11 @@ class Player:
         if self.scene and self.scene.sfx:
             self.scene.sfx.tocar_dano()
 
-        if self.scene and hasattr(self.scene, "aplicar_hitstop"):
-            self.scene.aplicar_hitstop(0.09)
+        if self.scene:
+            if hasattr(self.scene, "aplicar_hitstop"):
+                self.scene.aplicar_hitstop(0.09)
+            if hasattr(self.scene, "aplicar_screen_shake"):
+                self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
 
         if not self.vivo and self.scene:
             self.scene.morte = True

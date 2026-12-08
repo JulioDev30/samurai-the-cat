@@ -76,6 +76,12 @@ class Scene:
         self.intensidade_shader = 1.0
         self.hitstop_timer = 0.0
 
+        self.shake_timer = 0.0
+        self.shake_duracao = 0.0
+        self.shake_intensidade = 0.0
+        self.shake_offset_x = 0
+        self.shake_offset_y = 0
+
         self._gerar_objetos_tmx()
 
     def iniciar_cutscene(self, cutscene: Cutscene):
@@ -90,6 +96,28 @@ class Scene:
     def aplicar_hitstop(self, duracao: float = 0.09):
         # Congela o mundo por alugns milissegundos
         self.hitstop_timer = max(self.hitstop_timer, duracao)
+
+    def aplicar_screen_shake(self, intensidade: float = 8.0, duracao: float = 0.18):
+        # Aplica tremor de camera
+        if intensidade >= self.shake_intensidade or self.shake_timer <= 0.0:
+            self.shake_intensidade = intensidade
+        self.shake_duracao = max(self.shake_duracao, duracao)
+        self.shake_timer = max(self.shake_timer, duracao)
+
+    def _atualizar_screen_shake(self, dt: float):
+        if self.shake_timer <= 0.0:
+            self.shake_timer = 0.0
+            self.shake_intensidade = 0.0
+            self.shake_offset_x = 0
+            self.shake_offset_y = 0
+            return
+
+        self.shake_timer = max(0.0, self.shake_timer - dt)
+        fator = self.shake_timer / max(self.shake_duracao, 0.001)
+        amplitude_atual = self.shake_intensidade * fator
+
+        self.shake_offset_x = int(round(random.uniform(-amplitude_atual, amplitude_atual)))
+        self.shake_offset_y = int(round(random.uniform(-amplitude_atual, amplitude_atual)))
 
     def encaixar_jogador_no_chao(self, margem_tiles: int = 4):
         if self.jogador is None:
@@ -270,6 +298,11 @@ class Scene:
         self.npcs.clear()
         self.coletaveis.clear()
         self.particulas.particulas.clear()
+        self.hitstop_timer = 0.0
+        self.shake_timer = 0.0
+        self.shake_intensidade = 0.0
+        self.shake_offset_x = 0
+        self.shake_offset_y = 0
         self.cutscene_atual = None
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
@@ -322,6 +355,7 @@ class Scene:
         if self.jogador is None:
             return
 
+        self._atualizar_screen_shake(dt)
         if self.hitstop_timer > 0.0:
             self.hitstop_timer = max(0.0, self.hitstop_timer - dt)
             self.update_camera(dt)
@@ -746,4 +780,6 @@ class Scene:
 
     def desenhar(self, screen, dt):
         self.screen = screen
-        self.desenhar_mundo(screen, self.salas, self.jogador, int(self.cam_x), int(self.cam_y), self.fonte)
+        cam_final_x = int(self.cam_x) + self.shake_offset_x
+        cam_final_y = int(self.cam_y) + self.shake_offset_y
+        self.desenhar_mundo(screen, self.salas, self.jogador, cam_final_x, cam_final_y, self.fonte)
