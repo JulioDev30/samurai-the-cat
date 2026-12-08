@@ -2,46 +2,55 @@ from typing import TYPE_CHECKING
 import os
 import random
 import pygame
+from arte_e_animacao.spritesheet import Spritesheet
 from coletaveis.coletavel import Coletavel
 from subtitle import distancia_ate_jogador
-from config import CONTROLES, nome_controle
 
 if TYPE_CHECKING:
     from scene import Scene
+
 
 def aumentar_vida_max(jogador):
     jogador.vida_maxima += 20
     jogador.vida += 20
 
+
 def cura_total(jogador):
     jogador.vida = jogador.vida_maxima
 
+
 def aumento_de_dano(jogador):
     jogador.bonus_dano += 10
+
 
 def pulo_triplo(jogador):
     jogador.pulos_restantes += 1
     jogador.pulos_restantes_max += 1
 
-def dash_duplo(jogador): # É SÓ UM MOCK, CONSERTAR DEPOIS DO MERGE
-    jogador.dashs_restantes += 1
-    jogador.dashs_restantes_max += 1 
 
-def restaurar_vida_extra(jogador): #TAMBÉM É MOCK
+def dash_duplo(jogador):  # É SÓ UM MOCK, CONSERTAR DEPOIS DO MERGE
+    jogador.dashs_restantes += 1
+    jogador.dashs_restantes_max += 1
+
+
+def restaurar_vida_extra(jogador):  # TAMBÉM É MOCK
     jogador.vidas_restantes += 1
+
 
 def aumentar_velocidade(jogador):
     jogador.velocidade *= 1.25
 
+
 def maneki_neko(jogador):
     jogador.manekinekos += 1
+
 
 ITENS_LOJA = {
     "vida_max": {
         "nome": "Temaki",
         "preco": 50,
         "sprite": "assets/sprites/loja/temaki.png",
-        "efeito": aumentar_vida_max
+        "efeito": aumentar_vida_max,
     },
     "cura_total": {
         "nome": "Lata de Sardinha",
@@ -59,44 +68,55 @@ ITENS_LOJA = {
         "nome": "Anel do Vácuo",
         "preco": 300,
         "sprite": "assets/sprites/Aneis/Anel_vacuo.png",
+        "scale": 0.1,
         "efeito": pulo_triplo,
-},
+    },
     "dash_duplo": {
         "nome": "Anel do Vento",
         "preco": 300,
         "sprite": "assets/sprites/Aneis/Anel_vento.png",
+        "scale": 0.1,
         "efeito": dash_duplo,
-},
+    },
     "vida_bonus": {
         "nome": "Amuleto da Sorte",
         "preco": 300,
-        "sprite": "assets/sprites/loja/omamori.png", #fazer sprite
-        "efeito": restaurar_vida_extra
-},
+        "sprite": "assets/sprites/loja/omamori.png",
+        "efeito": restaurar_vida_extra,
+    },
     "velocidade_bonus": {
         "nome": "Chá Matcha",
         "preco": 100,
-        "sprite": "assets/sprites/loja/matcha.png", #fazer sprite,
-        "efeito": aumentar_velocidade
-}, 
+        "sprite": "assets/sprites/loja/matcha.png",
+        "efeito": aumentar_velocidade,
+    },
     "maneki_neko": {
         "nome": "Maneki Neko",
         "preco": 250,
         "sprite": "assets/sprites/Coletaveis/MANEKI NEKO COLETÁVEL.png",
-        "efeito": maneki_neko
-},
-    }
-
+        "scale": 0.1,
+        "efeito": maneki_neko,
+    },
+}
 
 
 class ItemLoja(Coletavel):
-    def __init__(self, x: float, y: float, chave_item: str, dados_item: dict, scale: float = 0.8):
+    def __init__(self, x: float, y: float, chave_item: str, dados_item: dict, scale: float = 0.35):
         self.chave_item = chave_item
         self.nome = dados_item["nome"]
         self.preco = int(dados_item["preco"])
         self.efeito = dados_item["efeito"]
 
-        sprite_surf = self._carregar_sprite(dados_item.get("sprite", ""), scale)
+        escala_item = float(dados_item.get("scale", scale))
+        largura_frame = dados_item.get("largura")
+        altura_frame = dados_item.get("altura")
+
+        sprite_surf = self._carregar_sprite(
+            dados_item.get("sprite", ""),
+            escala_item,
+            largura_frame,
+            altura_frame,
+        )
         w, h = sprite_surf.get_size()
 
         super().__init__(
@@ -113,16 +133,17 @@ class ItemLoja(Coletavel):
         self._fonte_ui = pygame.font.SysFont("arial", 16, bold=True)
 
     @staticmethod
-    def _carregar_sprite(caminho: str, scale: float) -> pygame.Surface:
-        if caminho and os.path.exists(caminho):
-            img = pygame.image.load(caminho).convert_alpha()
-            if scale != 1.0:
-                novo_tam = (
-                    max(1, int(img.get_width() * scale)),
-                    max(1, int(img.get_height() * scale)),
-                )
-                img = pygame.transform.smoothscale(img, novo_tam)
-            return img
+    def _carregar_sprite(
+        caminho: str,
+        scale: float,
+        largura: int | None = None,
+        altura: int | None = None,
+    ) -> pygame.Surface:
+        if caminho and os.path.isfile(caminho):
+            sheet = Spritesheet(caminho)
+            w = largura if largura is not None else sheet.image.get_width()
+            h = altura if altura is not None else sheet.image.get_height()
+            return sheet.get_scaled_image(0, 0, w, h, scale)
 
         placeholder = pygame.Surface((36, 36), pygame.SRCALPHA)
         pygame.draw.rect(placeholder, (255, 209, 102), (0, 0, 36, 36), border_radius=6)
@@ -163,9 +184,8 @@ class ItemLoja(Coletavel):
             if dist <= self.distancia_interacao:
                 pode_pagar = self.scene.jogador.moedas >= self.preco
                 cor_preco = (120, 255, 140) if pode_pagar else (255, 100, 100)
-                tecla_txt = nome_controle(CONTROLES["interagir"])
 
-                txt_nome = self._fonte_ui.render(f"{self.nome} [{tecla_txt}]", True, (245, 245, 245))
+                txt_nome = self._fonte_ui.render(f"{self.nome} [E]", True, (245, 245, 245))
                 txt_preco = self._fonte_ui.render(f"{self.preco} moedas", True, cor_preco)
 
                 cx = rect_tela.centerx
