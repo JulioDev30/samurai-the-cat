@@ -48,8 +48,8 @@ class Player:
         self.last_height = self.height
 
         # Configuração de dash
-        self.dash_velocidade = 850.0
-        self.dash_duracao = 0.16
+        self.dash_velocidade = 700.0
+        self.dash_duracao = 0.11
         self.dash_cooldown = 0.50
         self.dash_timer = 0.0
         self.dash_cooldown_timer = 0.0
