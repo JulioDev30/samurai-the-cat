@@ -4,6 +4,7 @@ import random
 import pygame
 from coletaveis.coletavel import Coletavel
 from subtitle import distancia_ate_jogador
+from config import CONTROLES, nome_controle
 
 if TYPE_CHECKING:
     from scene import Scene
@@ -162,7 +163,7 @@ class ItemLoja(Coletavel):
             if dist <= self.distancia_interacao:
                 pode_pagar = self.scene.jogador.moedas >= self.preco
                 cor_preco = (120, 255, 140) if pode_pagar else (255, 100, 100)
-                tecla_txt = "E"
+                tecla_txt = nome_controle(CONTROLES["interagir"])
 
                 txt_nome = self._fonte_ui.render(f"{self.nome} [{tecla_txt}]", True, (245, 245, 245))
                 txt_preco = self._fonte_ui.render(f"{self.preco} moedas", True, cor_preco)
