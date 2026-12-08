@@ -41,6 +41,9 @@ def obter_tiles_proximos(self, salas):
                     elif tipo in T_especiais["espinho"]:
                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 3)
                         tiles.append((tipo, rect, sala, tx, ty))
+                    elif tipo in T_especiais.get("lava", ()):
+                        rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                        tiles.append((tipo, rect, sala, tx, ty))
                     elif tipo in T_especiais["meio_solidos"]:
                         rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
                         tiles.append((tipo, rect, sala, tx, ty))

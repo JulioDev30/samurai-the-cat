@@ -127,6 +127,7 @@ def criar_config_tiles(categorias: dict[str, set[int]]) -> dict[str, set[int]]:
         "meio_solidos_inverso": set(),
         "escada": set(),
         "espinho": set(),
+        "lava": set(),
         "decoracao": set(),  # tiles passáveis que não geram rect nenhum
     }
     config.update(categorias)
@@ -154,10 +155,14 @@ TILE_ESPINHO_5 = 157
 TILE_ESPINHO_6 = 158
 TILE_ESPINHO_FASE2_1 = 40
 TILE_ESPINHO_FASE2_2 = 104
-TILE_ESPINHO_FASE_3_1 = 27
-TILE_ESPINHO_FASE_3_2 = 28
 TILE_ESPINHO_CIMA = 31
 TILE_ESPINHO_CIMA_2 = 32
+TILE_LAVA_1 = 25
+TILE_LAVA_2 = 26
+TILE_ESCADA_FASE_3 = 41
+TILE_ESCADA_FASE_3_2 = 49
+TILE_ESPINHO_FASE_3_1 = 27
+TILE_ESPINHO_FASE_3_2 = 28
 TILE_SAIDA = -4
 
 TILES_MEIO_SOLIDOS= (17, 18, 19)  # IDs de tiles que são meio sólidos
@@ -316,6 +321,15 @@ TILES_ESPECIAIS_LOJA_FASE_2 = criar_config_tiles({
     "espinho": {TILE_ESPINHO_FASE2_2, TILE_ESPINHO, TILE_ESPINHO_2},
 })
 
+TILES_ESPECIAIS_COMBATE_FASE_3 = criar_config_tiles({
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "meio_solidos_inverso": {999},  # placeholder
+    "escada": {TILE_ESCADA_FASE_3, TILE_ESCADA_FASE_3_2},
+    "espinho": {TILE_ESPINHO_FASE_3_1, TILE_ESPINHO_FASE_3_2},
+    "lava": {TILE_LAVA_1, TILE_LAVA_2},
+})
+
+
 
 TILES_ESPECIAIS_POR_MAPA = {    
     "sala_inicio_fase1_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_1,
@@ -410,7 +424,76 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_tesouro_fase2_10.tmx" : TILES_ESPECIAIS_COMBATE_FASE_2,
     "sala_tesouro_fase2_11.tmx" : TILES_ESPECIAIS_COMBATE_FASE_2,
     "sala_tesouro_fase2_12.tmx" : TILES_ESPECIAIS_COMBATE_FASE_2_2,
-    "sala_saida_fase2.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1
+    "sala_saida_fase2.tmx" : TILES_ESPECIAIS_COMBATE_FASE_1,
+    "sala_inicio_fase3_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_4.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_5.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_6.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_7.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_8.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_9.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_10.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_11.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_14.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_15.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_16.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_17.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_18.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_19.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_20.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_21.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_22.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_23.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_24.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_25.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_26.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_27.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_28.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_29.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_30.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_31.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_32.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase3_32.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_final_fase3_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_final_fase3_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_final_fase3_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_4.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_5.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_6.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_7.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_8.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_9.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_10.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_11.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_14.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_15.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_16.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_17.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_tesouro_fase3_18.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_saida_fase3.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_2.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_3.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_4.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_5.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_6.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_7.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_8.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_9.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_10.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_11.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_loja_fase3_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
 }
 
 def obter_tiles_especiais(arquivo_tmx):
