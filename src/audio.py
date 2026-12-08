@@ -19,7 +19,7 @@ class GerenciarSFX:
         "bau":            {"arquivo": "assets/sounds/sound_effects/open_chest.wav",     "volume": 0.35},
         "portal":         {"arquivo": "assets/sounds/sound_effects/portal.wav",         "volume": 0.50},
         "maneki neko":    {"arquivo": "assets/sounds/sound_effects/maneki_neko.wav",    "volume": 0.35},
-        "npc_voz":        {"arquivo": "assets/sounds/sound_effects/sans.wav",           "volume": 0.15},
+        "npc_voz":        {"arquivo": "assets/sounds/sound_effects/sans.wav",           "volume": 0.25},
         "receber_dano":   {"arquivo": "assets/sounds/sound_effects/receber_dano.wav",   "volume": 0.50},
     }
 
@@ -124,6 +124,7 @@ class GerenciarSFX:
 
 class GerenciadorMusica:
     TRILHAS_POR_FASE = {
+        -1: "assets/sounds/background/fase_vila.ogg",
         0: "assets/sounds/background/fase_vila.ogg",
         1: "assets/sounds/background/fase_floresta.ogg",
         2: "assets/sounds/background/fase_caverna.ogg",

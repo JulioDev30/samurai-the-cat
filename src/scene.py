@@ -15,6 +15,8 @@ from spawn import SpawnPoint
 from portal import Portal
 from npc import NPC
 from particulas import SistemaParticulas
+from upgrades import CorteRelampago
+from templo import EstatuaTemplo, MenuTemplo
 
 import enemy
 from player import Player
@@ -83,6 +85,10 @@ class Scene:
         self.shake_intensidade = 0.0
         self.shake_offset_x = 0
         self.shake_offset_y = 0
+
+        self.estatua_templo: EstatuaTemplo | None = None
+        self.menu_templo = MenuTemplo()
+        self.projeteis: list[CorteRelampago] = []
 
         self._gerar_objetos_tmx()
 
@@ -306,6 +312,9 @@ class Scene:
         self.shake_offset_x = 0
         self.shake_offset_y = 0
         self.cutscene_atual = None
+        self.estatua_templo = None
+        self.menu_templo.fechar()
+        self.projeteis.clear()
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
         self.final = False
@@ -366,6 +375,12 @@ class Scene:
             self.mouseDown = 0
             return
 
+        if self.menu_templo.ativo:
+            self.menu_templo.atualizar(dt, self.keydown, self.mouseDown, self.jogador, self.sfx)
+            self.keydown = None
+            self.mouseDown = 0
+            return
+
         if self.cutscene_atual is not None and self.cutscene_atual.ativa:
             self.cutscene_atual.atualizar(dt, self.jogador, self)
             if self.cutscene_atual.concluida:
@@ -390,6 +405,9 @@ class Scene:
                 if not self.em_cutscene():
                     npc.atualizar(dt)
 
+        self.jogador.keydown = None if self.em_cutscene() else self.keydown
+        self.jogador.mouseDown = 0 if self.em_cutscene() else self.mouseDown
+
         for entidade in self.entidades:
             if hasattr(entidade, "scene"):
                 if entidade.scene is None or entidade.scene != self:
@@ -408,9 +426,8 @@ class Scene:
                     coletavel.atualizar(dt)
 
         self.particulas.atualizar(dt)
+        self.projeteis = [p for p in self.projeteis if p.atualizar(dt, self)]
 
-        self.jogador.keydown = None if self.em_cutscene() else self.keydown
-        self.jogador.mouseDown = 0 if self.em_cutscene() else self.mouseDown
 
         self.Keyboard()
 
@@ -430,6 +447,12 @@ class Scene:
             )
 
             if interagindo:
+                if (mapa.fase == mapa.FASE_ALTERNATIVA and self.estatua_templo is not None
+                    and self.jogador.rect.colliderect(self.estatua_templo.rect.inflate(24, 16))
+                ):
+                    self.menu_templo.abrir()
+                    return
+
                 for portal in self.spawn_portal:
                     if portal is None or not self.jogador.rect.colliderect(portal.rect):
                         continue
@@ -464,6 +487,7 @@ class Scene:
                         else:
                             print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
                             self.avancar_proxima_fase()
+
                         return
 
     def entrar_fase_alternativa(self):
@@ -490,6 +514,7 @@ class Scene:
         self.spawn_portal.clear()
         self.npcs.clear()
         self.coletaveis.clear()
+        self.estatua_templo = None
         self.entidades = [self.jogador] if self.jogador else []
         self.final = False
 
@@ -590,6 +615,11 @@ class Scene:
                     npc_obj.scene = self
                     self.npcs.append(npc_obj)
 
+                elif nome_obj == ("estatua", "totem") or tipo_obj in ("estatua", "totem"):
+                    props = getattr(obj, "properties", None) or {}
+                    sprite = props.get("estatua_sprite") or props.get("sprite")
+                    self.estatua_templo = EstatuaTemplo(x_mundo, y_mundo, sprite_path=sprite)
+
                 if tipo_obj == "saida":
                     self.final = True
 
@@ -615,6 +645,12 @@ class Scene:
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
             self.encaixar_jogador_no_chao()
             self.update_camera(imediato=True)
+
+        # Fallback caso a estatua não seja renderizada
+        if mapa.fase == mapa.FASE_ALTERNATIVA and self.estatua_templo is None and self.jogador is not None:
+            ex = self.jogador.rect.centerx + TILE_SIZE * 3
+            ey = self.jogador.rect.bottom - TILE_SIZE * 3
+            self.estatua_templo = EstatuaTemplo(ex, ey)
 
     def desenhar_mundo(self, tela, salas, jogador, cam_x, cam_y, fonte):
         cores_tipo = {
@@ -686,6 +722,10 @@ class Scene:
             if portal is not None:
                 portal.desenhar(tela, cam_x, cam_y)
 
+        if self.estatua_templo is not None and self.jogador is not None:
+            perto = self.jogador.rect.colliderect(self.estatua_templo.rect.inflate(24, 16))
+            self.estatua_templo.desenhar(tela, cam_x, cam_y, perto, fonte)
+
         for npc in self.npcs:
             if npc is not None:
                 npc.desenhar(tela, cam_x, cam_y)
@@ -701,6 +741,9 @@ class Scene:
                 coletavel.draw(tela, cam_x, cam_y)
 
         self.particulas.desenhar(tela, cam_x, cam_y)
+
+        for projetil in self.projeteis:
+            projetil.desenhar(tela, cam_x, cam_y)
 
         for spawn in self.spawn_enemies:
             if spawn is not None:
@@ -785,6 +828,10 @@ class Scene:
     def desenhar_ui(self, screen):
         if self.em_cutscene() and self.cutscene_atual is not None:
             self.cutscene_atual.desenhar_ui(screen, self.fonte_ui)
+            return
+
+        if self.menu_templo.ativo:
+            self.menu_templo.desenhar(screen, self.jogador)
             return
 
         if not self.Ocultar_mapa and self.jogador is not None:

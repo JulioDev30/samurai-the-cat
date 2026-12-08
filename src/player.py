@@ -4,6 +4,7 @@ from config import SALA_LARGURA_TILES, SALA_ALTURA_TILES, TILE_SIZE
 from particulas import SistemaParticulas
 from enum import Enum
 from typing import TYPE_CHECKING
+from upgrades import GerenciadorUpgrades
 
 from arte_e_animacao.Animation import Animation
 
@@ -37,7 +38,7 @@ class Player:
         self.duracao_invencivel: float = 0.6
         self.bonus_dano = 0
         self.moedas = 0
-        self.manekinekos = 0
+        self.manekinekos = 9
         self.nigiris = 0
         self.tem_tocha = False
         self.aneis = []
@@ -60,6 +61,17 @@ class Player:
         self.rastros_dash = []
 
         self.scale = 0.7
+
+        self.aneis = []
+
+        # Upgrades do Templo
+        self.upgrades = GerenciadorUpgrades()
+        self.raio_ima = 0
+        self.roubo_vida_valor = 0
+        self.ataque_relampago_nivel = 0
+        self.cooldown_relampago_max = 2.6
+        self.cooldown_relampago = 0.0
+        self.totens_imortalidade = 0
 
         self.c_width = 40
         self.c_height = 65
@@ -186,11 +198,14 @@ class Player:
             return
 
         self.vida = max(0, self.vida - amount)
-        self.vivo = self.vida > 0
-        self.invencivel = True
-        self.timer_invencivel = self.duracao_invencivel
-        if not self.vivo:
-            self.estado = PlayerStates.DIED
+
+        if self.vida <= 0 and self.totens_imortalidade > 0:
+            self.totens_imortalidade -= 1
+            self.upgrades.niveis["totens_imortalidade"] = self.totens_imortalidade
+            self.vida = max(1, int(self.vida_maxima * 0.3))
+            self.vivo = True
+            self.invencivel = True
+            self.timer_invencivel = 2.0
 
         self.particulas.emitir_dano(self.rect.centerx, self.rect.centery, quantidade=20)
         if self.scene and self.scene.sfx:
@@ -201,6 +216,13 @@ class Player:
                 self.scene.aplicar_hitstop(0.09)
             if hasattr(self.scene, "aplicar_screen_shake"):
                 self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
+
+        self.vivo = self.vida > 0
+        self.invencivel = True
+        self.timer_invencivel = self.duracao_invencivel
+
+        if not self.vivo:
+            self.estado = PlayerStates.DIED
 
     def iniciar_dash(self):
         if self.dando_dash or self.dash_cooldown_timer > 0.0:
@@ -217,7 +239,21 @@ class Player:
         if not self.no_chao:
             self.pode_dash_ar = False
 
+        self.dash_eletrico_ativo = False
+        if self.ataque_relampago_nivel > 0 and self.cooldown_relampago <= 0.0:
+            from upgrades import CorteRelampago
+            self.cooldown_relampago = self.cooldown_relampago_max
+            self.dash_eletrico_ativo = True
+            projetil = CorteRelampago(self, self.ataque_relampago_nivel)
+
+            if self.scene and hasattr(self.scene, "projeteis"):
+                self.scene.projeteis.append(projetil)
+
         return True
+
+    def aplicar_roubo_de_vida(self):
+        if self.roubo_vida_valor > 0 and self.vivo and self.vida < self.vida_maxima:
+            self.vida = min(self.vida_maxima, self.vida + self.roubo_vida_valor)
 
     def sala_atual_coord(self):
         sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
@@ -232,6 +268,9 @@ class Player:
 
         if self.dash_cooldown_timer > 0.0:
             self.dash_cooldown_timer = max(0.0, self.dash_cooldown_timer - dt)
+
+        if self.cooldown_relampago > 0.0:
+            self.cooldown_relampago = max(0.0, self.cooldown_relampago - dt)
 
         for rastro in self.rastros_dash[:]:
             rastro["alpha"] -= 900 * dt
@@ -249,7 +288,8 @@ class Player:
                 self.invencivel = False
 
         if self.scene.Imortal_debug:
-            self.vida = 100
+            self.vida = self.vida_maxima
+
         self.sword.others = self.scene.entidades  # type: ignore
 
         if self.sword:
@@ -416,7 +456,8 @@ class Player:
             self.vel_y = 0.0
 
             fantasma = self.sprite.copy()
-            fantasma.fill((120, 200, 255, 255), special_flags=pygame.BLEND_RGBA_MULT)
+            cor_rastro = (255, 155, 40, 255) if getattr(self, "dash_eletrico_ativo", False) else (120, 200, 255, 255)
+            fantasma.fill(cor_rastro, special_flags=pygame.BLEND_RGBA_MULT)
             self.rastros_dash.append({
                 "sprite": fantasma,
                 "x": self.image_rect.x,
@@ -426,6 +467,7 @@ class Player:
 
             if self.dash_timer <= 0.0:
                 self.dando_dash = False
+                self.dash_eletrico_ativo = False
                 self.vel_x = 0.0
 
         # --- MOVIMENTO E COLISÃO HORIZONTAL (X) ---
