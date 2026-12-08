@@ -44,22 +44,41 @@ def _shader_desativado_na_sala(scene: Scene) -> bool:
 
     return False
 
-def _capturar_estado_save(scene: Scene, fases_cutscene_rodaram: set[int]) -> dict:
+def _criar_stats_padrao() -> dict:
+    return {
+        "runs_jogadas": 0,
+        "runs_vencidas": 0,
+        "inimigos_mortos": 0,
+        "moedas_coletadas": 0,
+        "fases_cutscene_rodaram": set(),
+    }
+
+
+def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
     jogador = scene.jogador
     return {
         "fase": mapa.fase,
         "manekinekos": getattr(jogador, "manekinekos", 0) if jogador is not None else 0,
-        "fases_cutscene_rodaram": list(fases_cutscene_rodaram),
+        "runs_jogadas": stats_save["runs_jogadas"],
+        "runs_vencidas": stats_save["runs_vencidas"],
+        "inimigos_mortos": stats_save["inimigos_mortos"],
+        "moedas_coletadas": stats_save["moedas_coletadas"],
+        "fases_cutscene_rodaram": list(stats_save["fases_cutscene_rodaram"]),
     }
 
 
-def _aplicar_dados_persistentes(dados: dict, scene: Scene, fases_cutscene_rodaram: set[int]):
+def _aplicar_dados_persistentes(dados: dict | None, scene: Scene, stats_save: dict):
+    stats_save.clear()
+    stats_save.update(_criar_stats_padrao())
+
     if not isinstance(dados, dict):
         return
 
-    fases_salvas = dados.get("fases_cutscene_rodaram", [])
-    fases_cutscene_rodaram.clear()
-    fases_cutscene_rodaram.update(fases_salvas)
+    stats_save["runs_jogadas"] = int(dados.get("runs_jogadas", 0))
+    stats_save["runs_vencidas"] = int(dados.get("runs_vencidas", 0))
+    stats_save["inimigos_mortos"] = int(dados.get("inimigos_mortos", 0))
+    stats_save["moedas_coletadas"] = int(dados.get("moedas_coletadas", 0))
+    stats_save["fases_cutscene_rodaram"] = set(dados.get("fases_cutscene_rodaram", []))
 
     jogador = scene.jogador
     if jogador is not None:
@@ -69,7 +88,7 @@ def _aplicar_dados_persistentes(dados: dict, scene: Scene, fases_cutscene_rodara
 
 def _preparar_inicio_fase_zero(
     dados_save: dict | None,
-    fases_cutscene_rodaram: set[int],
+    stats_save: dict,
     sfx: GerenciarSFX | None = None,
 ):
     mapa.fase = 0
@@ -77,9 +96,7 @@ def _preparar_inicio_fase_zero(
     parallax = ParallaxBackground(fase_inicial=mapa.fase)
     salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
     scene = Scene(salas, sfx=sfx)
-    fases_cutscene_rodaram.clear()
-    if isinstance(dados_save, dict):
-        _aplicar_dados_persistentes(dados_save, scene, fases_cutscene_rodaram)
+    _aplicar_dados_persistentes(dados_save, scene, stats_save)
     return parallax, scene
 
 
@@ -128,9 +145,9 @@ def main():
     )
 
     hud = HUD()
-    fases_cutscene_rodaram: set[int] = set()
+    stats_save = _criar_stats_padrao()
     parallax, scene = _preparar_inicio_fase_zero(
-        dados_save, fases_cutscene_rodaram, sfx=sfx
+        dados_save, stats_save, sfx=sfx
     )
 
     rodando = True
@@ -139,12 +156,30 @@ def main():
     save_inicial_registrado = False
     carregamento_rodou_na_fase: set[int] = set()
 
+    moedas_anteriores_run = getattr(scene.jogador, "moedas", 0) if scene.jogador else 0
+    inimigos_vivos_antes = len(getattr(scene, "enemies", []))
+
     while rodando:
         dt = min(clock.tick(60) / 1000.0, DT_MAX.get(MAX_FPS, 0.016))
 
-        if not save_inicial_registrado and mapa.fase > 0:
+        # Contabiliza moedas coletadas na run atual
+        if scene.jogador is not None:
+            moedas_atuais = getattr(scene.jogador, "moedas", 0)
+            if moedas_atuais > moedas_anteriores_run:
+                stats_save["moedas_coletadas"] += (moedas_atuais - moedas_anteriores_run)
+            moedas_anteriores_run = moedas_atuais
+
+        # Contabiliza inimigos mortos na run atual
+        inimigos_atuais = len(getattr(scene, "enemies", []))
+        if inimigos_atuais < inimigos_vivos_antes:
+            stats_save["inimigos_mortos"] += (inimigos_vivos_antes - inimigos_atuais)
+        inimigos_vivos_antes = inimigos_atuais
+
+        # Contabiliza 'runs_jogadas' quando passa da vila (fase 0) para a fase 1
+        if not save_inicial_registrado and mapa.fase == 1:
+            stats_save["runs_jogadas"] += 1
             gerenciador_saves.salvar_slot(
-                slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
+                slot_ativo, _capturar_estado_save(scene, stats_save)
             )
             save_inicial_registrado = True
 
@@ -153,6 +188,10 @@ def main():
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             parallax = ParallaxBackground(fase_inicial=mapa.fase)
             carregamento_rodou_na_fase.discard(mapa.fase)
+            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
+            gerenciador_saves.salvar_slot(
+                slot_ativo, _capturar_estado_save(scene, stats_save)
+            )
 
         if scene.jogador is not None and not scene.em_cutscene():
             if mapa.fase not in carregamento_rodou_na_fase:
@@ -161,22 +200,23 @@ def main():
                 if cutscene_loading is not None:
                     scene.iniciar_cutscene(cutscene_loading)
 
-            elif mapa.fase not in fases_cutscene_rodaram:
-                fases_cutscene_rodaram.add(mapa.fase)
+            elif mapa.fase not in stats_save["fases_cutscene_rodaram"]:
+                stats_save["fases_cutscene_rodaram"].add(mapa.fase)
                 cutscene = obter_cutscene_fase(mapa.fase)
                 if cutscene is not None:
                     scene.iniciar_cutscene(cutscene)
                 gerenciador_saves.salvar_slot(
-                    slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
+                    slot_ativo, _capturar_estado_save(scene, stats_save)
                 )
+
         tempo += 1.0
         scene.window_moved = False
 
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
-                manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
-                if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
-                    scene.jogador.manekinekos = manekis_salvos
+                gerenciador_saves.salvar_slot(
+                    slot_ativo, _capturar_estado_save(scene, stats_save)
+                )
                 rodando = False
             elif evento.type == pygame.WINDOWMOVED:
                 scene.window_moved = True
@@ -187,6 +227,9 @@ def main():
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
                     if acao == "menu":
+                        gerenciador_saves.salvar_slot(
+                            slot_ativo, _capturar_estado_save(scene, stats_save)
+                        )
                         escolha_save = telas.main_menu(
                             shader, clock, gerenciador_saves, sfx=sfx, musica=musica
                         )
@@ -199,8 +242,13 @@ def main():
                                 escolha_save.get("dados") if carregar_existente else None
                             )
                             parallax, scene = _preparar_inicio_fase_zero(
-                                dados_save, fases_cutscene_rodaram, sfx=sfx
+                                dados_save, stats_save, sfx=sfx
                             )
+                            moedas_anteriores_run = (
+                                getattr(scene.jogador, "moedas", 0) if scene.jogador else 0
+                            )
+                            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
+                            carregamento_rodou_na_fase.clear()
                             ultima_fase = mapa.fase
                             save_inicial_registrado = False
             elif evento.type == pygame.MOUSEBUTTONDOWN:
@@ -213,6 +261,7 @@ def main():
             salas = gerador.gerar()
             musica.atualizar(mapa.fase)
             scene = Scene(salas, sfx=sfx)
+            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
 
         if scene.morte:
             sfx.parar_todos()
@@ -231,11 +280,42 @@ def main():
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
                 scene.jogador.manekinekos = manekis_salvos
 
+            moedas_anteriores_run = 0
+            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
             musica.atualizar(mapa.fase)
             ultima_fase = mapa.fase
             save_inicial_registrado = False
             gerenciador_saves.salvar_slot(
-                slot_ativo, _capturar_estado_save(scene, fases_cutscene_rodaram)
+                slot_ativo, _capturar_estado_save(scene, stats_save)
+            )
+
+        if getattr(scene, "vitoria", False):
+            sfx.parar_todos()
+            carregamento_rodou_na_fase.clear()
+            manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
+
+            # Contabiliza 'runs_vencidas' ao completar a run na Fase 4
+            stats_save["runs_vencidas"] += 1
+
+            mapa.fase = 0
+            mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
+            parallax = ParallaxBackground(fase_inicial=mapa.fase)
+
+            gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
+            salas = gerador.gerar()
+            scene = Scene(salas, sfx=sfx)
+            scene.vitoria = False
+
+            if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
+                scene.jogador.manekinekos = manekis_salvos
+
+            moedas_anteriores_run = 0
+            inimigos_vivos_antes = len(getattr(scene, "enemies", []))
+            musica.atualizar(mapa.fase)
+            ultima_fase = mapa.fase
+            save_inicial_registrado = False
+            gerenciador_saves.salvar_slot(
+                slot_ativo, _capturar_estado_save(scene, stats_save)
             )
 
         scene.atualizar(dt)

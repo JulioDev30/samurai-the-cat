@@ -25,6 +25,7 @@ class Scene:
         self.salas = salas
         self.sfx = sfx
         self.screen = None
+        self.vitoria = False
 
         self.spawn_x = (SALA_LARGURA_TILES // 2) * TILE_SIZE
         self.spawn_y = (SALA_ALTURA_TILES - 4) * TILE_SIZE
@@ -308,6 +309,7 @@ class Scene:
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
         self.final = False
+        self.vitoria = False
         self._gerar_objetos_tmx()
 
     def Keyboard(self):
@@ -453,10 +455,15 @@ class Scene:
                         return
 
                     if sala_atual and sala_atual.tipo == TipoSala.SAIDA and portal.tipo == "saida":
-                        print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
-                        self.avancar_proxima_fase()
                         if self.sfx is not None:
                             self.sfx.tocar_portal()
+
+                        if mapa.fase >= 4:
+                            print("[INFO] Run vencida! Voltando para a vila...")
+                            self.vitoria = True
+                        else:
+                            print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
+                            self.avancar_proxima_fase()
                         return
 
     def entrar_fase_alternativa(self):

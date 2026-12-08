@@ -383,6 +383,38 @@ class GeradorMapaDeadCells:
 
         return self.salas
 
+    def _gerar_layout_fase_quatro(self):
+            self.salas.clear()
+    
+            sequencia = [
+                (0, 0, TipoSala.INICIO),
+                (1, 0, TipoSala.LOJA),
+                (2, 0, TipoSala.COMBATE),
+                (3, 0, TipoSala.SAIDA),
+            ]
+    
+            for gx, gy, tipo in sequencia:
+                self.salas[(gx, gy)] = Sala(
+                    gx, gy, tipo, fase_alvo=self.fase_atual, carregar_tmx=False
+                )
+    
+            for i in range(len(sequencia) - 1):
+                origem = self.salas[(i, 0)]
+                destino = self.salas[(i + 1, 0)]
+                self._conectar(origem, destino, 'L')
+    
+            self._atribuir_in_out_das_conexoes({
+                (1, 0): 'O',
+                (2, 0): 'O',
+                (3, 0): 'O',
+            })
+            self._resolver_tmxs_do_mapa()
+    
+            for sala in self.salas.values():
+                sala.aplicar_conexoes()
+    
+            return self.salas
+
     def gerar(self):
         config_salas = self.config_fase.get("salas_principais", 15)
         if isinstance(config_salas, tuple):
@@ -392,6 +424,9 @@ class GeradorMapaDeadCells:
 
         if self.layout_estilo == "inicio_saida":
             return self._gerar_layout_fase_zero()
+
+        if self.layout_estilo == "linha_reta_4":
+            return self._gerar_layout_fase_quatro()
 
         self._diagnostico_falhas.clear()
 

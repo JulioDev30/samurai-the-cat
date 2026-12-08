@@ -74,6 +74,14 @@ CONFIG_FASES = {
         "ramificacoes": 15,
         "layout_estilo": "comum",
     },
+
+    4: {
+        "lateral_y": (14, 16),  
+        "vertical_x": (23, 25),
+        "salas_principais": 4,
+        "ramificacoes": 0,
+        "layout_estilo": "linha_reta_4",
+    },
 }
 
 FASE_ATIVA = CONFIG_FASES.get(fase, CONFIG_FASES[1])
@@ -91,6 +99,7 @@ FUNDO_PARALLAX_FASES = {
     1: {"imagem": "assets/sprites/cenários/cenário fase 1 floresta.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (22, 16, 28)},
     2: {"imagem": "assets/sprites/cenários/cenario fase 2.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (14, 24, 32)},
     3: {"imagem": "assets/sprites/cenários/fase 3 16 bit.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (32, 14, 18)},
+    4: {"imagem": "assets/sprites/cenários/cenario boss.jpg", "fator_x": 0.05, "fator_y": 0, "cor_fallback": (28, 12, 20)},
 }
 
 FASE_ALTERNATIVA = -1
