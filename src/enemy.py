@@ -1,6 +1,6 @@
 import pygame
 from Animation import Animation
-from config import TILE_SIZE, COR_INIMIGO
+from config import TILE_SIZE, COR_INIMIGO, SALA_LARGURA_TILES, SALA_ALTURA_TILES, TILES_ESPECIAIS, TILES_MEIO_SOLIDOS
 
 from typing import TYPE_CHECKING
 
@@ -46,6 +46,10 @@ class Enemy:
         # IMPORTANTE: Atualiza pos_x e pos_y com o novo topleft calculado pela âncora
         self.pos_x = float(self.rect.x)
         self.pos_y = float(self.rect.y)
+
+        self.vel_y = 0.0
+        self.gravidade = 1980.0
+        self.vel_terminal = 900.5
         
         self.animations = {
             "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
@@ -83,6 +87,40 @@ class Enemy:
             self.vida = 0
             self.die()  # Chama o método de morte quando a vida chega a zero, para evitar matar o inimigo mais de uma vez
             print(self.__hash__())
+
+    def obter_tiles_proximos(self, salas):
+            sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
+            sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
+            
+            gx_min = int((self.rect.left - TILE_SIZE) // sala_largura_px)
+            gx_max = int((self.rect.right + TILE_SIZE) // sala_largura_px)
+            gy_min = int((self.rect.top - TILE_SIZE) // sala_altura_px)
+            gy_max = int((self.rect.bottom + TILE_SIZE) // sala_altura_px)
+    
+            tiles = []
+            for gx in range(gx_min, gx_max + 1):
+                for gy in range(gy_min, gy_max + 1):
+                    sala = salas.get((gx, gy))
+                    if not sala:
+                        continue
+                    base_x = gx * sala_largura_px
+                    base_y = gy * sala_altura_px
+                    tx_min = max(0, int((self.rect.left - base_x) // TILE_SIZE) - 1)
+                    tx_max = min(SALA_LARGURA_TILES - 1, int((self.rect.right - base_x) // TILE_SIZE) + 1)
+                    ty_min = max(0, int((self.rect.top - base_y) // TILE_SIZE) - 1)
+                    ty_max = min(SALA_ALTURA_TILES - 1, int((self.rect.bottom - base_y) // TILE_SIZE) + 1)
+    
+                    for ty in range(ty_min, ty_max + 1):
+                        for tx in range(tx_min, tx_max + 1):
+                            tipo = sala.grid[ty][tx]
+                            if tipo not in TILES_ESPECIAIS: 
+                                if tipo not in TILES_MEIO_SOLIDOS:
+                                    rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+    
+                                else:
+                                    rect = pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE // 2)
+                                tiles.append((tipo, rect, sala, tx, ty))
+            return tiles
             
     def atualizar(self, dt):
         if not self.vivo:
@@ -96,9 +134,48 @@ class Enemy:
                 direcao_x = -1
             else:
                 direcao_x = 0
+            if direcao_x > 0:
+                sensor_x = self.rect.right + 4
+            elif direcao_x < 0:
+                sensor_x = self.rect.left - 8
+            else:
+                sensor_x = self.rect.centerx
+
+            sensor = pygame.Rect(sensor_x, self.rect.bottom + 2, 4, 8)
+
+            tiles_proximos = self.obter_tiles_proximos(self.scene.salas)
+            tem_chao = False
+
+            for tipo, tile_rect, sala, tx, ty in tiles_proximos:
+                if tipo > 0 and sensor.colliderect(tile_rect):
+                    tem_chao = True
+
+            if not tem_chao:
+                
+                direcao_x = 0
+
             velocidade = 150
             self.pos_x += direcao_x * velocidade * dt
             self.rect.x = int(self.pos_x)
+            tiles = self.obter_tiles_proximos(self.scene.salas)
+            for tipo, tile_rect, sala, tx, ty in tiles:
+                if tipo > 0 and tipo not in TILES_MEIO_SOLIDOS and self.rect.colliderect(tile_rect):
+                    if direcao_x > 0:
+                        self.rect.right = tile_rect.left
+                    elif direcao_x < 0:
+                        self.rect.left = tile_rect.right
+                    self.pos_x = float(self.rect.x)
+            self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal) 
+            fundo_anterior = self.rect.bottom
+            self.pos_y += self.vel_y * dt
+            self.rect.y = int(self.pos_y)
+            tiles = self.obter_tiles_proximos(self.scene.salas)
+            for tipo, tile_rect, sala, tx, ty in tiles:
+                if tipo > 0 and tipo not in TILES_MEIO_SOLIDOS and self.rect.colliderect(tile_rect):
+                    if self.vel_y > 0:
+                        self.rect.bottom = tile_rect.top
+                        self.vel_y = 0
+                        self.pos_y = float(self.rect.y)
         
         if self.atk_timer > 0:
             self.atk_timer -= dt
