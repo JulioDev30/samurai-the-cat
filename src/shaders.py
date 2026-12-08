@@ -1,4 +1,5 @@
 from array import array
+import math
 import moderngl
 import pygame
 
@@ -27,26 +28,6 @@ void main() {
 }
 """
 
-# Fase 0 (Vila): leve onda suave e realce sutil
-# FRAG_FASE_0 = """
-# #version 330 core
-
-# uniform sampler2D tex;
-# uniform float time;
-# uniform float intensidade;
-
-# in vec2 uvs;
-# out vec4 f_color;
-
-# void main() {
-#     vec2 sample_pos = vec2(
-#         uvs.x + sin(uvs.y * 8.0 + time * 0.015) * 0.015 * intensidade,
-#         uvs.y
-#     );
-#     vec4 cor = texture(tex, sample_pos);
-#     f_color = mix(cor, vec4(cor.r * 1.05, cor.g * 1.05, cor.b * 1.8, cor.a), intensidade);
-# }
-# """
 
 FRAG_SEM_SHADER = """
 #version 330 core
@@ -55,46 +36,21 @@ uniform sampler2D tex;
 in vec2 uvs;
 out vec4 f_color;
 
-void main() {
-    f_color = texture(tex, uvs);
-}
-"""
-
-# Fase 1 (Floresta): tom esverdeado / atmosfera úmida
-FRAG_FASE_1 = """
-#version 330 core
-
-uniform sampler2D tex;
-uniform float time;
-uniform float intensidade;
-uniform vec2 resolucao;
-
-in vec2 uvs;
-out vec4 f_color;
-
-// Hash simples 2D para variação de folhas
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
     return fract(p.x * p.y);
 }
 
-// Camada de folhas caindo de cima para baixo com vento para o oeste (esquerda)
 vec3 camada_folhas(vec2 uv, float t, float escala, float velocidade_queda, float vento_oeste, float seed) {
     vec2 p = uv * escala;
-
-    // Queda de cima para baixo (uvs.y vai de 0.0 no topo a 1.0 embaixo)
     p.y += t * velocidade_queda;
-
-    // Vento constante para o oeste (somar em uv.x puxa a amostra da direita para a esquerda,
-    // fazendo a folha se mover visualmente para a esquerda/oeste) + leve balanço
     p.x += t * vento_oeste + sin(t * 1.3 + p.y * 1.6 + seed * 10.0) * 0.22;
 
     vec2 cell = floor(p);
     vec2 local = fract(p) - 0.5;
 
     float rnd = hash21(cell + seed);
-    // Quanto maior o limite (ex.: 0.88), menos folhas aparecem na tela
     if (rnd < 0.88) {
         return vec3(0.0);
     }
@@ -119,40 +75,33 @@ vec3 camada_folhas(vec2 uv, float t, float escala, float velocidade_queda, float
 
 void main() {
     vec4 cor = texture(tex, uvs);
-
-    // Atmosfera base da floresta (leve tom verde-úmido)
     vec3 base_floresta = vec3(cor.r * 0.90, cor.g * 1.06, cor.b * 0.92);
 
-    // 1. Luz do sol passando entre árvores em direção ao SUDESTE (cima-esquerda -> baixo-direita)
     float aspect = resolucao.x / max(resolucao.y, 1.0);
     vec2 uv_corrigido = vec2(uvs.x * aspect, uvs.y);
 
-    // Linhas diagonais inclinadas para sudeste
     float diag = uv_corrigido.x * 0.85 - uv_corrigido.y * 0.55;
-
-    // Movimento sutil dos raios acompanhando a direção sudeste
     float raios = sin(diag * 18.0 - time * 0.015 + sin(uvs.y * 5.0 + time * 0.015) * 1.2) * 0.5 + 0.5;
     float raios_finos = sin(diag * 37.0 - time * 0.02) * 0.5 + 0.5;
     float feixes = pow(raios, 2.2) * mix(0.65, 1.15, raios_finos);
 
-    // Atenuação gradual de cima para baixo (luz vindo do topo/noroeste em direção ao sudeste)
     float atenuacao_vertical = mix(1.0, 0.35, clamp(uvs.y, 0.0, 1.0));
     vec3 luz_sol = vec3(1.0, 0.90, 0.62) * feixes * atenuacao_vertical * 0.28;
 
-    // 2. Poucas folhas caindo de cima para baixo com vento para o oeste
     float t_seg = time / 60.0;
     vec3 folhas = vec3(0.0);
     folhas += camada_folhas(uv_corrigido, t_seg, 7.5, 0.20, 0.35, 1.1) * 0.55;
     folhas += camada_folhas(uv_corrigido, t_seg, 4.8, 0.32, 0.55, 4.7) * 0.85;
 
     vec3 cena_floresta = base_floresta + luz_sol + folhas;
-
     vec3 final_rgb = mix(cor.rgb, clamp(cena_floresta, 0.0, 1.0), intensidade);
     f_color = vec4(final_rgb, cor.a);
 }
 """
 
-# Fase 2: escuridão com círculo de luz ao redor do jogador
+FRAG_FASE_1 = FRAG_FASE_0
+
+# Fase 2: escuridão de caverna + iluminação realista de tocha
 FRAG_FASE_2 = """
 #version 330 core
 
@@ -163,9 +112,23 @@ uniform vec2 jogador_uv;
 uniform vec2 resolucao;
 uniform float raio_luz;
 uniform float suavidade_luz;
+uniform int tem_tocha;
 
 in vec2 uvs;
 out vec4 f_color;
+
+float ruido_fogo(float t) {
+    // Combina 3 ondas senoidais para simular chama tremulando naturalmente
+    float w1 = sin(t * 0.14) * 0.045;
+    float w2 = sin(t * 0.31 + 1.7) * 0.028;
+    float w3 = cos(t * 0.67 + 0.4) * 0.015;
+    return w1 + w2 + w3;
+}
+
+float dither(vec2 coord) {
+    // Elimina faixas visíveis (color banding) no degradê da luz
+    return (fract(sin(dot(coord, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+}
 
 void main() {
     vec4 cor = texture(tex, uvs);
@@ -174,20 +137,68 @@ void main() {
     vec2 delta = (uvs - jogador_uv) * vec2(aspect, 1.0);
     float dist = length(delta);
 
-    float luz = 1.0 - smoothstep(raio_luz, raio_luz + suavidade_luz, dist);
+    // Escuridão profunda azulada (sombra natural de caverna/noite)
+    vec3 sombra_ambiente = cor.rgb * vec3(0.06, 0.07, 0.12);
+    vec3 cena_iluminada = sombra_ambiente;
 
-    float pulso = 1.0 + sin(time * 0.04) * 0.02;
-    luz = clamp(luz * pulso, 0.0, 1.0);
+    if (tem_tocha == 1) {
+        float flicker = ruido_fogo(time);
+        float raio_dinamico = raio_luz * (1.0 + flicker * 0.75);
+        float borda_dinamica = suavidade_luz * (1.25 + flicker * 0.5);
 
-    vec3 cor_escura = cor.rgb * 0.2;
-    vec3 cor_final_rgb = mix(cor_escura, cor.rgb, luz);
+        // 1. Mantém o mesmo alcance amplo e suave
+        float halo = 1.0 - smoothstep(raio_dinamico * 0.45, raio_dinamico + borda_dinamica, dist);
+        halo = pow(clamp(halo, 0.0, 1.0), 1.05);
 
-    vec3 resultado = mix(cor.rgb, cor_final_rgb, intensidade);
+        // 2. Transição suave de calor sem saturação agressiva
+        float fogo_medio = 1.0 - smoothstep(raio_dinamico * 0.15, raio_dinamico * 0.90, dist);
+        fogo_medio = pow(clamp(fogo_medio, 0.0, 1.0), 1.35);
+
+        float nucleo = 1.0 - smoothstep(0.0, raio_dinamico * 0.50, dist);
+        nucleo = pow(clamp(nucleo, 0.0, 1.0), 2.0);
+
+        // Tom de chama mais leve e neutro (âmbar claro -> branco-quente suave)
+        vec3 cor_borda  = vec3(1.08, 0.86, 0.64);
+        vec3 cor_meio   = vec3(1.16, 0.98, 0.78);
+        vec3 cor_nucleo = vec3(1.25, 1.15, 0.98);
+
+        vec3 tint_fogo = mix(cor_borda, cor_meio, fogo_medio);
+        tint_fogo = mix(tint_fogo, cor_nucleo, nucleo);
+
+        // Preserva melhor as cores originais dos sprites com leve toque quente
+        vec3 luz_aplicada = cor.rgb * tint_fogo * (1.02 + flicker * 1.1);
+
+        // Brilho atmosférico bem sutil para não lavar o contraste
+        vec3 brilho_ar = vec3(1.0, 0.78, 0.48) * fogo_medio * 0.07
+                        + vec3(1.0, 0.92, 0.75) * nucleo * 0.09;
+
+        cena_iluminada = mix(sombra_ambiente, luz_aplicada, halo) + brilho_ar;
+    } else {
+        // Sem tocha: pequena chama/faísca inicial ao redor do jogador
+        float flicker = ruido_fogo(time);
+        float raio_pequeno = (raio_luz * 0.62) * (1.0 + flicker * 0.6);
+        float borda_pequena = suavidade_luz * 0.85;
+
+        float halo_pequeno = 1.0 - smoothstep(raio_pequeno * 0.25, raio_pequeno + borda_pequena, dist);
+        halo_pequeno = pow(clamp(halo_pequeno, 0.0, 1.0), 1.25);
+
+        float nucleo_pequeno = 1.0 - smoothstep(0.0, raio_pequeno * 0.45, dist);
+        nucleo_pequeno = pow(clamp(nucleo_pequeno, 0.0, 1.0), 2.0);
+
+        // Tom de chama menor e mais contida
+        vec3 cor_pequena = mix(vec3(1.02, 0.78, 0.55), vec3(1.15, 0.96, 0.75), nucleo_pequeno);
+        vec3 luz_inicial = cor.rgb * cor_pequena * (0.92 + flicker * 0.8);
+        vec3 brilho_inicial = vec3(1.0, 0.75, 0.45) * nucleo_pequeno * 0.06;
+
+        cena_iluminada = mix(sombra_ambiente, luz_inicial, halo_pequeno) + brilho_inicial;
+    }
+
+    cena_iluminada += dither(gl_FragCoord.xy);
+    vec3 resultado = mix(cor.rgb, clamp(cena_iluminada, 0.0, 1.0), intensidade);
     f_color = vec4(resultado, cor.a);
 }
 """
 
-# Fase 3: efeito mais intenso (ex.: distorção / tom avermelhado)
 FRAG_FASE_3 = """
 #version 330 core
 
@@ -243,11 +254,13 @@ class ShaderManager:
         self.display = pygame.Surface((largura, altura))
         self.ui_display = pygame.Surface((largura, altura), pygame.SRCALPHA)
 
+        # Posição suavizada da luz para dar inércia natural à tocha em movimento
+        self._luz_uv_suave = [0.5, 0.5]
+
         self.quad_buffer = self.ctx.buffer(
             data=array(
                 "f",
                 [
-                    # position (x, y), uv coords (x, y)
                     -1.0,  1.0, 0.0, 0.0,
                      1.0,  1.0, 1.0, 0.0,
                     -1.0, -1.0, 0.0, 1.0,
@@ -313,10 +326,21 @@ class ShaderManager:
         ativo: bool = True,
         intensidade: float = 1.0,
         jogador_uv: tuple[float, float] = (0.5, 0.5),
-        raio_luz: float = 0.16,
-        suavidade_luz: float = 0.08,
+        raio_luz: float = 0.22,
+        suavidade_luz: float = 0.14,
+        tem_tocha: bool = False,
     ):
         program, render_object = self._obter_pipeline_fase(fase)
+
+        # Suaviza o movimento da luz (se teletransportar de sala, encaixa direto)
+        dx = jogador_uv[0] - self._luz_uv_suave[0]
+        dy = jogador_uv[1] - self._luz_uv_suave[1]
+        if math.hypot(dx, dy) > 0.25:
+            self._luz_uv_suave[0] = float(jogador_uv[0])
+            self._luz_uv_suave[1] = float(jogador_uv[1])
+        else:
+            self._luz_uv_suave[0] += dx * 0.22
+            self._luz_uv_suave[1] += dy * 0.22
 
         self.ctx.clear(0.0, 0.0, 0.0, 1.0)
         frame_tex = self._surf_to_texture(self.display)
@@ -331,13 +355,15 @@ class ShaderManager:
         if "intensidade" in program:
             program["intensidade"] = float(intensidade) if efetivamente_ativo else 0.0
         if "jogador_uv" in program:
-            program["jogador_uv"] = (float(jogador_uv[0]), float(jogador_uv[1]))
+            program["jogador_uv"] = (self._luz_uv_suave[0], self._luz_uv_suave[1])
         if "resolucao" in program:
             program["resolucao"] = (float(self.largura), float(self.altura))
         if "raio_luz" in program:
             program["raio_luz"] = float(raio_luz)
         if "suavidade_luz" in program:
             program["suavidade_luz"] = float(suavidade_luz)
+        if "tem_tocha" in program:
+            program["tem_tocha"] = 1 if tem_tocha else 0
 
         render_object.render(mode=moderngl.TRIANGLE_STRIP)
         frame_tex.release()

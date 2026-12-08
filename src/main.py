@@ -324,16 +324,22 @@ def main():
         parallax.desenhar(tela_mundo, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
         scene.desenhar(tela_mundo, dt)
 
-        raio_base = 0.16
-        suavidade_base = 0.08
         tem_tocha = bool(
             mapa.fase == 2
             and scene.jogador is not None
             and getattr(scene.jogador, "tem_tocha", False)
         )
+        raio_base = 0.34 if tem_tocha else 0.16
+        suavidade_base = 0.22 if tem_tocha else 0.08
 
-        raio_luz_atual = raio_base * 2.0 if tem_tocha else raio_base
-        suavidade_atual = suavidade_base * 2.0 if tem_tocha else suavidade_base
+        # Desloca o centro da luz levemente para frente e para cima (na altura da tocha)
+        luz_uv = scene.obter_jogador_uv()
+        if tem_tocha and scene.jogador is not None:
+            dir_x = getattr(scene.jogador, "last_dir_x", 1)
+            luz_uv = (
+                luz_uv[0] + (dir_x * 14) / LARGURA_TELA,
+                luz_uv[1] - 10 / ALTURA_TELA,
+            )
 
         shader_permitido = (
             getattr(scene, "shader_ativo", True)
@@ -346,9 +352,10 @@ def main():
             fase=mapa.fase,
             ativo=shader_permitido,
             intensidade=getattr(scene, "intensidade_shader", 1.0),
-            jogador_uv=scene.obter_jogador_uv(),
-            raio_luz=raio_luz_atual,
-            suavidade_luz=suavidade_atual,
+            jogador_uv=luz_uv,
+            raio_luz=raio_base,
+            suavidade_luz=suavidade_base,
+            tem_tocha=tem_tocha,
         )
 
         tela_ui = shader.limpar_ui()
