@@ -21,6 +21,7 @@ class HUD:
 
         self.moldura = self.carregar_escalar("assets/sprites/barra de vida jogador/moldura.png")
         self.barra_vermelha = self.carregar_escalar("assets/sprites/barra de vida jogador/vida restante.png")
+        self.area_barra_vermelha = self.barra_vermelha.get_bounding_rect()
         self.barra_cinza = self.carregar_escalar("assets/sprites/barra de vida jogador/vida perdida.png")
 
         self.icone_manekineko = self.carregar_icone("assets/sprites/Coletaveis/MANEKI NEKO hud.png")
@@ -105,17 +106,16 @@ class HUD:
         proporcao = max(0.0, min(1.0, vida_atual / vida_max)) if vida_max > 0 else 0.0
 
         pos_barra = (self.hud_x + self.offset_x, self.hud_y + self.offset_y)
-        largura_atual = int(self.barra_vermelha.get_width() * proporcao)
-        altura_barra = self.barra_vermelha.get_height()
-
         tela.blit(self.barra_cinza, pos_barra)
 
-        if largura_atual > 0:
-            area_recorte = pygame.Rect(0, 0, largura_atual, altura_barra)
-            tela.blit(self.barra_vermelha, pos_barra, area_recorte)
+        area_recorte = self.area_barra_vermelha.copy()
+        area_recorte.width = int(area_recorte.width * proporcao)
+        if area_recorte.width > 0:
+            pos_vermelha = (pos_barra[0] + area_recorte.x, pos_barra[1] + area_recorte.y)
+            tela.blit(self.barra_vermelha, pos_vermelha, area_recorte)
 
         # Moldura da vida
-        tela.blit(self.moldura, (self.hud_x, self.hud_y + 18))
+        tela.blit(self.moldura, (self.hud_x + 3, self.hud_y + 18))
 
         col_x = self.hud_x + 8
         col_y = self.hud_y + self.moldura.get_height() + 8
