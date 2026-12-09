@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 import arte_e_animacao.spritesheet as spritesheet
 from colisao import obter_tiles_proximos
+from config import TILE_SIZE, COR_INIMIGO, SALA_LARGURA_TILES, SALA_ALTURA_TILES
 
 
 SPRITE_INIMIGO_PADRAO = "assets/sprites/sprites_inimigos/sprites_inimigo.png"
@@ -312,6 +313,14 @@ class Enemy:
             print(self.__hash__())
 
         return True
+
+    def sala_atual_coord(self):
+        sala_largura_px = SALA_LARGURA_TILES * TILE_SIZE
+        sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
+        return (
+            int(self.rect.centerx // sala_largura_px),
+            int(self.rect.centery // sala_altura_px),
+        )
 
     def atualizar(self, dt):
         if not self.vivo:

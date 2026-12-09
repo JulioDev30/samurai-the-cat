@@ -574,41 +574,100 @@ def obter_cutscene_fase(fase: int) -> Cutscene | None:
 
     return None
 
+def _passo_fala_ou_fallback(arquivo_fala: str, fallback: tuple[str, str]) -> PassoCutscene:
+    import os
+    caminho = os.path.join("assets/falas_cutscene", arquivo_fala)
+    if os.path.exists(caminho):
+        return PassoCutscene(tipo="fala", arquivo_fala=arquivo_fala)
+    return PassoCutscene(tipo="fala", fala=fallback)
+
+
 def obter_cutscene_carregamento(fase: int) -> Cutscene | None:
     if fase == 1:
-            return Cutscene(
-                "intro_floresta",
-                [
-                    PassoCutscene(
-                        tipo="carregamento",
-                        imagem="assets/sprites/cenários/cenário fase 1 floresta.jpg",
-                        duracao=2.0,
-                        texto_carregamento="Entrando na floresta",
-                    ),
-                ]
-            )
+        return Cutscene(
+            "intro_floresta",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/cenário fase 1 floresta.jpg",
+                    duracao=2.0,
+                    texto_carregamento="Entrando na floresta",
+                ),
+            ],
+        )
     if fase == 2:
-            return Cutscene(
-                "intro_fase2",
-                [
-                    PassoCutscene(
-                        tipo="carregamento",
-                        imagem="assets/sprites/cenários/cenario fase 2.jpg",
-                        duracao=2.0,
-                        texto_carregamento="Entrando na caverna",
-                    )
-                ]
-            )
+        return Cutscene(
+            "intro_fase2",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/cenario fase 2.jpg",
+                    duracao=2.0,
+                    texto_carregamento="Entrando na caverna",
+                ),
+            ],
+        )
     if fase == 3:
-                return Cutscene(
-                    "intro_fase3",
-                    [
-                        PassoCutscene(
-                            tipo="carregamento",
-                            imagem="assets/sprites/cenários/fase 3 16 bit.jpg",
-                            duracao=2.0,
-                            texto_carregamento="Entrando em ???",
-                        ),
-                    ]
-                )
+        return Cutscene(
+            "intro_fase3",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/fase 3 16 bit.jpg",
+                    duracao=2.0,
+                    texto_carregamento="Entrando em ???",
+                ),
+            ],
+        )
+    if fase == 4:
+        return Cutscene(
+            "intro_fase4",
+            [
+                PassoCutscene(
+                    tipo="carregamento",
+                    imagem="assets/sprites/cenários/cenario boss.jpg",  # ajuste o nome se necessário
+                    duracao=2.0,
+                    texto_carregamento="Entrando no salão final",
+                ),
+            ],
+        )
     return None
+
+
+def obter_cutscene_boss_inicio() -> Cutscene:
+    return Cutscene(
+        "boss_inicio",
+        [
+            PassoCutscene(tipo="esperar", duracao=0.6),
+            _passo_fala_ou_fallback(
+                "cutscene_boss_inicio.json",
+                ("Junior-kun", "Você chegou longe, pequeno samurai... mas sua jornada termina aqui!"),
+            ),
+        ],
+    )
+
+
+def obter_cutscene_boss_derrota() -> Cutscene:
+    return Cutscene(
+        "boss_derrota",
+        [
+            PassoCutscene(tipo="esperar", duracao=0.5),
+            _passo_fala_ou_fallback(
+                "cutscene_boss_derrota.json",
+                ("Junior-kun", "Fraco demais... volte quando sua lâmina for digna deste salão."),
+            ),
+        ],
+    )
+
+
+def obter_cutscene_boss_vitoria() -> Cutscene:
+    return Cutscene(
+        "boss_vitoria",
+        [
+            PassoCutscene(tipo="esperar", duracao=0.6),
+            _passo_fala_ou_fallback(
+                "cutscene_boss_vitoria.json",
+                ("Junior-kun", "Inacreditável... sua lâmina superou a minha. O caminho está livre, samurai."),
+            ),
+        ],
+    )

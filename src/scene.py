@@ -91,10 +91,16 @@ class Scene:
         self.projeteis: list[CorteRelampago] = []
         self.popups_dano: list[PopupDano] = []
 
+        self.arena_boss_fechada: bool = False
+        self.arena_boss_concluida: bool = False
+        self.arena_boss_coord: tuple[int, int] | None = None
+        self.barreiras_arena_boss: list[pygame.Rect] = []
+        self.cutscene_derrota_boss_rodou: bool = False
+
         self._gerar_objetos_tmx()
 
-    def iniciar_cutscene(self, cutscene: Cutscene):
-        if self.jogador is None or not self.jogador.vivo:
+    def iniciar_cutscene(self, cutscene: Cutscene, permitir_morto: bool = False):
+        if self.jogador is None or (not self.jogador.vivo and not permitir_morto):
             return
         self.cutscene_atual = cutscene
         self.cutscene_atual.iniciar(self.jogador)
@@ -103,7 +109,7 @@ class Scene:
         return self.cutscene_atual is not None and self.cutscene_atual.ativa
 
     def aplicar_hitstop(self, duracao: float = 0.09):
-        # Congela o mundo por alugns milissegundos
+        # Congela o mundo por alguns milissegundos
         self.hitstop_timer = max(self.hitstop_timer, duracao)
 
     def aplicar_screen_shake(self, intensidade: float = 8.0, duracao: float = 0.18):
@@ -114,7 +120,7 @@ class Scene:
         self.shake_timer = max(self.shake_timer, duracao)
 
     def criar_popup_dano(self, x: float, y: float, valor: int, critico: bool = False):
-            self.popups_dano.append(PopupDano(x, y, valor, critico))
+        self.popups_dano.append(PopupDano(x, y, valor, critico))
 
     def _atualizar_screen_shake(self, dt: float):
         if self.shake_timer <= 0.0:
@@ -196,14 +202,12 @@ class Scene:
 
         if salas_salvas:
             self.salas = salas_salvas
-            # Reconstrói os portais, NPCs e coletáveis da vila antes de posicionar o jogador
             self._gerar_objetos_tmx()
         else:
             self.salas.clear()
             self.salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
             self._reiniciar_estado_cena()
 
-        # Se por algum motivo não havia posição salva, busca diretamente o rect de porta_2 na sala
         if destino_pos is None:
             for portal in self.spawn_portal:
                 if portal is not None and portal.nome == "porta_2":
@@ -320,6 +324,11 @@ class Scene:
         self.menu_templo.fechar()
         self.projeteis.clear()
         self.popups_dano.clear()
+        self.arena_boss_fechada = False
+        self.arena_boss_concluida = False
+        self.arena_boss_coord = None
+        self.barreiras_arena_boss.clear()
+        self.cutscene_derrota_boss_rodou = False
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
         self.final = False
@@ -368,8 +377,7 @@ class Scene:
                             self.update_camera(imediato=True)
                         break
 
-
-        #spawn do boss temporario para teste
+        # Spawn do boss temporario para teste
         if self.keydown == pygame.K_F4:
             if self.jogador is not None:
                 boss = Boss(self.jogador.rect.centerx + 200, self.jogador.rect.centery)
@@ -394,7 +402,7 @@ class Scene:
             self.mouseDown = 0
             return
 
-        if self.jogador.vivo and self.cutscene_atual is not None and self.cutscene_atual.ativa:
+        if self.cutscene_atual is not None and self.cutscene_atual.ativa:
             self.cutscene_atual.atualizar(dt, self.jogador, self)
             if self.cutscene_atual.concluida:
                 self.cutscene_atual = None
@@ -428,7 +436,10 @@ class Scene:
             if isinstance(entidade, Player):
                 entidade.atualizar(dt)
             elif hasattr(entidade, "atualizar"):
-                entidade.atualizar(dt)
+                if not self.em_cutscene():
+                    entidade.atualizar(dt)
+
+        self._atualizar_arena_boss()
 
         if self.salas and self.jogador.rect.top >= self._limite_inferior_mapa:
             self.jogador.morrer()
@@ -466,7 +477,9 @@ class Scene:
             )
 
             if interagindo:
-                if (mapa.fase == mapa.FASE_ALTERNATIVA and self.estatua_templo is not None
+                if (
+                    mapa.fase == mapa.FASE_ALTERNATIVA
+                    and self.estatua_templo is not None
                     and self.jogador.rect.colliderect(self.estatua_templo.rect.inflate(24, 16))
                 ):
                     self.menu_templo.abrir()
@@ -484,7 +497,6 @@ class Scene:
                             print("[INFO] Jogador entrou pela porta! Indo para fase alternativa de 1 sala...")
                             if mapa.fase == 0 and self.salas:
                                 self._salas_vila = self.salas
-                            # Salva o centro X e o pé (bottom) exatos do portal onde o jogador entrou
                             self._retorno_vila_pos = (
                                 float(portal.rect.centerx),
                                 float(portal.rect.bottom),
@@ -524,6 +536,7 @@ class Scene:
         self.salas.clear()
 
         from sala import GeradorMapaDeadCells
+
         gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
         self.salas = gerador.gerar()
         self._reiniciar_estado_cena()
@@ -537,6 +550,11 @@ class Scene:
         self.npcs.clear()
         self.coletaveis.clear()
         self.estatua_templo = None
+        self.arena_boss_fechada = False
+        self.arena_boss_concluida = False
+        self.arena_boss_coord = None
+        self.barreiras_arena_boss.clear()
+        self.cutscene_derrota_boss_rodou = False
         self.entidades = [self.jogador] if self.jogador else []
         self.final = False
 
@@ -567,9 +585,14 @@ class Scene:
                 tipo_obj = (obj.type or "").strip().lower()
 
                 if tipo_obj == "enemy":
-                    spawn = SpawnPoint(x_mundo, y_mundo)
-                    spawn.scene = self
-                    self.spawn_enemies.append(spawn)
+                    if nome_obj == "boss":
+                        boss = Boss(x_mundo, y_mundo)
+                        boss.scene = self
+                        self.entidades.append(boss)
+                    else:
+                        spawn = SpawnPoint(x_mundo, y_mundo)
+                        spawn.scene = self
+                        self.spawn_enemies.append(spawn)
 
                 elif tipo_obj == "spawn" and sala.tipo == TipoSala.INICIO:
                     spawn_jogador = (x_mundo, y_mundo)
@@ -624,7 +647,7 @@ class Scene:
                 elif tipo_obj == "npc":
                     props = getattr(obj, "properties", None) or {}
                     arquivo_fala = props.get("arquivo") or props.get("fala")
-                    eh_lojista = (sala.tipo == TipoSala.LOJA and not arquivo_fala)
+                    eh_lojista = sala.tipo == TipoSala.LOJA and not arquivo_fala
 
                     if not arquivo_fala and not eh_lojista:
                         arquivo_fala = "tutorial_vila.json"
@@ -633,7 +656,7 @@ class Scene:
                     npc_obj.scene = self
                     self.npcs.append(npc_obj)
 
-                elif nome_obj == ("estatua", "totem") or tipo_obj in ("estatua", "totem"):
+                elif nome_obj in ("estatua", "totem") or tipo_obj in ("estatua", "totem"):
                     props = getattr(obj, "properties", None) or {}
                     sprite = props.get("estatua_sprite") or props.get("sprite")
                     self.estatua_templo = EstatuaTemplo(x_mundo, y_mundo, sprite_path=sprite)
@@ -670,6 +693,141 @@ class Scene:
             ey = self.jogador.rect.bottom - TILE_SIZE * 3
             self.estatua_templo = EstatuaTemplo(ex, ey)
 
+    def _encontrar_boss_vivo(self) -> Boss | None:
+        for entidade in self.entidades:
+            if isinstance(entidade, Boss) and entidade.vivo:
+                return entidade
+        return None
+
+    def _construir_barreiras_sala(self, coord: tuple[int, int]) -> list[pygame.Rect]:
+        """Encontra todas as passagens abertas nas 4 bordas da sala e cria barreiras sólidas."""
+        sala = self.salas.get(coord)
+        if sala is None:
+            return []
+
+        gx, gy = coord
+        base_x = gx * SALA_LARGURA_TILES * TILE_SIZE
+        base_y = gy * SALA_ALTURA_TILES * TILE_SIZE
+        barreiras: list[pygame.Rect] = []
+
+        def tile_solido(tx: int, ty: int) -> bool:
+            if sala.tmx_data is not None:
+                for layer_idx, layer in enumerate(sala.tmx_data.layers):
+                    if hasattr(layer, "data") and 0 <= tx < sala.tmx_data.width and 0 <= ty < sala.tmx_data.height:
+                        nome_layer = (layer.name or "").lower()
+                        if "fundo" in nome_layer or "background" in nome_layer:
+                            continue
+                        gid = sala.tmx_data.get_tile_gid(tx, ty, layer_idx)
+                        if gid != 0 and gid not in sala.tiles_especiais["todos"]:
+                            return True
+                return False
+            if sala.grid is not None and 0 <= ty < len(sala.grid) and 0 <= tx < len(sala.grid[ty]):
+                return sala.grid[ty][tx] == 1
+            return False
+
+        # Bordas esquerda (tx=0) e direita (tx=SALA_LARGURA_TILES - 1)
+        for tx in (0, SALA_LARGURA_TILES - 1):
+            for ty in range(SALA_ALTURA_TILES):
+                if not tile_solido(tx, ty):
+                    barreiras.append(
+                        pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                    )
+
+        # Bordas superior (ty=0) e inferior (ty=SALA_ALTURA_TILES - 1)
+        for ty in (0, SALA_ALTURA_TILES - 1):
+            for tx in range(1, SALA_LARGURA_TILES - 1):
+                if not tile_solido(tx, ty):
+                    barreiras.append(
+                        pygame.Rect(base_x + tx * TILE_SIZE, base_y + ty * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                    )
+
+        return barreiras
+
+    def _atualizar_arena_boss(self):
+        if mapa.fase != 4 or self.jogador is None:
+            return
+
+        from config import (
+            obter_cutscene_boss_inicio,
+            obter_cutscene_boss_derrota,
+            obter_cutscene_boss_vitoria,
+        )
+
+        boss = self._encontrar_boss_vivo()
+
+        # 1. Cutscene de DERROTA se o jogador morrer durante a luta contra o Boss
+        if self.arena_boss_fechada and not self.jogador.vivo:
+            if not getattr(self, "cutscene_derrota_boss_rodou", False):
+                self.cutscene_derrota_boss_rodou = True
+                self.iniciar_cutscene(obter_cutscene_boss_derrota(), permitir_morto=True)
+            if self.em_cutscene():
+                self.morte = False
+            return
+
+        # 2. Cutscene de VITÓRIA quando o Boss é derrotado
+        if self.arena_boss_fechada:
+            if boss is None:
+                self.arena_boss_fechada = False
+                self.arena_boss_concluida = True
+                self.barreiras_arena_boss.clear()
+                self.aplicar_screen_shake(8.0, 0.25)
+                self.iniciar_cutscene(obter_cutscene_boss_vitoria())
+                return
+
+            # Impede o jogador de atravessar as barreiras fechadas
+            for barreira in self.barreiras_arena_boss:
+                if self.jogador.rect.colliderect(barreira):
+                    dx_esq = abs(self.jogador.rect.right - barreira.left)
+                    dx_dir = abs(barreira.right - self.jogador.rect.left)
+                    dy_cima = abs(self.jogador.rect.bottom - barreira.top)
+                    dy_baixo = abs(barreira.bottom - self.jogador.rect.top)
+                    menor = min(dx_esq, dx_dir, dy_cima, dy_baixo)
+
+                    if menor == dx_esq:
+                        self.jogador.rect.right = barreira.left
+                        self.jogador.pos_x = float(self.jogador.rect.x)
+                    elif menor == dx_dir:
+                        self.jogador.rect.left = barreira.right
+                        self.jogador.pos_x = float(self.jogador.rect.x)
+                    elif menor == dy_cima:
+                        self.jogador.rect.bottom = barreira.top
+                        self.jogador.pos_y = float(self.jogador.rect.y)
+                        self.jogador.vel_y = 0.0
+                        self.jogador.no_chao = True
+                    else:
+                        self.jogador.rect.top = barreira.bottom
+                        self.jogador.pos_y = float(self.jogador.rect.y)
+                        self.jogador.vel_y = 0.0
+            return
+
+        # 3. Cutscene de INÍCIO DA LUTA quando o jogador entra na sala do Boss
+        if not self.arena_boss_concluida and boss is not None:
+            coord_boss = (
+                int(boss.rect.centerx // (SALA_LARGURA_TILES * TILE_SIZE)),
+                int(boss.rect.centery // (SALA_ALTURA_TILES * TILE_SIZE)),
+            )
+            coord_jogador = self.jogador.sala_atual_coord()
+
+            if coord_jogador == coord_boss:
+                gx, gy = coord_boss
+                base_x = gx * SALA_LARGURA_TILES * TILE_SIZE
+                base_y = gy * SALA_ALTURA_TILES * TILE_SIZE
+                largura_sala = SALA_LARGURA_TILES * TILE_SIZE
+                altura_sala = SALA_ALTURA_TILES * TILE_SIZE
+
+                interior = pygame.Rect(
+                    base_x + TILE_SIZE + 4,
+                    base_y + TILE_SIZE + 4,
+                    largura_sala - (TILE_SIZE * 2 + 8),
+                    altura_sala - (TILE_SIZE * 2 + 8),
+                )
+                if interior.contains(self.jogador.rect):
+                    self.arena_boss_fechada = True
+                    self.arena_boss_coord = coord_boss
+                    self.barreiras_arena_boss = self._construir_barreiras_sala(coord_boss)
+                    self.aplicar_screen_shake(10.0, 0.25)
+                    self.iniciar_cutscene(obter_cutscene_boss_inicio())
+
     def desenhar_mundo(self, tela, salas, jogador, cam_x, cam_y, fonte):
         cores_tipo = {
             TipoSala.INICIO: COR_INICIO,
@@ -684,8 +842,12 @@ class Scene:
             base_px = gx * SALA_LARGURA_TILES * TILE_SIZE - cam_x
             base_py = gy * SALA_ALTURA_TILES * TILE_SIZE - cam_y
 
-            if (base_px + SALA_LARGURA_TILES * TILE_SIZE < 0 or base_px > LARGURA_TELA or
-                    base_py + SALA_ALTURA_TILES * TILE_SIZE < 0 or base_py > ALTURA_TELA):
+            if (
+                base_px + SALA_LARGURA_TILES * TILE_SIZE < 0
+                or base_px > LARGURA_TELA
+                or base_py + SALA_ALTURA_TILES * TILE_SIZE < 0
+                or base_py > ALTURA_TELA
+            ):
                 continue
 
             cor_tint = cores_tipo[sala.tipo]
@@ -698,10 +860,22 @@ class Scene:
                                 img_tile = sala.tmx_data.get_tile_image(x, y, layer_idx)
                                 if img_tile:
                                     tela.blit(img_tile, (base_px + x * TILE_SIZE, base_py + y * TILE_SIZE))
-                                    if (self.All_colision_debug or self.Tile_colision_debug) and not (layer.name == "camada de blocos 1" or "fundo" in layer.name or "background" in layer.name):
+                                    if (
+                                        (self.All_colision_debug or self.Tile_colision_debug)
+                                        and not (
+                                            layer.name == "camada de blocos 1"
+                                            or "fundo" in layer.name
+                                            or "background" in layer.name
+                                        )
+                                    ):
                                         original_tile_id = sala.tmx_data.get_tile_gid(x, y, layer_idx)
                                         if original_tile_id != 0:
-                                            rect_c_tela = pygame.Rect(base_px + x * TILE_SIZE, base_py + y * TILE_SIZE, TILE_SIZE, TILE_SIZE)
+                                            rect_c_tela = pygame.Rect(
+                                                base_px + x * TILE_SIZE,
+                                                base_py + y * TILE_SIZE,
+                                                TILE_SIZE,
+                                                TILE_SIZE,
+                                            )
                                             pygame.draw.rect(tela, (255, 255, 0), rect_c_tela, 1)
 
                 objetos_tmx = list(sala.tmx_data.objects)
@@ -728,10 +902,20 @@ class Scene:
                         elif tile == 5:
                             pygame.draw.rect(tela, COR_BAU, (rect.x + 3, rect.y + 8, TILE_SIZE - 6, TILE_SIZE - 8))
                         elif tile == 6:
-                            pygame.draw.rect(tela, COR_PORTAL, (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8), border_radius=4)
+                            pygame.draw.rect(
+                                tela,
+                                COR_PORTAL,
+                                (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8),
+                                border_radius=4,
+                            )
                         elif tile == TILE_SAIDA:
                             COR_PORTA_SAIDA = (255, 140, 0)
-                            pygame.draw.rect(tela, COR_PORTA_SAIDA, (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8), border_radius=4)
+                            pygame.draw.rect(
+                                tela,
+                                COR_PORTA_SAIDA,
+                                (rect.x + 2, rect.y - 8, TILE_SIZE - 4, TILE_SIZE + 8),
+                                border_radius=4,
+                            )
 
             label = fonte.render(sala.tipo.name, True, cor_tint)
             tela.blit(label, (base_px + 14, base_py + 12))
@@ -739,6 +923,24 @@ class Scene:
         for portal in self.spawn_portal:
             if portal is not None:
                 portal.desenhar(tela, cam_x, cam_y)
+
+        for barreira in self.barreiras_arena_boss:
+            rect_tela = pygame.Rect(
+                barreira.x - cam_x,
+                barreira.y - cam_y,
+                barreira.width,
+                barreira.height,
+            )
+            pygame.draw.rect(tela, (45, 22, 26), rect_tela)
+            pygame.draw.rect(tela, (190, 55, 55), rect_tela, width=2)
+            for offset in range(6, barreira.width - 4, 8):
+                pygame.draw.line(
+                    tela,
+                    (140, 45, 45),
+                    (rect_tela.x + offset, rect_tela.top + 2),
+                    (rect_tela.x + offset, rect_tela.bottom - 2),
+                    2,
+                )
 
         if self.estatua_templo is not None and self.jogador is not None:
             perto = self.jogador.rect.colliderect(self.estatua_templo.rect.inflate(24, 16))
@@ -816,7 +1018,13 @@ class Scene:
                 pygame.draw.circle(superficie_mini, COR_PORTAL, (rx + cel_w // 2, ry + cel_h // 2), 3)
                 rects_portais[(gx, gy)] = pygame.Rect(painel_x + rx - 3, painel_y + ry - 3, cel_w + 6, cel_h + 6)
             if (gx, gy) == (jx, jy):
-                pygame.draw.rect(superficie_mini, (255, 255, 255), (rx - 2, ry - 2, cel_w + 4, cel_h + 4), width=1, border_radius=3)
+                pygame.draw.rect(
+                    superficie_mini,
+                    (255, 255, 255),
+                    (rx - 2, ry - 2, cel_w + 4, cel_h + 4),
+                    width=1,
+                    border_radius=3,
+                )
 
         superficie_mini.blit(fonte_mini.render("MAPA COMPLETO [M] | CLIQUE P/ TELEPORTAR", True, COR_TEXTO), (10, 8))
         tela.blit(superficie_mini, (painel_x, painel_y))

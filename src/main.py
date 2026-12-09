@@ -19,7 +19,6 @@ from npc import exportar_estado_lojista, carregar_estado_lojista
 
 from coletaveis.aneis import Anel
 
-
 def _shader_desativado_na_sala(scene: Scene) -> bool:
     if mapa.fase != 1 or scene.jogador is None:
         return False

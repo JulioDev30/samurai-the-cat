@@ -177,6 +177,11 @@ class Cutscene:
         self._frame_escalado_cache = None
         self._tamanho_escalado = None
         self._passo_imagem_idx = None
+        jogador.em_cutscene = False
+        jogador.dir_cutscene = 0
+        jogador.velocidade = self._velocidade_original
+        if jogador.vivo:
+            jogador.estado = PlayerStates.IDLE
 
         jogador.em_cutscene = False
         jogador.dir_cutscene = 0
