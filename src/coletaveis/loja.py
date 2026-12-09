@@ -6,9 +6,11 @@ from arte_e_animacao.spritesheet import Spritesheet
 from coletaveis.coletavel import Coletavel
 from coletaveis.aneis import CATALOGO_ANEIS
 from subtitle import distancia_ate_jogador
+from config import CONTROLES, controle_pressionado, nome_controle
 
 if TYPE_CHECKING:
     from scene import Scene
+
 
 def _criar_efeito_anel(nome_anel: str):
     def _aplicar(jogador):
@@ -98,10 +100,11 @@ for nome_anel, dados in CATALOGO_ANEIS.items():
         "descricao": dados.get("descricao", ""),
         "sprite": dados["sprite"],
         "preco": dados.get("preco", 120),
-        "scale": dados.get("scale", 1.0),  # ajuste conforme o tamanho real do PNG
+        "scale": dados.get("scale", 1.0),
         "efeito": _criar_efeito_anel(nome_anel),
         "eh_anel": True,
     }
+
 
 class ItemLoja(Coletavel):
     def __init__(self, x: float, y: float, chave_item: str, dados_item: dict, scale: float = 0.35):
@@ -153,6 +156,48 @@ class ItemLoja(Coletavel):
         pygame.draw.rect(placeholder, (40, 40, 45), (0, 0, 36, 36), width=2, border_radius=6)
         return placeholder
 
+    def _eh_item_mais_proximo(self) -> bool:
+        """Retorna True apenas se este for o ItemLoja não coletado mais próximo do jogador."""
+        if self.coletado or not self.scene or not self.scene.jogador:
+            return False
+
+        jogador = self.scene.jogador
+        minha_dist = distancia_ate_jogador(self, jogador)
+        if minha_dist > self.distancia_interacao:
+            return False
+
+        for outro in self.scene.coletaveis:
+            if outro is None or outro is self or outro.coletado:
+                continue
+            if not isinstance(outro, ItemLoja):
+                continue
+
+            dist_outro = distancia_ate_jogador(outro, jogador)
+            if dist_outro < minha_dist:
+                return False
+            if dist_outro == minha_dist and outro.rect.centerx < self.rect.centerx:
+                return False
+
+        return True
+
+    def atualizar(self, dt):
+        if self.coletado:
+            return
+
+        if self.rotacao_3d:
+            self._tempo_3d += dt
+            self._angulo_3d = (self._angulo_3d + self.velocidade_giro * dt) % 6.283185307179586
+
+        if not self.scene or not self.scene.jogador:
+            return
+
+        binding_comprar = CONTROLES.get("comprar", ("teclado", pygame.K_c))
+        if (
+            controle_pressionado(binding_comprar, self.scene.keydown, self.scene.mouseDown)
+            and self._eh_item_mais_proximo()
+        ):
+            self.coletar()
+
     def coletar(self):
         if self.coletado or not self.scene or not self.scene.jogador:
             return
@@ -183,18 +228,18 @@ class ItemLoja(Coletavel):
         )
         tela.blit(self.sprite, rect_tela)
 
-        if self.scene and self.scene.jogador:
-            dist = distancia_ate_jogador(self, self.scene.jogador)
-            if dist <= self.distancia_interacao:
-                pode_pagar = self.scene.jogador.moedas >= self.preco
-                cor_preco = (120, 255, 140) if pode_pagar else (255, 100, 100)
+        if self._eh_item_mais_proximo():
+            pode_pagar = self.scene.jogador.moedas >= self.preco  # type: ignore
+            cor_preco = (120, 255, 140) if pode_pagar else (255, 100, 100)
+            binding_comprar = CONTROLES.get("comprar", ("teclado", pygame.K_c))
+            tecla_txt = nome_controle(binding_comprar)
 
-                txt_nome = self._fonte_ui.render(f"{self.nome} [E]", True, (245, 245, 245))
-                txt_preco = self._fonte_ui.render(f"{self.preco} moedas", True, cor_preco)
+            txt_nome = self._fonte_ui.render(f"{self.nome} [{tecla_txt}]", True, (245, 245, 245))
+            txt_preco = self._fonte_ui.render(f"{self.preco} moedas", True, cor_preco)
 
-                cx = rect_tela.centerx
-                tela.blit(txt_nome, txt_nome.get_rect(center=(cx, rect_tela.top - 28)))
-                tela.blit(txt_preco, txt_preco.get_rect(center=(cx, rect_tela.top - 10)))
+            cx = rect_tela.centerx
+            tela.blit(txt_nome, txt_nome.get_rect(center=(cx, rect_tela.top - 28)))
+            tela.blit(txt_preco, txt_preco.get_rect(center=(cx, rect_tela.top - 10)))
 
 
 def gerar_loja(
