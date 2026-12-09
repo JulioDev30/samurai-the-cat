@@ -1,4 +1,5 @@
 import pygame
+from barra_vida_boss import BarraVidaBoss
 
 class HUD:
     def __init__(self, escala=3):
@@ -33,6 +34,8 @@ class HUD:
             num_frames=6,
             tamanho=46,
         )
+
+        self.barra_boss = BarraVidaBoss()
 
     def carregar_escalar(self, caminho):
         img = pygame.image.load(caminho).convert_alpha()
@@ -143,6 +146,8 @@ class HUD:
             if scene.Imortal_debug:
                 aviso = self.fonte_hud.render("Imortal ativo (Shift + I)", True, self.cor_texto)
                 tela.blit(aviso, aviso.get_rect(midtop=(tela.get_width() // 2, 18)))
+
+        self.barra_boss.desenhar(tela, scene)
 
     def _desenhar_modo_dev(self, tela, scene):
         hud_controles = self.fonte_ui.render(
