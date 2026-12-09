@@ -223,27 +223,83 @@ void main() {
 }
 """
 
-# Fase 3: tom avermelhado discreto
+# Fase 3: calor de deserto / lava (distorção térmica + brilho quente + brasas)
 FRAG_FASE_3 = """
 #version 330 core
 
 uniform sampler2D tex;
 uniform float time;
 uniform float intensidade;
+uniform vec2 resolucao;
 
 in vec2 uvs;
 out vec4 f_color;
 
-void main() {
-    vec4 cor = texture(tex, uvs);
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
 
-    vec3 vermelho_discreto = vec3(
-        min(1.0, cor.r * 1.05),
-        cor.g * 0.86,
-        cor.b * 0.86
+vec3 camada_brasas(vec2 uv, float t, float escala, float velocidade_subida, float seed) {
+    vec2 p = uv * escala;
+    p.y -= t * velocidade_subida;
+    p.x += sin(t * 2.0 + p.y * 1.7 + seed * 10.0) * 0.22;
+
+    vec2 cell = floor(p);
+    vec2 local = fract(p) - 0.5;
+
+    float rnd = hash21(cell + seed);
+    if (rnd < 0.90) {
+        return vec3(0.0);
+    }
+
+    vec2 offset = vec2(
+        hash21(cell + 13.7 + seed) - 0.5,
+        hash21(cell + 29.3 + seed) - 0.5
+    ) * 0.45;
+    vec2 q = local - offset;
+
+    float pulso = 0.6 + 0.4 * sin(t * (3.5 + rnd * 4.0) + rnd * 6.2831);
+    float mask = (1.0 - smoothstep(0.04, 0.12, length(q))) * pulso;
+
+    vec3 cor_brasa = mix(vec3(1.0, 0.30, 0.05), vec3(1.0, 0.80, 0.25), fract(rnd * 7.13));
+    return cor_brasa * mask * 0.85;
+}
+
+void main() {
+    float t_seg = time / 60.0;
+    float aspect = resolucao.x / max(resolucao.y, 1.0);
+
+    // Distorção térmica (heat haze) sutil e concentrada perto da lava
+    float calor_base = smoothstep(0.55, 1.0, uvs.y);
+    float onda_x = sin(uvs.y * 55.0 - t_seg * 4.5 + sin(uvs.x * 12.0 + t_seg * 2.0)) * 0.00055;
+    float onda_y = cos(uvs.x * 40.0 - t_seg * 3.5) * 0.00025;
+    vec2 uv_calor = clamp(uvs + vec2(onda_x, onda_y) * calor_base * intensidade, 0.001, 0.999);
+
+    vec4 cor = texture(tex, uv_calor);
+
+    // Tom quente árido/vulcânico
+    vec3 cor_quente = vec3(
+        min(1.0, cor.r * 1.10 + 0.02),
+        cor.g * 0.94,
+        cor.b * 0.78
     );
 
-    f_color = vec4(mix(cor.rgb, vermelho_discreto, intensidade), cor.a);
+    // Brilho pulsante vindo de baixo (lava)
+    float pulso = 0.85 + 0.15 * sin(t_seg * 3.0 + uvs.x * 5.0);
+    float grad_lava = pow(smoothstep(0.45, 1.0, uvs.y), 1.8) * pulso;
+    vec3 brilho_lava = mix(vec3(0.95, 0.25, 0.05), vec3(1.0, 0.55, 0.15), grad_lava) * grad_lava * 0.24;
+
+    // Brasas subindo
+    vec2 uv_corrigido = vec2(uvs.x * aspect, uvs.y);
+    vec3 brasas = vec3(0.0);
+    brasas += camada_brasas(uv_corrigido, t_seg, 8.5, 0.42, 1.7) * 0.65;
+    brasas += camada_brasas(uv_corrigido, t_seg, 5.2, 0.65, 5.3) * 0.95;
+
+    vec3 cena_fase_3 = cor_quente + brilho_lava + brasas;
+    vec3 final_rgb = mix(cor.rgb, clamp(cena_fase_3, 0.0, 1.0), intensidade);
+    f_color = vec4(final_rgb, cor.a);
 }
 """
 
