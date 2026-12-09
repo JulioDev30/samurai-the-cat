@@ -369,6 +369,10 @@ TILES_ESPECIAIS_COMBATE_FASE_3 = criar_config_tiles({
     "lava": {TILE_LAVA_1, TILE_LAVA_2},
 })
 
+TILES_ESPECIAIS_COMBATE_FASE_4 = criar_config_tiles({
+    "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
+    "espinho": {TILE_ESPINHO_3, TILE_ESPINHO_4},
+})
 
 
 TILES_ESPECIAIS_POR_MAPA = {    
@@ -535,6 +539,7 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_loja_fase3_11.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_loja_fase3_12.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_loja_fase3_13.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
+    "sala_combate_fase4.tmx": TILES_ESPECIAIS_COMBATE_FASE_4,
 }
 
 def obter_tiles_especiais(arquivo_tmx):

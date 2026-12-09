@@ -143,6 +143,16 @@ class Cutscene:
             self._tamanho_escalado = None
             self._anim_imagem_atual = self._montar_animacao_imagem(passo)
 
+    @staticmethod
+    def _definir_cutscene_entidades(scene: Scene | None, ativa: bool):
+        if scene is None:
+            return
+        for ent in getattr(scene, "entidades", []):
+            if ent is not None and hasattr(ent, "em_cutscene"):
+                ent.em_cutscene = ativa
+                if ativa and hasattr(ent, "vel_x"):
+                    ent.vel_x = 0.0
+
     def iniciar(self, jogador: Player):
         if not self.passos:
             self.concluida = True
@@ -160,10 +170,24 @@ class Cutscene:
         self._ultimo_x = float(jogador.rect.centerx)
         self._tempo_parado = 0.0
 
+        # Limpa estados transitórios para o jogador pousar suavemente se estiver no ar
         jogador.em_cutscene = True
         jogador.dir_cutscene = 0
-        jogador.vel_x = 0
+        jogador.vel_x = 0.0
+        jogador.dando_dash = False
+        jogador.dash_timer = 0.0
+        jogador.na_escada = False
+        jogador.knockback_vel_x = 0.0
+        jogador.knockback_timer = 0.0
 
+        if jogador.no_chao:
+            jogador.estado = PlayerStates.IDLE
+            jogador.current_animation = jogador.animations["idle"]
+        else:
+            jogador.estado = PlayerStates.FALLING
+            jogador.current_animation = jogador.animations["jumping"]
+
+        self._definir_cutscene_entidades(jogador.scene, True)
         self._preparar_passo(self.passos[0])
 
     def finalizar(self, jogador: Player):
@@ -177,20 +201,20 @@ class Cutscene:
         self._frame_escalado_cache = None
         self._tamanho_escalado = None
         self._passo_imagem_idx = None
+
+        self._definir_cutscene_entidades(jogador.scene, False)
+
         jogador.em_cutscene = False
         jogador.dir_cutscene = 0
         jogador.velocidade = self._velocidade_original
         if jogador.vivo:
-            jogador.estado = PlayerStates.IDLE
-
-        jogador.em_cutscene = False
-        jogador.dir_cutscene = 0
-        jogador.velocidade = self._velocidade_original
-        jogador.estado = PlayerStates.IDLE
+            jogador.estado = PlayerStates.IDLE if jogador.no_chao else PlayerStates.FALLING
 
     def atualizar(self, dt: float, jogador: Player, scene: Scene):
         if not self.ativa or self.concluida:
             return
+
+        self._definir_cutscene_entidades(scene, True)
 
         if self.indice_atual >= len(self.passos):
             self.finalizar(jogador)
@@ -226,7 +250,8 @@ class Cutscene:
             if abs(diff) <= 6 or travou or estourou_tempo:
                 jogador.dir_cutscene = 0
                 jogador.vel_x = 0
-                jogador.estado = PlayerStates.IDLE
+                if jogador.no_chao:
+                    jogador.estado = PlayerStates.IDLE
                 self._tempo_parado = 0.0
                 self._ultimo_x = None
                 concluiu_passo = True
@@ -235,7 +260,7 @@ class Cutscene:
 
         elif passo.tipo == "esperar":
             jogador.dir_cutscene = 0
-            if passo.animacao and passo.animacao in jogador.animations:
+            if jogador.no_chao and passo.animacao and passo.animacao in jogador.animations:
                 jogador.current_animation = jogador.animations[passo.animacao]
             if self.tempo_passo >= passo.duracao:
                 concluiu_passo = True
@@ -243,7 +268,8 @@ class Cutscene:
         elif passo.tipo == "virar":
             jogador.dir_cutscene = 0
             jogador.last_dir_x = 1 if passo.direcao >= 0 else -1
-            jogador.current_animation = jogador.animations["idle"]
+            if jogador.no_chao:
+                jogador.current_animation = jogador.animations["idle"]
             concluiu_passo = True
 
         elif passo.tipo == "atacar":
@@ -256,7 +282,8 @@ class Cutscene:
 
         elif passo.tipo == "fala":
             jogador.dir_cutscene = 0
-            jogador.current_animation = jogador.animations["idle"]
+            if jogador.no_chao:
+                jogador.current_animation = jogador.animations["idle"]
 
             avancou_por_tempo = passo.duracao > 0 and self.tempo_passo >= passo.duracao
             avancou_por_tecla = pressionou_e and self.tempo_passo > 0.15
@@ -275,7 +302,8 @@ class Cutscene:
         elif passo.tipo in ("imagem", "carregamento"):
             jogador.dir_cutscene = 0
             jogador.vel_x = 0
-            jogador.estado = PlayerStates.IDLE
+            if jogador.no_chao:
+                jogador.estado = PlayerStates.IDLE
 
             if self._anim_imagem_atual is not None:
                 self._anim_imagem_atual.update(dt)

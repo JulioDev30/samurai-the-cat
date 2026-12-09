@@ -144,6 +144,7 @@ class Boss(Enemy):
         self.height = 128
         self.vida = 1000
         self.vida_maxima = 1000
+        self.em_cutscene = False
 
         # Valores base (dobram na segunda fase)
         self.speed_base = 80.0
@@ -155,7 +156,7 @@ class Boss(Enemy):
         self.vel_investida_base = 540.0
         self.vel_onda_base = 340.0
 
-        # Forças base de knockback divididas pela metade (0.5x)
+        # Forças base de knockback
         self.kb_espada_x_base = 630.0
         self.kb_espada_y_base = -345.0
         self.kb_investida_x_base = 960.0
@@ -472,6 +473,37 @@ class Boss(Enemy):
             return
 
         jogador = self.scene.jogador
+
+        # Mantém o Boss parado e em idle durante qualquer cutscene
+        if getattr(self, "em_cutscene", False) or getattr(jogador, "em_cutscene", False):
+            self.vel_x = 0.0
+            self.ataque_especial_atual = None
+            self._knockback_jogador = None
+            if hasattr(self, "sword"):
+                self.sword.atk = False
+                self.sword.ativo = False
+
+            self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal)
+            self.pos_y += self.vel_y * dt
+            self.rect.y = int(self.pos_y)
+
+            from colisao import obter_tiles_proximos
+
+            for tipo, tile_rect, sala, _, _ in obter_tiles_proximos(self, self.scene.salas):
+                if tipo > 0 and tipo not in sala.tiles_especiais["todos"] and self.rect.colliderect(tile_rect):
+                    if self.vel_y > 0:
+                        self.rect.bottom = tile_rect.top
+                        self.pos_y = float(self.rect.y)
+                        self.vel_y = 0.0
+
+            self._mudar_estado(EnemyState.IDLE)
+            self.current_animation = self.animations["idle"]
+            self.current_animation.update(dt)
+            self.sprite = self.current_animation.get_current_frame()
+            self.image_rect = spritesheet.align_image_to_collision(
+                self.sprite, self.rect, self.anchor, (self.c_offset_x, self.c_offset_y)
+            )
+            return
 
         if self._knockback_jogador is not None:
             if not self._knockback_jogador.atualizar(dt, jogador, self.scene.salas):

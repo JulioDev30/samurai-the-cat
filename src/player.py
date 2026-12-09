@@ -307,12 +307,10 @@ class Player:
             self.dano_void_acumulado = 0.0
             return
 
-        # Checa um range de 2 salas ao lado (dx: -2..2) e 15 salas para baixo (dy: 0..15)
-        for dy in range(0, 16):
-            for dx in range(-2, 3):
-                if (gx + dx, gy + dy) in self.scene.salas:
-                    self.dano_void_acumulado = 0.0
-                    return
+        # Só ignora o void se houver uma sala logo abaixo para onde o jogador pode cair
+        if (gx, gy + 1) in self.scene.salas:
+            self.dano_void_acumulado = 0.0
+            return
 
         # Acumula 30 de dano por segundo enquanto estiver no void
         self.dano_void_acumulado += 30.0 * dt
@@ -648,8 +646,8 @@ class Player:
             self.na_escada = False
 
         # --- MOVIMENTO E COLISÃO VERTICAL (Y) ---
-        if not self.em_cutscene and not self.dando_dash:
-            if self.na_escada:
+        if not self.dando_dash:
+            if self.na_escada and not self.em_cutscene:
                 self.vel_y = 0
                 if subindo:
                     self.vel_y = -self.vel_escada
