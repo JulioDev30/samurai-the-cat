@@ -321,7 +321,7 @@ class Enemy:
             int(self.rect.centerx // sala_largura_px),
             int(self.rect.centery // sala_altura_px),
         )
-
+    
     def atualizar(self, dt):
         if not self.vivo:
             return

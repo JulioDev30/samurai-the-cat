@@ -44,7 +44,6 @@ def obter_mapas_fase(fase_atual):
     }
 
 
-
 CONFIG_FASES = {
     0: {
         "lateral_y": (0, 19),

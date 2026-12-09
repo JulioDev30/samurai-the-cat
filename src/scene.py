@@ -119,7 +119,7 @@ class Scene:
         self.shake_duracao = max(self.shake_duracao, duracao)
         self.shake_timer = max(self.shake_timer, duracao)
 
-    def criar_popup_dano(self, x: float, y: float, valor: int, critico: bool = False):
+    def criar_popup_dano(self, x: float, y: float, valor : int, critico: bool = False):
         self.popups_dano.append(PopupDano(x, y, valor, critico))
 
     def _atualizar_screen_shake(self, dt: float):
