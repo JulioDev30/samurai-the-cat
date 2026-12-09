@@ -1,48 +1,409 @@
+import random
+import pygame
 from arte_e_animacao import spritesheet
 from arte_e_animacao.Animation import Animation
-from enemy import Enemy
+from enemy import Enemy, EnemyState
+from particulas import SistemaParticulas
+
+
+class ProjetilBoss:
+    """Onda de choque invisível na geometria e formada visualmente por partículas."""
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        largura: int,
+        altura: int,
+        dano: int,
+        duracao: float = 2.5,
+        cor_principal: tuple[int, int, int] = (255, 110, 30),
+        cor_nucleo: tuple[int, int, int] = (255, 235, 150),
+        furia: bool = False,
+    ):
+        self.rect = pygame.Rect(int(x), int(y), largura, altura)
+        self.pos_x = float(self.rect.x)
+        self.pos_y = float(self.rect.y)
+        self.vx = float(vx)
+        self.vy = float(vy)
+        self.dano = int(dano)
+        self.duracao = float(duracao)
+        self.ativo = True
+        self.furia = furia
+        self._timer_particulas = 0.0
+
+    def atualizar(self, dt: float, scene, particulas: SistemaParticulas | None = None) -> bool:
+        if not self.ativo:
+            return False
+
+        self.duracao -= dt
+        if self.duracao <= 0:
+            self.ativo = False
+            return False
+
+        self.pos_x += self.vx * dt
+        self.pos_y += self.vy * dt
+        self.rect.x = int(self.pos_x)
+        self.rect.y = int(self.pos_y)
+
+        if particulas is not None:
+            self._timer_particulas += dt
+            if self._timer_particulas >= 0.015:
+                self._timer_particulas = 0.0
+                dir_x = 1 if self.vx >= 0 else -1
+                particulas.emitir_frente_onda_choque(
+                    self.rect.centerx,
+                    self.rect.bottom,
+                    dir_x=dir_x,
+                    furia=self.furia,
+                )
+
+        jogador = getattr(scene, "jogador", None)
+        if jogador is not None and getattr(jogador, "vivo", False):
+            if self.rect.colliderect(jogador.rect):
+                if hasattr(jogador, "take_damage"):
+                    jogador.take_damage(self.dano)
+                if particulas is not None:
+                    particulas.emitir_onda_choque_boss(
+                        self.rect.centerx, self.rect.bottom, furia=self.furia
+                    )
+                self.ativo = False
+                return False
+
+        return True
+
+    def desenhar(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
+        # A onda de choque é renderizada exclusivamente pelas partículas
+        return
 
 
 class Boss(Enemy):
     def __init__(self, x, y):
         super().__init__(x, y)
+        self.scale = 1.3
         self.width = 64
         self.height = 128
-        self.vida = 300  # Vida inicial do boss
-        self.speed = 80.0  # Velocidade do boss
+        self.vida = 1000
+        self.vida_maxima = 1000
+        self.speed = 80.0
+        self.raio_perceguicao = 750
+        self.distancia_parada = 48
+
+        # Ajusta hitbox proporcional ao tamanho do Boss
+        self.c_width = 46
+        self.c_height = 92
+        self._ultimo_sprite_outline = None
+        self._pontos_outline_cache: list[tuple[int, int]] = []
+        self.rect.width = int(self.c_width * self.scale)
+        self.rect.height = int(self.c_height * self.scale)
+        spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
+        self.pos_x = float(self.rect.x)
+        self.pos_y = float(self.rect.y)
+
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/boss/spritesheet boss 1.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
-        
-        self.sword.damage["Player"] = 30  # Dano que o boss causa ao jogador
-        
+
+        self.sword.damage["Player"] = 50
+        self.sword.duracao = 0.45
+
         sprite_sheet_2 = spritesheet.Spritesheet("assets/sprites/boss/Spritesheet boss 2.png")
 
         self.animations = {
-            "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
-            "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
-            "walking_right": Animation(sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
-            "attacking_left": Animation(sprite_sheet.get_flipped_animation_frames(128, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
-            "attacking_right": Animation(sprite_sheet.get_animation_frames(128, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
+            "idle": Animation(
+                sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale),
+                frame_duration=0.1,
+            ),
+            "walking_left": Animation(
+                sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 3, self.scale),
+                frame_duration=0.1,
+            ),
+            "walking_right": Animation(
+                sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 3, self.scale),
+                frame_duration=0.1,
+            ),
+            "attacking_left": Animation(
+                sprite_sheet.get_flipped_animation_frames(128, 0, self.width, self.height, 3, self.scale),
+                frame_duration=0.1,
+            ),
+            "attacking_right": Animation(
+                sprite_sheet.get_animation_frames(128, 0, self.width, self.height, 3, self.scale),
+                frame_duration=0.1,
+            ),
             "healing_left": Animation(
                 sprite_sheet_2.get_flipped_animation_frames(0, 0, 74, 96, 3, self.scale),
-                frame_duration=0.1,
+                frame_duration=0.12,
                 loop=False,
             ),
             "healing_right": Animation(
                 sprite_sheet_2.get_animation_frames(0, 0, 74, 96, 3, self.scale),
-                frame_duration=0.1,
+                frame_duration=0.12,
                 loop=False,
             ),
-            # Adicione outras animações aqui conforme necessário
         }
-        
-        #gambiarra para a o ultimo frame da animação de ataque pois ela é maior que o sprite do boss
-        self.animations["attacking_left"].frames[-1] = sprite_sheet.flip_image(sprite_sheet.get_scaled_image(64*2, 128, self.width+9, self.height, self.scale),True)
-        self.animations["attacking_right"].frames[-1] = sprite_sheet.get_scaled_image(64*2, 128, self.width+9, self.height, self.scale)
-        
+
+        # Último frame da animação de ataque é mais largo que o padrão
+        self.animations["attacking_left"].frames[-1] = sprite_sheet.flip_image(
+            sprite_sheet.get_scaled_image(64 * 2, 128, self.width + 9, self.height, self.scale),
+            True,
+        )
+        self.animations["attacking_right"].frames[-1] = sprite_sheet.get_scaled_image(
+            64 * 2, 128, self.width + 9, self.height, self.scale
+        )
+
+        # Controle dos ataques especiais do Boss
+        self.ataque_especial_atual: str | None = None
+        self.timer_especial: float = 0.0
+        self.fase_especial: str = ""  # "telegrafo" | "execucao" | "subindo"
+        self.dir_investida: int = 1
+        self.ja_atingiu_investida: bool = False
+        self.slam_impactou: bool = False
+
+        # Cooldowns individuais e global entre especiais
+        self.cd_global_especial: float = 2.0
+        self.cd_investida: float = 0.0
+        self.cd_onda_choque: float = 0.0
+        self.cd_cura: float = 12.0
+        self.curas_restantes: int = 2
+
+        self.projeteis_boss: list[ProjetilBoss] = []
+        self.particulas = SistemaParticulas()
+
+    @property
+    def em_furia(self) -> bool:
+        return self.vida <= self.vida_maxima * 0.5
+
+    def curar(self):
+        cura = 150
+        self.vida = min(self.vida_maxima, self.vida + cura)
+        if self.scene and hasattr(self.scene, "aplicar_screen_shake"):
+            self.scene.aplicar_screen_shake(6.0, 0.15)
+
+    def _iniciar_investida(self, dir_x: int):
+        self.ataque_especial_atual = "investida"
+        self.fase_especial = "telegrafo"
+        self.timer_especial = 0.35 if self.em_furia else 0.48
+        self.dir_investida = dir_x if dir_x != 0 else 1
+        self.last_dir_x = self.dir_investida
+        self.ja_atingiu_investida = False
+        self.cd_investida = 4.5 if self.em_furia else 6.0
+        self.cd_global_especial = 2.2
+
+    def _iniciar_onda_choque(self):
+        self.ataque_especial_atual = "onda_choque"
+        self.fase_especial = "subindo"
+        self.timer_especial = 0.55
+        self.vel_y = -620.0
+        self.slam_impactou = False
+        self.cd_onda_choque = 5.5 if self.em_furia else 7.5
+        self.cd_global_especial = 2.5
+        # Poeira inicial ao saltar (igual ao pulo do player)
+        self.particulas.emitir_pulo_chao(self.rect.centerx, self.rect.bottom, quantidade=14)
+
+    def _gerar_ondas_chao(self):
+        vel_onda = 440.0 if self.em_furia else 340.0
+        dano_onda = 35
+        altura_onda = 26
+        y_onda = self.rect.bottom - altura_onda
+
+        # Explosão de poeira + elipse de impacto nos pés do Boss
+        self.particulas.emitir_onda_choque_boss(
+            self.rect.centerx, self.rect.bottom, furia=self.em_furia
+        )
+
+        for direcao in (-1, 1):
+            onda = ProjetilBoss(
+                x=self.rect.centerx - 14,
+                y=y_onda,
+                vx=direcao * vel_onda,
+                vy=0.0,
+                largura=28,
+                altura=altura_onda,
+                dano=dano_onda,
+                duracao=2.2,
+                cor_principal=(255, 80, 35) if self.em_furia else (255, 110, 30),
+                cor_nucleo=(255, 235, 150),
+                furia=self.em_furia,
+            )
+            self.projeteis_boss.append(onda)
+
+        if self.scene and hasattr(self.scene, "aplicar_screen_shake"):
+            self.scene.aplicar_screen_shake(10.0, 0.22)
+
+    def _atualizar_ataque_especial(self, dt: float) -> bool:
+        """Executa o especial ativo. Retorna True se o especial assumiu o controle deste frame."""
+        if self.ataque_especial_atual is None or not self.scene or not self.scene.jogador:
+            return False
+
+        jogador = self.scene.jogador
+        self.timer_especial -= dt
+
+        if self.ataque_especial_atual == "investida":
+            if self.fase_especial == "telegrafo":
+                self.vel_x = 0.0
+                self._mudar_estado(EnemyState.IDLE)
+                if self.timer_especial <= 0:
+                    self.fase_especial = "execucao"
+                    self.timer_especial = 0.34
+                    self.sword.Atk()
+                    if self.scene.sfx:
+                        self.scene.sfx.tocar_espada()
+            elif self.fase_especial == "execucao":
+                vel_dash = 680.0 if self.em_furia else 540.0
+                self.pos_x += self.dir_investida * vel_dash * dt
+                self.rect.x = int(self.pos_x)
+                self._mudar_estado(EnemyState.ATTACKING)
+
+                if (
+                    not self.ja_atingiu_investida
+                    and jogador.vivo
+                    and self.rect.colliderect(jogador.rect)
+                ):
+                    self.ja_atingiu_investida = True
+                    jogador.take_damage(40)
+
+                if self.timer_especial <= 0:
+                    self.ataque_especial_atual = None
+
+            self.current_animation.update(dt)
+            self.sprite = self.current_animation.get_current_frame()
+            self.image_rect = spritesheet.align_image_to_collision(
+                self.sprite, self.rect, self.anchor, (self.c_offset_x, self.c_offset_y)
+            )
+            return True
+
+        if self.ataque_especial_atual == "onda_choque":
+            self.vel_y = min(self.vel_y + self.gravidade * 1.25 * dt, self.vel_terminal)
+            self.pos_y += self.vel_y * dt
+            self.rect.y = int(self.pos_y)
+
+            from colisao import obter_tiles_proximos
+
+            tiles = obter_tiles_proximos(self, self.scene.salas)
+            tocou_chao = False
+            for tipo, tile_rect, sala, _, _ in tiles:
+                if tipo > 0 and tipo not in sala.tiles_especiais["todos"] and self.rect.colliderect(tile_rect):
+                    if self.vel_y > 0:
+                        self.rect.bottom = tile_rect.top
+                        self.pos_y = float(self.rect.y)
+                        self.vel_y = 0.0
+                        tocou_chao = True
+
+            if tocou_chao and not self.slam_impactou:
+                self.slam_impactou = True
+                self._gerar_ondas_chao()
+                self.timer_especial = 0.25
+
+            if self.slam_impactou and self.timer_especial <= 0:
+                self.ataque_especial_atual = None
+
+            self.current_animation.update(dt)
+            self.sprite = self.current_animation.get_current_frame()
+            self.image_rect = spritesheet.align_image_to_collision(
+                self.sprite, self.rect, self.anchor, (self.c_offset_x, self.c_offset_y)
+            )
+            return True
+
+        return False
+
+    def _desenhar_contorno_sprite(
+        self,
+        tela: pygame.Surface,
+        cam_x: float,
+        cam_y: float,
+        cor: tuple[int, int, int] = (255, 60, 60),
+        espessura: int = 2,
+    ):
+        if self.sprite is None:
+            return
+
+        if self._ultimo_sprite_outline is not self.sprite:
+            self._ultimo_sprite_outline = self.sprite
+            mascara = pygame.mask.from_surface(self.sprite, threshold=127)
+            self._pontos_outline_cache = mascara.outline()
+
+        if len(self._pontos_outline_cache) >= 3:
+            off_x = int(self.image_rect.x - cam_x)
+            off_y = int(self.image_rect.y - cam_y)
+            pontos_tela = [(px + off_x, py + off_y) for px, py in self._pontos_outline_cache]
+            pygame.draw.lines(tela, cor, True, pontos_tela, espessura)
+
     def atualizar(self, dt):
+        if not self.vivo or not self.scene or not self.scene.jogador:
+            return
+
+        self.particulas.atualizar(dt)
+        self.projeteis_boss = [
+            p for p in self.projeteis_boss if p.atualizar(dt, self.scene, self.particulas)
+        ]
+
+        self.cd_global_especial = max(0.0, self.cd_global_especial - dt)
+        self.cd_investida = max(0.0, self.cd_investida - dt)
+        self.cd_onda_choque = max(0.0, self.cd_onda_choque - dt)
+        self.cd_cura = max(0.0, self.cd_cura - dt)
+
+        self.speed = 115.0 if self.em_furia else 80.0
+
+        if self._atualizar_ataque_especial(dt):
+            self.sword.others = self.scene.entidades  # type: ignore
+            self.sword.atualizar(dt)
+            return
+
+        jogador = self.scene.jogador
+        dist_x = jogador.rect.centerx - self.rect.centerx
+        dist_y = jogador.rect.centery - self.rect.centery
+        abs_dx = abs(dist_x)
+        dir_x = -1 if dist_x < 0 else 1
+
+        if (
+            self.estado is not EnemyState.HEALING
+            and not self.sword.ativo
+            and abs_dx <= self.raio_perceguicao
+            and abs(dist_y) <= 260
+        ):
+            if (
+                self.vida <= self.vida_maxima * 0.45
+                and self.curas_restantes > 0
+                and self.cd_cura <= 0.0
+                and abs_dx > 130
+            ):
+                if self.iniciar_cura():
+                    self.curas_restantes -= 1
+                    self.cd_cura = 15.0
+                    self.cd_global_especial = 2.0
+                    return
+
+            if self.cd_global_especial <= 0.0:
+                opcoes: list[str] = []
+                if 130 <= abs_dx <= 380 and self.cd_investida <= 0.0:
+                    opcoes.append("investida")
+                if abs_dx <= 280 and self.cd_onda_choque <= 0.0:
+                    opcoes.append("onda_choque")
+
+                if opcoes:
+                    escolha = random.choice(opcoes)
+                    if escolha == "investida":
+                        self._iniciar_investida(dir_x)
+                        return
+                    elif escolha == "onda_choque":
+                        self._iniciar_onda_choque()
+                        return
+
         super().atualizar(dt)
-    
-    
-        
-        
+
+    def draw(self, tela, cam_x=0, cam_y=0):
+        if not self.vivo:
+            return
+
+        super().draw(tela, cam_x, cam_y)
+
+        if self.ataque_especial_atual == "investida" and self.fase_especial == "telegrafo":
+            self._desenhar_contorno_sprite(tela, cam_x, cam_y, cor=(255, 50, 50), espessura=3)
+        elif self.em_furia:
+            self._desenhar_contorno_sprite(tela, cam_x, cam_y, cor=(220, 35, 35), espessura=2)
+
+        for projetil in self.projeteis_boss:
+            projetil.desenhar(tela, cam_x, cam_y)
+
+        self.particulas.desenhar(tela, cam_x, cam_y)

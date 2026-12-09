@@ -288,3 +288,130 @@ class SistemaParticulas:
     def desenhar(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
         for p in self.particulas:
             p.desenhar(tela, cam_x, cam_y)
+
+    #Particulas do boss
+    def emitir_onda_choque_boss(self, x: float, y: float, furia: bool = False):
+            """Explosão de poeira + elipse de impacto no chão (semelhante ao pulo do player, em escala de boss)."""
+            cores_poeira = [
+                (235, 225, 205),
+                (200, 185, 165),
+                (165, 150, 135),
+            ]
+            cores_energia = [
+                (255, 245, 210),
+                (255, 185, 85),
+                (255, 110, 45) if furia else (255, 150, 60),
+            ]
+
+            # 1. Poeira pesada espalhando pelos dois lados nos pés do boss (estilo emitir_pulo_chao)
+            qtd_poeira = 22 if furia else 16
+            for i in range(qtd_poeira):
+                lado = -1 if i % 2 == 0 else 1
+                vx = lado * random.uniform(70.0, 240.0)
+                vy = random.uniform(-110.0, -20.0)
+                self.particulas.append(
+                    Particula(
+                        x=x + random.uniform(-18, 18),
+                        y=y - random.uniform(0, 5),
+                        vx=vx,
+                        vy=vy,
+                        cor=random.choice(cores_poeira),
+                        tamanho=random.choice([3, 4, 5]),
+                        vida=random.uniform(0.28, 0.48),
+                        gravidade=260.0,
+                        arrasto=0.95,
+                    )
+                )
+
+            # 2. Elipse horizontal achatada de onda de choque (estilo emitir_pulo_ar)
+            qtd_elipse = 24 if furia else 18
+            for i in range(qtd_elipse):
+                angulo = (math.tau * i) / qtd_elipse
+                vx = math.cos(angulo) * random.uniform(150.0, 260.0)
+                vy = math.sin(angulo) * random.uniform(14.0, 28.0) - 8.0
+                self.particulas.append(
+                    Particula(
+                        x=x + math.cos(angulo) * 14,
+                        y=y - 4 + math.sin(angulo) * 3,
+                        vx=vx,
+                        vy=vy,
+                        cor=random.choice(cores_energia),
+                        tamanho=random.choice([3, 4]),
+                        vida=random.uniform(0.22, 0.36),
+                        gravidade=40.0,
+                        arrasto=0.93,
+                    )
+                )
+
+    def emitir_rastro_onda_boss(self, x: float, y: float, dir_x: int, furia: bool = False):
+            """Partículas rasteiras de poeira e faíscas enquanto a onda de choque desliza pelo chão."""
+            cores_rastro = [
+                (255, 235, 175),
+                (255, 165, 65),
+                (225, 210, 190),
+                (255, 95, 40) if furia else (255, 130, 50),
+            ]
+            for _ in range(2):
+                vx = -dir_x * random.uniform(25.0, 85.0) + random.uniform(-15.0, 15.0)
+                vy = random.uniform(-75.0, -15.0)
+                self.particulas.append(
+                    Particula(
+                        x=x + random.uniform(-8, 8),
+                        y=y - random.uniform(0, 6),
+                        vx=vx,
+                        vy=vy,
+                        cor=random.choice(cores_rastro),
+                        tamanho=random.choice([2, 3, 4]),
+                        vida=random.uniform(0.16, 0.28),
+                        gravidade=220.0,
+                        arrasto=0.94,
+                    )
+                )
+    def emitir_frente_onda_choque(self, x: float, y: float, dir_x: int, furia: bool = False):
+        """Forma a crista visual da onda de choque rasteira usando apenas partículas."""
+        cores_poeira = [
+            (240, 232, 215),
+            (210, 195, 175),
+            (175, 160, 145),
+        ]
+        cores_crista = [
+            (255, 250, 225),
+            (255, 200, 95),
+            (255, 95, 45) if furia else (255, 140, 55),
+        ]
+
+        # 1. Pluma de poeira levantando do chão na frente da onda
+        for _ in range(4):
+            vx = dir_x * random.uniform(20.0, 95.0) + random.uniform(-25.0, 25.0)
+            vy = random.uniform(-125.0, -35.0)
+            self.particulas.append(
+                Particula(
+                    x=x + random.uniform(-10, 10),
+                    y=y - random.uniform(0, 10),
+                    vx=vx,
+                    vy=vy,
+                    cor=random.choice(cores_poeira),
+                    tamanho=random.choice([3, 4, 5]),
+                    vida=random.uniform(0.18, 0.30),
+                    gravidade=340.0,
+                    arrasto=0.93,
+                )
+            )
+
+        # 2. Núcleo energético / faíscas da crista da onda
+        for _ in range(3):
+            vx = dir_x * random.uniform(40.0, 130.0)
+            vy = random.uniform(-95.0, -15.0)
+            self.particulas.append(
+                Particula(
+                    x=x + dir_x * random.uniform(0, 8),
+                    y=y - random.uniform(2, 18),
+                    vx=vx,
+                    vy=vy,
+                    cor=random.choice(cores_crista),
+                    tamanho=random.choice([2, 3, 4]),
+                    vida=random.uniform(0.12, 0.22),
+                    gravidade=180.0,
+                    arrasto=0.92,
+                )
+            )
