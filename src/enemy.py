@@ -50,6 +50,7 @@ class Enemy:
         self.vel_y = 0.0
         self.gravidade = 1980.0
         self.vel_terminal = 900.5
+        self.no_chao = False
         
         self.animations = {
             "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
@@ -122,88 +123,443 @@ class Enemy:
                                 tiles.append((tipo, rect, sala, tx, ty))
             return tiles
             
+    
     def atualizar(self, dt):
         if not self.vivo:
-            return  # Se o inimigo estiver morto, não atualiza nada
+            return
+
         if self.scene is not None and self.scene.jogador is not None:
+            salas = self.scene.salas
+            largura_sala = SALA_LARGURA_TILES * TILE_SIZE
+            altura_sala = SALA_ALTURA_TILES * TILE_SIZE
+
+            # Busca tiles em qualquer area, inclusive 6 blocos abaixo.
+            def tiles_na_area(area):
+                encontrados = []
+
+                gx_min = area.left // largura_sala
+                gx_max = (area.right - 1) // largura_sala
+                gy_min = area.top // altura_sala
+                gy_max = (area.bottom - 1) // altura_sala
+
+                for gx in range(gx_min, gx_max + 1):
+                    for gy in range(gy_min, gy_max + 1):
+                        sala = salas.get((gx, gy))
+                        if sala is None:
+                            continue
+
+                        base_x = gx * largura_sala
+                        base_y = gy * altura_sala
+
+                        tx_min = max(
+                            0, (area.left - base_x) // TILE_SIZE
+                        )
+                        tx_max = min(
+                            SALA_LARGURA_TILES - 1,
+                            (area.right - 1 - base_x) // TILE_SIZE
+                        )
+                        ty_min = max(
+                            0, (area.top - base_y) // TILE_SIZE
+                        )
+                        ty_max = min(
+                            SALA_ALTURA_TILES - 1,
+                            (area.bottom - 1 - base_y) // TILE_SIZE
+                        )
+
+                        for ty in range(ty_min, ty_max + 1):
+                            for tx in range(tx_min, tx_max + 1):
+                                tipo = sala.grid[ty][tx]
+
+                                if tipo <= 0:
+                                    continue
+
+                                if tipo in TILES_MEIO_SOLIDOS:
+                                    altura_tile = TILE_SIZE // 2
+                                else:
+                                    altura_tile = TILE_SIZE
+
+                                tile_rect = pygame.Rect(
+                                    base_x + tx * TILE_SIZE,
+                                    base_y + ty * TILE_SIZE,
+                                    TILE_SIZE,
+                                    altura_tile
+                                )
+
+                                if area.colliderect(tile_rect):
+                                    encontrados.append(
+                                        (tipo, tile_rect)
+                                    )
+
+                return encontrados
+
+            def colide_solido(area):
+                return any(
+                    tipo not in TILES_MEIO_SOLIDOS
+                    for tipo, _ in tiles_na_area(area)
+                )
+
+            # Verifica se existe piso logo abaixo dos pes.
+            pes = pygame.Rect(
+                self.rect.left,
+                self.rect.bottom,
+                self.rect.width,
+                2
+            )
+
+            self.no_chao = (
+                self.vel_y >= 0
+                and any(
+                    tile.top >= self.rect.bottom
+                    for _, tile in tiles_na_area(pes)
+                )
+            )
+
+            # 1. Define a direcao em relacao ao jogador.
             x_jogador = self.scene.jogador.rect.centerx
             x_inimigo = self.rect.centerx
+
             if x_jogador > x_inimigo:
                 direcao_x = 1
             elif x_jogador < x_inimigo:
                 direcao_x = -1
             else:
                 direcao_x = 0
-            if direcao_x > 0:
-                sensor_x = self.rect.right + 4
-            elif direcao_x < 0:
-                sensor_x = self.rect.left - 8
-            else:
-                sensor_x = self.rect.centerx
 
-            sensor = pygame.Rect(sensor_x, self.rect.bottom + 2, 4, 8)
+            velocidade = 100
 
-            tiles_proximos = self.obter_tiles_proximos(self.scene.salas)
-            tem_chao = False
+            proximo_x = (
+                self.pos_x + direcao_x * velocidade * dt
+            )
 
-            for tipo, tile_rect, sala, tx, ty in tiles_proximos:
-                if tipo > 0 and sensor.colliderect(tile_rect):
-                    tem_chao = True
+            teste_x = self.rect.copy()
+            teste_x.x = int(proximo_x)
 
-            if not tem_chao:
-                
-                direcao_x = 0
+            # 2. Detecta obstaculos na direcao do movimento.
+            obstaculos = [
+                tile
+                for tipo, tile in tiles_na_area(teste_x)
+                if tipo not in TILES_MEIO_SOLIDOS
+            ]
 
-            velocidade = 150
-            self.pos_x += direcao_x * velocidade * dt
-            self.rect.x = int(self.pos_x)
-            tiles = self.obter_tiles_proximos(self.scene.salas)
-            for tipo, tile_rect, sala, tx, ty in tiles:
-                if tipo > 0 and tipo not in TILES_MEIO_SOLIDOS and self.rect.colliderect(tile_rect):
+            conseguiu_subir = False
+
+            # Tenta subir obstaculos de ate 2 blocos.
+            if obstaculos and direcao_x != 0 and self.no_chao:
+
+                for subida in range(1, 2 * TILE_SIZE + 1):
+                    candidato = teste_x.move(0, -subida)
+
+                    # Nao pode terminar dentro de um bloco.
+                    if colide_solido(candidato):
+                        continue
+
+                    # Nao pode atravessar um teto ao subir.
+                    espaco_acima = pygame.Rect(
+                        self.rect.x,
+                        self.rect.y - subida,
+                        self.rect.width,
+                        subida
+                    )
+
+                    if colide_solido(espaco_acima):
+                        continue
+
+                    # Precisa haver apoio no topo do obstaculo.
                     if direcao_x > 0:
-                        self.rect.right = tile_rect.left
-                    elif direcao_x < 0:
-                        self.rect.left = tile_rect.right
+                        ponta_x = candidato.right - 1
+                    else:
+                        ponta_x = candidato.left
+
+                    pe_frente = pygame.Rect(
+                        ponta_x,
+                        candidato.bottom,
+                        1,
+                        2
+                    )
+
+                    tem_apoio = any(
+                        tile.top == candidato.bottom
+                        for _, tile in tiles_na_area(pe_frente)
+                    )
+
+                    if not tem_apoio:
+                        continue
+
+                    # Subida instantanea, sem animacao.
+                    self.rect.x = candidato.x
+                    self.rect.y = candidato.y
+
                     self.pos_x = float(self.rect.x)
-            self.vel_y = min(self.vel_y + self.gravidade * dt, self.vel_terminal) 
+                    self.pos_y = float(self.rect.y)
+
+                    self.vel_y = 0
+                    self.no_chao = True
+                    conseguiu_subir = True
+                    break
+
+            
+            # 3. Travessia instantanea de vaos de ate 2 blocos.
+            teleportou_vao = False
+
+            if (
+                direcao_x != 0
+                and self.no_chao
+                and not obstaculos
+                and not conseguiu_subir
+            ):
+                # Sensor pequeno na frente dos pes.
+                if direcao_x > 0:
+                    frente_x = self.rect.right + 2
+                else:
+                    frente_x = self.rect.left - 5
+
+                sensor_borda = pygame.Rect(
+                    frente_x,
+                    self.rect.bottom,
+                    3,
+                    2
+                )
+
+                # Verifica se ainda existe chao na mesma altura.
+                chao_na_frente = any(
+                    tile.top == self.rect.bottom
+                    for _, tile in tiles_na_area(sensor_borda)
+                )
+
+                # So tenta atravessar se chegou a uma borda.
+                if not chao_na_frente:
+
+                    # Procura plataformas depois de 1 ou 2 blocos.
+                    for distancia in (1, 2):
+
+                        destino = self.rect.copy()
+
+                        if direcao_x > 0:
+                            destino.left = (
+                                self.rect.right
+                                + distancia * TILE_SIZE
+                                + 2
+                            )
+                        else:
+                            destino.right = (
+                                self.rect.left
+                                - distancia * TILE_SIZE
+                                - 2
+                            )
+
+                        # Sensor para verificar o piso de chegada.
+                        sensor_pouso = pygame.Rect(
+                            destino.centerx - 2,
+                            destino.bottom,
+                            4,
+                            2
+                        )
+
+                        # Procura apoio na mesma altura, respeitando
+                        # o limite de 2 blocos a partir da borda.
+                        piso_destino = []
+
+                        for tipo, tile in tiles_na_area(sensor_pouso):
+                            if tile.top != destino.bottom:
+                                continue
+
+                            if direcao_x > 0:
+                                distancia_piso = (
+                                    tile.left - self.rect.right
+                                )
+                            else:
+                                distancia_piso = (
+                                    self.rect.left - tile.right
+                                )
+
+                            if 0 <= distancia_piso <= 2 * TILE_SIZE + 4:
+                                piso_destino.append(tile)
+
+                        if not piso_destino:
+                            continue
+
+                        # Nao permite atravessar paredes.
+                        inicio_x = min(
+                            self.rect.left, destino.left
+                        )
+                        final_x = max(
+                            self.rect.right, destino.right
+                        )
+
+                        corredor = pygame.Rect(
+                            inicio_x,
+                            self.rect.top,
+                            final_x - inicio_x,
+                            self.rect.height
+                        )
+
+                        if colide_solido(corredor):
+                            continue
+
+                        # Teleporta para a plataforma de chegada.
+                        self.rect.topleft = destino.topleft
+
+                        # Sincroniza as posicoes reais.
+                        self.pos_x = float(self.rect.x)
+                        self.pos_y = float(self.rect.y)
+
+                        self.vel_y = 0
+                        self.no_chao = True
+
+                        teleportou_vao = True
+                        break
+
+
+            # 3. Sensor de precipicios e movimento horizontal.
+            if not conseguiu_subir and not teleportou_vao:
+
+                if (
+                    direcao_x != 0
+                    and self.no_chao
+                    and not obstaculos
+                ):
+                    if direcao_x > 0:
+                        sensor_x = self.rect.right + 2
+                    else:
+                        sensor_x = self.rect.left - 5
+
+                    # Procura um piso ate 6 blocos abaixo.
+                    sensor = pygame.Rect(
+                        sensor_x,
+                        self.rect.bottom,
+                        3,
+                        6 * TILE_SIZE + 1
+                    )
+
+                    tem_piso = any(
+                        self.rect.bottom <= tile.top
+                        <= self.rect.bottom + 6 * TILE_SIZE
+                        for _, tile in tiles_na_area(sensor)
+                    )
+
+                    if not tem_piso:
+                        direcao_x = 0
+
+                if direcao_x != 0 and obstaculos:
+                    # Parede alta: bloqueia o movimento.
+                    self.rect.x = teste_x.x
+
+                    for tile in obstaculos:
+                        if direcao_x > 0:
+                            self.rect.right = min(
+                                self.rect.right,
+                                tile.left
+                            )
+                        else:
+                            self.rect.left = max(
+                                self.rect.left,
+                                tile.right
+                            )
+
+                    self.pos_x = float(self.rect.x)
+
+                elif direcao_x != 0:
+                    # Movimento horizontal normal.
+                    self.pos_x += (
+                        direcao_x * velocidade * dt
+                    )
+                    self.rect.x = int(self.pos_x)
+
+            # 4. Gravidade.
+            self.vel_y = min(
+                self.vel_y + self.gravidade * dt,
+                self.vel_terminal
+            )
+
             fundo_anterior = self.rect.bottom
+            topo_anterior = self.rect.top
+
             self.pos_y += self.vel_y * dt
             self.rect.y = int(self.pos_y)
-            tiles = self.obter_tiles_proximos(self.scene.salas)
-            for tipo, tile_rect, sala, tx, ty in tiles:
-                if tipo > 0 and tipo not in TILES_MEIO_SOLIDOS and self.rect.colliderect(tile_rect):
-                    if self.vel_y > 0:
-                        self.rect.bottom = tile_rect.top
-                        self.vel_y = 0
-                        self.pos_y = float(self.rect.y)
-        
+
+            self.no_chao = False
+
+            # 5. Colisao vertical.
+            for tipo, tile in tiles_na_area(self.rect):
+
+                if (
+                    self.vel_y > 0
+                    and fundo_anterior <= tile.top
+                ):
+                    # Caiu sobre uma superficie.
+                    self.rect.bottom = tile.top
+                    self.pos_y = float(self.rect.y)
+                    self.vel_y = 0
+                    self.no_chao = True
+
+                elif (
+                    self.vel_y < 0
+                    and tipo not in TILES_MEIO_SOLIDOS
+                    and topo_anterior >= tile.bottom
+                ):
+                    # Bateu a cabeca no teto.
+                    self.rect.top = tile.bottom
+                    self.pos_y = float(self.rect.y)
+                    self.vel_y = 0
+
+            # Mantem o estado do chao estavel entre frames.
+            if not self.no_chao and self.vel_y >= 0:
+                pes = pygame.Rect(
+                    self.rect.left,
+                    self.rect.bottom,
+                    self.rect.width,
+                    2
+                )
+
+                self.no_chao = any(
+                    tile.top >= self.rect.bottom
+                    for _, tile in tiles_na_area(pes)
+                )
+
+        # 6. Sistema de ataque original.
         if self.atk_timer > 0:
             self.atk_timer -= dt
-        
+
         if self.atk_timer <= 0 and not self.atacou:
             self.atacou = True
-            self.atk_timer = self.atk_cooldown  # Reinicia o cooldown
+            self.atk_timer = self.atk_cooldown
 
-        if self.scene :  # Verifica se a cena e a lista de entidades existem
+        if self.scene:
             for entidade in self.scene.entidades:
-                if entidade is not self and not isinstance(entidade, Enemy) and self.rect.colliderect(entidade.rect):
-                    if hasattr(entidade, 'take_damage'):
-                        if self.atacou:
-                            entidade.take_damage(10)  # Causa 1 de dano à entidade
-                            print(f"Inimigo {self.__hash__()} atacou a entidade {entidade.__hash__()}.")
-                            self.atacou = False  # Reseta a flag de ataque
+                if (
+                    entidade is not self
+                    and not isinstance(entidade, Enemy)
+                    and self.rect.colliderect(entidade.rect)
+                ):
+                    if (
+                        hasattr(entidade, "take_damage")
+                        and self.atacou
+                    ):
+                        entidade.take_damage(10)
+
+                        print(
+                            f"Inimigo {self.__hash__()} "
+                            f"atacou a entidade "
+                            f"{entidade.__hash__()}."
+                        )
+
+                        self.atacou = False
         else:
             print("Cena não definida para o inimigo.")
 
-
+        # 7. Atualizacao visual original.
         self.image_rect = spritesheet.align_image_to_collision(
-                    self.sprite, 
-                    self.rect, 
-                    self.anchor, 
-                    (self.c_offset_x, self.c_offset_y)
-                )
+            self.sprite,
+            self.rect,
+            self.anchor,
+            (self.c_offset_x, self.c_offset_y)
+        )
+
         self.current_animation.update(dt)
-        self.sprite = self.current_animation.get_current_frame()
+        self.sprite = (
+            self.current_animation.get_current_frame()
+        )
+ 
         
     def draw(self, tela, cam_x = 0, cam_y = 0):
         if not self.vivo:
