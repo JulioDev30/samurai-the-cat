@@ -20,7 +20,6 @@ def _resolver_caminho_asset(caminho: str) -> str:
         return candidato
     return caminho
 
-
 def _carregar_fonte_templo(tamanho: int) -> pygame.font.Font:
     caminho_ttf = _resolver_caminho_asset(FONTE_TEMPLO_PATH)
     if os.path.exists(caminho_ttf):

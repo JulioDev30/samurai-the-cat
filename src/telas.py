@@ -9,15 +9,12 @@ from saves import SaveLoadSystem
 BG_TITULO = pygame.image.load("assets/sprites/botoes/teste tela 2.jpg")
 BG = pygame.image.load("assets/sprites/botoes/teste tela fundo.jpg")
 
-
 def get_font(size):
     return pygame.font.SysFont("arial", size, bold=True)
-
 
 def _eh_opengl() -> bool:
     surf = pygame.display.get_surface()
     return bool(surf and (surf.get_flags() & pygame.OPENGL))
-
 
 def _converter_mouse_para_tela(tela_real: pygame.Surface | None) -> tuple[int, int]:
     mouse_x, mouse_y = pygame.mouse.get_pos()
@@ -29,7 +26,6 @@ def _converter_mouse_para_tela(tela_real: pygame.Surface | None) -> tuple[int, i
         )
     return (mouse_x, mouse_y)
 
-
 def _apresentar_frame(shader, tela_ui, menu_surf: pygame.Surface):
     if shader is not None and tela_ui is not None:
         escalada = pygame.transform.smoothscale(menu_surf, tela_ui.get_size())
@@ -40,7 +36,6 @@ def _apresentar_frame(shader, tela_ui, menu_surf: pygame.Surface):
         pygame.display.flip()
     else:
         pygame.display.update()
-
 
 class SliderVolume:
     def __init__(self, rotulo: str, x: int, y: int, largura: int = 300, valor: float = 1.0):
@@ -245,7 +240,7 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
     painel_rect = painel_surf.get_rect(center=(centro_x + 45, int(ALTURA_TELA * 0.50)))
     acao_aguardando_entrada = None
 
-    img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png") 
+    img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png")
 
     padrao_controles = {
     "esquerda": ("teclado", pygame.K_a),
@@ -549,6 +544,8 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
                 if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
                     return "continuar"
                 if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                    if sfx is not None:
+                        sfx.tocar_selecionar()
                     if botao_voltar.checkForInput(mouse_pos):
                         return "continuar"
                     if botao_controles.checkForInput(mouse_pos):
@@ -894,10 +891,10 @@ def main_menu(
                 pygame.quit()
                 sys.exit()
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                if sfx is not None:
+                    sfx.tocar_selecionar()
                 if botao_jogar.checkForInput(mouse_pos):
                     escolha_save = selecionar_save(shader, clock, gerenciador_saves)
-                    if escolha_save is not None:
-                        break
                 if botao_opcoes.checkForInput(mouse_pos):
                     options(shader, clock, sfx=sfx, musica=musica)
                 if botao_sair.checkForInput(mouse_pos):

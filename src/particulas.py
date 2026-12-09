@@ -178,7 +178,6 @@ class SistemaParticulas:
                 tipo="anel",
             )
         )
-
         # 2. Explosão radial que sobe em fonte e desacelera no ar
         for i in range(quantidade):
             angulo = (math.tau / quantidade) * i + random.uniform(-0.2, 0.2)
@@ -206,6 +205,82 @@ class SistemaParticulas:
                 )
             )
 
+    def emitir_pulo_chao(self, x: float, y: float, quantidade: int = 8):
+        """Poeira nos pés ao pular do chão"""
+        cores_poeira = [
+            (215, 210, 195),
+            (185, 180, 165),
+            (155, 165, 140),
+        ]
+
+        for i in range(quantidade):
+            lado = -1 if i % 2 == 0 else 1
+            vx = lado * random.uniform(35.0, 115.0)
+            vy = random.uniform(-45.0, -10.0)
+            self.particulas.append(
+                Particula(
+                    x=x + random.uniform(-6, 6),
+                    y=y - random.uniform(0, 3),
+                    vx=vx,
+                    vy=vy,
+                    vida=random.uniform(0.18, 0.32),
+                    tamanho=random.choice([2, 3, 4]),
+                    cor=random.choice(cores_poeira),
+                    gravidade=120.0,
+                )
+            )
+
+    def emitir_pulo_ar(self, x: float, y: float, quantidade: int = 12):
+            """Anel de ar/vento sob os pés ao dar pulo duplo no ar."""
+            cores_ar = [
+                (235, 248, 255),
+                (190, 225, 250),
+                (150, 200, 240),
+            ]
+            for i in range(quantidade):
+                # Distribui em elipse horizontal achatada (efeito de onda de choque)
+                angulo = (2 * math.pi * i) / quantidade
+                vx = math.cos(angulo) * random.uniform(75.0, 125.0)
+                vy = math.sin(angulo) * random.uniform(14.0, 26.0) + 18.0
+                self.particulas.append(
+                    Particula(
+                        x=x + math.cos(angulo) * 6,
+                        y=y + math.sin(angulo) * 2,
+                        vx=vx,
+                        vy=vy,
+                        vida=random.uniform(0.16, 0.26),
+                        tamanho=random.choice([2, 3]),
+                        cor=random.choice(cores_ar),
+                        gravidade=0.0,
+                    )
+                )
+
+    def emitir_compra(self, x: float, y: float, quantidade: int = 16):
+            """Emite brilhos dourados e verdes ao comprar um item ou upgrade na loja."""
+            cores_compra = [
+                (255, 225, 90),   # Dourado brilhante
+                (255, 190, 45),   # Ouro quente
+                (110, 235, 145),  # Verde esmeralda claro
+                (255, 250, 220),  # Brilho branco-amarelado
+            ]
+            for i in range(quantidade):
+                angulo = random.uniform(0, 2 * math.pi)
+                velocidade = random.uniform(45.0, 120.0)
+                vx = math.cos(angulo) * velocidade
+                # Tendência a subir suavemente
+                vy = math.sin(angulo) * velocidade - random.uniform(35.0, 75.0)
+                self.particulas.append(
+                    Particula(
+                        x=x + random.uniform(-10, 10),
+                        y=y + random.uniform(-10, 10),
+                        vx=vx,
+                        vy=vy,
+                        vida=random.uniform(0.28, 0.48),
+                        tamanho=random.choice([2, 3, 4]),
+                        cor=random.choice(cores_compra),
+                        gravidade=-40.0,  # Flutua levemente para cima antes de sumir
+                    )
+                )
     def atualizar(self, dt: float):
         self.particulas = [p for p in self.particulas if p.atualizar(dt)]
 

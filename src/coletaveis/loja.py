@@ -99,7 +99,6 @@ ITENS_LOJA = {
     },
 }
 
-
 class ItemLoja(Coletavel):
     def __init__(self, x: float, y: float, chave_item: str, dados_item: dict, scale: float = 0.35):
         self.chave_item = chave_item
@@ -163,6 +162,7 @@ class ItemLoja(Coletavel):
         self.efeito(jogador)
         self.coletado = True
 
+        jogador.particulas.emitir_compra(self.rect.centerx, self.rect.centery)
         if self.scene.sfx and hasattr(self.scene.sfx, "tocar_compra"):
             self.scene.sfx.tocar_compra()
         print(f"Comprou {self.nome} por {self.preco} moedas!")

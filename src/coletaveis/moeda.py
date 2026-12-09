@@ -9,6 +9,7 @@ class Moeda(Coletavel):
         self.valor = 10  # valor de cada moeda do mapa
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/Coletaveis/Moeda_coletavel.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, w, h, 0.3)
+        self.image_rect = self.sprite.get_rect(center=self.rect.center)
         self._pos_x = float(self.rect.x)
         self._pos_y = float(self.rect.y)
 

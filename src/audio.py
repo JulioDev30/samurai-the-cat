@@ -21,6 +21,8 @@ class GerenciarSFX:
         "maneki neko":    {"arquivo": "assets/sounds/sound_effects/maneki_neko.wav",    "volume": 0.35},
         "npc_voz":        {"arquivo": "assets/sounds/sound_effects/sans.wav",           "volume": 0.25},
         "receber_dano":   {"arquivo": "assets/sounds/sound_effects/receber_dano.wav",   "volume": 0.50},
+        "selecionar":     {"arquivo": "assets/sounds/sound_effects/select_menu.wav",    "volume": 0.50},
+        "loja":           {"arquivo": "assets/sounds/sound_effects/buy.wav",            "volume": 0.40}
     }
 
     def __init__(self, volume_sfx: float = 1.0, volume_mestre: float = 1.0, num_canais: int = 16):
@@ -102,6 +104,12 @@ class GerenciarSFX:
 
     def tocar_dano(self):
         self.tocar("receber_dano")
+
+    def tocar_selecionar(self):
+        self.tocar("selecionar")
+
+    def tocar_compra(self):
+        self.tocar("loja")
 
     def atualizar_passos(self, dt: float, andando: bool, no_chao: bool = True):
         if self.som_passo is None:

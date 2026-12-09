@@ -191,15 +191,23 @@ class Player:
             efeito(self)
 
     def pular(self, dt):
+        estava_no_chao = self.no_chao
+
         if self.na_escada:
             self.na_escada = False
             self.pulos_restantes = 1
             if self.scene and self.scene.sfx:
                 self.scene.sfx.tocar_pulo()
+            self.particulas.emitir_pulo_ar(self.rect.centerx, self.rect.bottom)
         elif self.pulos_restantes > 0:
             self.pulos_restantes -= 1
             if self.scene and self.scene.sfx:
                 self.scene.sfx.tocar_pulo()
+
+            if estava_no_chao:
+                self.particulas.emitir_pulo_chao(self.rect.centerx, self.rect.bottom)
+            else:
+                self.particulas.emitir_pulo_ar(self.rect.centerx, self.rect.bottom)
         else:
             return False
 
@@ -231,7 +239,7 @@ class Player:
                 self.scene.aplicar_hitstop(0.09)
             if hasattr(self.scene, "aplicar_screen_shake"):
                 self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
-                
+
         self.vivo = self.vida > 0
         self.invencivel = True
         self.timer_invencivel = self.duracao_invencivel
