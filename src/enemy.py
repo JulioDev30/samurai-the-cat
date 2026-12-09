@@ -292,11 +292,20 @@ class Enemy:
         self.estado = EnemyState.DEAD
         gerar_drop(self.scene, self.rect.centerx, self.rect.centery)
 
-    def take_damage(self, amount):
+    def take_damage(self, amount, critico: bool = False):
         if not self.vivo:
             return
         print(f"Inimigo recebeu {amount} de dano.")
         self.vida -= amount
+
+        if self.scene:
+            self.scene.criar_popup_dano(
+                self.rect.centerx,
+                self.rect.top,
+                int(amount),
+                critico=critico,
+            )
+
         if self.vida <= 0:
             self.vida = 0
             self.die()
