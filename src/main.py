@@ -88,9 +88,6 @@ def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
     jogador = scene.jogador
     if jogador is not None and hasattr(jogador, "upgrades"):
         upgrades_exportados = jogador.upgrades.exportar_dados()
-        # Mantém os totens sincronizados caso algum tenha sido consumido durante a run
-        if "totens_imortalidade" in upgrades_exportados and hasattr(jogador, "totens_imortalidade"):
-            upgrades_exportados["totens_imortalidade"] = int(getattr(jogador, "totens_imortalidade", 0))
         stats_save["upgrades"] = upgrades_exportados
 
     return {

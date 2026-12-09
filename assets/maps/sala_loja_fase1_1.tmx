@@ -38,9 +38,9 @@
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
   <object id="1" name="lojista" type="npc" x="89.4118" y="569.412"/>
-  <object id="2" name="item" type="item" x="192.941" y="547.059"/>
-  <object id="3" name="item" type="item" x="289.412" y="549.412"/>
-  <object id="4" name="item" type="item" x="381.176" y="549.412"/>
+  <object id="2" name="item" type="item" x="193.717" y="524.549"/>
+  <object id="3" name="item" type="item" x="293.293" y="523.021"/>
+  <object id="4" name="item" type="item" x="399.029" y="524.573"/>
  </objectgroup>
  <layer id="2" name="Camada de Blocos 2" width="42" height="20">
   <data encoding="csv">
