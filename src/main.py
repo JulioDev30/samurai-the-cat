@@ -280,8 +280,7 @@ def main():
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
-                if controle_pressionado(CONTROLES["curar"], evento.key, 0) and scene.jogador:
-                    scene.jogador.usar_nigiri()
+                
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
                     if acao == "menu":
@@ -314,8 +313,8 @@ def main():
                             save_inicial_registrado = False
             elif evento.type == pygame.MOUSEBUTTONDOWN:
                 scene.mouseDown = evento.button
-                if controle_pressionado(CONTROLES["curar"], None, evento.button) and scene.jogador:
-                    scene.jogador.usar_nigiri()
+                # if controle_pressionado(CONTROLES["curar"], None, evento.button) and scene.jogador:
+                #     scene.jogador.usar_nigiri()
 
         if scene.final:
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
