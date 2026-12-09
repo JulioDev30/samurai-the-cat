@@ -8,7 +8,7 @@ def calcular_dano_critico(lista_aneis: list[str], dano_base: int) -> int:
     if "Anel do Fogo" not in lista_aneis:
         return 0
 
-    chance = 15
+    chance = 10
     if random.randint(1, 100) <= chance:
         print("CRÍTICO!")
         return int(dano_base * 1.5)
