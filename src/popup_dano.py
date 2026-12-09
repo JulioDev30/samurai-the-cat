@@ -62,3 +62,73 @@ class PopupDano:
 
         rect = self.surface.get_rect(center=(int(self.x - cam_x), int(self.y - cam_y)))
         tela.blit(self.surface, rect)
+
+class PopupTexto:
+    _cache_fontes: dict[int, pygame.font.Font] = {}
+    CAMINHO_FONTE = "assets/sprites/ui/fonte_templo.ttf"
+
+    @classmethod
+    def _obter_fonte(cls, tamanho: int) -> pygame.font.Font:
+        if tamanho not in cls._cache_fontes:
+            cls._cache_fontes[tamanho] = pygame.font.Font(cls.CAMINHO_FONTE, tamanho)
+        return cls._cache_fontes[tamanho]
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        texto: str,
+        cor: tuple[int, int, int] = (255, 255, 255),
+        cor_borda: tuple[int, int, int] = (20, 15, 15),
+        tamanho_fonte: int = 22,
+        duracao: float = 0.85,
+        vel_y: float = -45.0,
+        espalhamento_x: float = 12.0,
+    ):
+        self.x = x + random.uniform(-espalhamento_x, espalhamento_x)
+        self.y = y - 10
+        self.texto = str(texto)
+
+        self.vel_y = vel_y
+        self.vel_x = random.uniform(-espalhamento_x, espalhamento_x)
+        self.duracao = duracao
+        self.tempo = 0.0
+        self.vivo = True
+
+        fonte = self._obter_fonte(tamanho_fonte)
+        self.surface = self._renderizar_com_contorno(fonte, self.texto, cor, cor_borda)
+
+    def _renderizar_com_contorno(
+        self,
+        fonte: pygame.font.Font,
+        texto: str,
+        cor_texto: tuple[int, int, int],
+        cor_borda: tuple[int, int, int],
+    ) -> pygame.Surface:
+        base = fonte.render(texto, True, cor_texto)
+        borda = fonte.render(texto, True, cor_borda)
+        w, h = base.get_size()
+
+        surf = pygame.Surface((w + 4, h + 4), pygame.SRCALPHA)
+        for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)]:
+            surf.blit(borda, (2 + dx, 2 + dy))
+        surf.blit(base, (2, 2))
+        return surf
+
+    def update(self, dt: float):
+        self.tempo += dt
+        if self.tempo >= self.duracao:
+            self.vivo = False
+            return
+
+        self.x += self.vel_x * dt
+        self.y += self.vel_y * dt
+        self.vel_y *= 0.94
+
+    def draw(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
+        progresso = self.tempo / self.duracao
+        alpha = 255 if progresso < 0.6 else int(255 * (1 - (progresso - 0.6) / 0.4))
+        self.surface.set_alpha(max(0, alpha))
+
+        rect = self.surface.get_rect(center=(int(self.x - cam_x), int(self.y - cam_y)))
+        tela.blit(self.surface, rect)
