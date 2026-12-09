@@ -4,10 +4,16 @@ import random
 import pygame
 from arte_e_animacao.spritesheet import Spritesheet
 from coletaveis.coletavel import Coletavel
+from coletaveis.aneis import CATALOGO_ANEIS
 from subtitle import distancia_ate_jogador
 
 if TYPE_CHECKING:
     from scene import Scene
+
+def _criar_efeito_anel(nome_anel: str):
+    def _aplicar(jogador):
+        jogador.equipar_anel(nome_anel)
+    return _aplicar
 
 
 def aumentar_vida_max(jogador):
@@ -33,7 +39,7 @@ def dash_duplo(jogador):  # É SÓ UM MOCK, CONSERTAR DEPOIS DO MERGE
     jogador.dashs_restantes_max += 1
 
 
-def restaurar_vida_extra(jogador):  # TAMBÉM É MOCK
+def restaurar_vida_extra(jogador):
     jogador.totens_imortalidade += 1
 
 
@@ -64,20 +70,6 @@ ITENS_LOJA = {
         "sprite": "assets/sprites/loja/catnip.png",
         "efeito": aumento_de_dano,
     },
-    "pulo_triplo": {
-        "nome": "Anel do Vácuo",
-        "preco": 300,
-        "sprite": "assets/sprites/Aneis/Anel_vacuo.png",
-        "scale": 0.1,
-        "efeito": pulo_triplo,
-    },
-    "dash_duplo": {
-        "nome": "Anel do Vento",
-        "preco": 300,
-        "sprite": "assets/sprites/Aneis/Anel_vento.png",
-        "scale": 0.1,
-        "efeito": dash_duplo,
-    },
     "vida_bonus": {
         "nome": "Amuleto da Sorte",
         "preco": 300,
@@ -98,6 +90,18 @@ ITENS_LOJA = {
         "efeito": maneki_neko,
     },
 }
+
+for nome_anel, dados in CATALOGO_ANEIS.items():
+    chave_anel = f"anel_{nome_anel.lower().replace(' ', '_')}"
+    ITENS_LOJA[chave_anel] = {
+        "nome": nome_anel,
+        "descricao": dados.get("descricao", ""),
+        "sprite": dados["sprite"],
+        "preco": dados.get("preco", 120),
+        "scale": dados.get("scale", 1.0),  # ajuste conforme o tamanho real do PNG
+        "efeito": _criar_efeito_anel(nome_anel),
+        "eh_anel": True,
+    }
 
 class ItemLoja(Coletavel):
     def __init__(self, x: float, y: float, chave_item: str, dados_item: dict, scale: float = 0.35):
@@ -202,8 +206,12 @@ def gerar_loja(
     if not scene or not spawns_loja:
         return []
 
+    aneis_jogador = set(getattr(scene.jogador, "aneis", [])) if scene.jogador else set()
+
     chaves_disponiveis = [
-        k for k in (itens_permitidos or list(ITENS_LOJA.keys())) if k in ITENS_LOJA
+        k for k in (itens_permitidos or list(ITENS_LOJA.keys()))
+        if k in ITENS_LOJA
+        and not (ITENS_LOJA[k].get("eh_anel") and ITENS_LOJA[k]["nome"] in aneis_jogador)
     ]
     if not chaves_disponiveis:
         return []

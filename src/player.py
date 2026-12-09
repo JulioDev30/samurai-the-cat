@@ -64,8 +64,6 @@ class Player:
 
         self.scale = 0.7
 
-        self.aneis = []
-
         # Upgrades do Templo
         self.upgrades = GerenciadorUpgrades()
         self.raio_ima = 0
@@ -158,7 +156,7 @@ class Player:
 
         self.particulas = SistemaParticulas()
 
-        self.equipar_anel("Anel do Vento") #PARA TESTAR ANÉIS
+        #self.equipar_anel("Anel do Vento") #PARA TESTAR ANÉIS
 
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
@@ -181,6 +179,9 @@ class Player:
     def equipar_anel(self, tipo_anel: str):
         from coletaveis.aneis import CATALOGO_ANEIS
 
+        if tipo_anel in self.aneis:
+            return
+
         dados = CATALOGO_ANEIS.get(tipo_anel)
         if not dados:
             return
@@ -189,13 +190,13 @@ class Player:
         efeito = dados.get("efeito")
         if efeito is not None:
             efeito(self)
-
+            
     def pular(self, dt):
         estava_no_chao = self.no_chao
 
         if self.na_escada:
             self.na_escada = False
-            self.pulos_restantes = 1
+            self.pulos_restantes = max(1, self.pulos_restantes_max - 1)
             if self.scene and self.scene.sfx:
                 self.scene.sfx.tocar_pulo()
             self.particulas.emitir_pulo_ar(self.rect.centerx, self.rect.bottom)

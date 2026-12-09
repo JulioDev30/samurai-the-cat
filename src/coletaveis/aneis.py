@@ -22,36 +22,36 @@ def _dash_rapido_maior(jogador):
     jogador.dash_cooldown = 0.25
     jogador.dash_velocidade = 1400.0
 
-def _resistencia_dano(jogador):
-    jogador.max_pulos += 1
-
 def _aumento_moedas(jogador):
     jogador.multiplicador_moedas = 3
 
 CATALOGO_ANEIS = {
     "Anel do Fogo": {
-        "descricao": "5% de chance de crítico",
+        "descricao": "15% de chance de crítico",
+        "preco": 300,
         "sprite": "assets/sprites/Aneis/Anel_fogo.png",
+        "scale": 0.1,
         "efeito": None,
     },
     "Anel da Água": {
         "descricao": "",
+        "preco": 300,
         "sprite": "assets/sprites/Aneis/Anel_agua.png",
+        "scale": 0.1,
         "efeito": _dash_rapido_maior,
     },
     "Anel da Terra": {
         "descricao": "",
+        "preco": 300,
         "sprite": "assets/sprites/Aneis/Anel_terra.png",
+        "scale": 0.1,
         "efeito": _pulo_triplo,
     },
-    # "Anel Vácuo": {
-    #     "descricao": "",
-    #     "sprite": "assets/sprites/Aneis/Anel_vacuo.png",
-    #     "efeito": _resistencia_dano,
-    # },
     "Anel do Vácuo": {
         "descricao": "",
+        "preco": 300,
         "sprite": "assets/sprites/Aneis/Anel_vacuo.png",
+        "scale": 0.1,
         "efeito": _aumento_moedas,
     },
 }
