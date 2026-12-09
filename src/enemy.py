@@ -1,3 +1,4 @@
+from enum import Enum
 import os
 import pygame
 import mapa
@@ -25,47 +26,81 @@ CONFIG_INIMIGOS_FASE = {
         "anims":{
             "idle": {
                 "sprite_sheet": SPRITE_INIMIGO_PADRAO,
-                "frames": [(0, 0, 64, 64)],
+                "pos_size": (0, 0, 64, 64),
                 "quantity": 1,
                 "flip": False,
+                "loop": True,
             },
             "walking_left": {
                 "sprite_sheet": SPRITE_INIMIGO_PADRAO,
-                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "pos_size": (64, 0, 64, 64),
                 "quantity": 2,
                 "flip": True,
+                "loop": True,
             },
             "walking_right": {
                 "sprite_sheet": SPRITE_INIMIGO_PADRAO,
-                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "pos_size": (64, 0, 64, 64),
                 "quantity": 2,
                 "flip": False,
+                "loop": True,
+            },
+            "attacking_left": {
+                "sprite_sheet": SPRITE_INIMIGO_PADRAO,
+                "pos_size": (0, 64, 64, 64),
+                "quantity": 3,
+                "flip": True,
+                "loop": False,
+            },
+            "attacking_right": {
+                "sprite_sheet": SPRITE_INIMIGO_PADRAO,
+                "pos_size": (0, 64, 64, 64),
+                "quantity": 3,
+                "flip": False,
+                "loop": False,
             },
         }
     },
     2: {
-        "sprite": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
+        "sprite": "assets/sprites/sprites_inimigos/sprites_inimigo_fase_2.png",
         "vida": 80,
         "dano": 20,
         "atk_cooldown": 1.5,
         "anims":{
             "idle": {
-                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
-                "frames": [(0, 0, 64, 64)],
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites_inimigo_fase_2.png",
+                "pos_size": (0, 0, 64, 64),
                 "quantity": 1,
-                "flip": False
+                "flip": False,
+                "loop": True,
             },
             "walking_left": {
-                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
-                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
-                "quantity": 2,
-                "flip": True
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites_inimigo_fase_2.png",
+                "pos_size": (64, 0, 64, 64),
+                "quantity": 4,
+                "flip": True,
+                "loop": True,
             },
             "walking_right": {
-                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
-                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
-                "quantity": 2,
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites_inimigo_fase_2.png",
+                "pos_size": (64, 0, 64, 64),
+                "quantity": 4,
                 "flip": False,
+                "loop": True,
+            },
+            "attacking_left": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites_inimigo_fase_2.png",
+                "pos_size": (0, 128, 64, 64),
+                "quantity": 5,
+                "flip": True,
+                "loop": False,
+            },
+            "attacking_right": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites_inimigo_fase_2.png",
+                "pos_size": (0, 128, 64, 64),
+                "quantity": 5,
+                "flip": False,
+                "loop": False,
             },
         }
     },
@@ -77,25 +112,49 @@ CONFIG_INIMIGOS_FASE = {
         "anims":{
             "idle": {
                 "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
-                "frames": [(0, 0, 64, 64)],
+                "pos_size": (0, 0, 96, 96),
                 "quantity": 1,
                 "flip": False,
+                "loop": True,
             },
             "walking_left": {
                 "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
-                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "pos_size": (0, 0, 96, 96),
                 "quantity": 2,
                 "flip": True,
+                "loop": True,
             },
             "walking_right": {
                 "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
-                "frames": [(64, 0, 64, 64), (128, 0, 64, 64)],
+                "pos_size": (0, 0, 96, 96),
                 "quantity": 2,
                 "flip": False,
+                "loop": True,
+            },
+            "attacking_left": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
+                "pos_size": (0, 96, 96, 96),
+                "quantity": 2,
+                "flip": True,
+                "loop": False,
+            },
+            "attacking_right": {
+                "sprite_sheet": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
+                "pos_size": (0, 96, 96, 96),
+                "quantity": 2,
+                "flip": False,
+                "loop": False,
             },
         }
     },
 }
+
+
+class EnemyState(Enum):
+    IDLE = 1
+    WALKING = 2
+    ATTACKING = 3
+    DEAD = 4
 
 
 class Enemy:
@@ -128,7 +187,7 @@ class Enemy:
         self.pos_x = float(x)
         self.pos_y = float(y)
 
-        self.last_dir_x = 0
+        self.last_dir_x = 1
 
         self.gravidade = 1980.0
         self.vel_terminal = 900.5
@@ -140,13 +199,6 @@ class Enemy:
 
         self.scene: Scene | None = None
 
-        caminho_sprite = cfg["sprite"]
-        if not caminho_sprite or not os.path.exists(caminho_sprite):
-            caminho_sprite = SPRITE_INIMIGO_PADRAO
-
-        sprite_sheet = spritesheet.Spritesheet(caminho_sprite)
-        self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
-
         self.vivo = True
 
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
@@ -154,32 +206,31 @@ class Enemy:
 
         self.pos_x = float(self.rect.x)
         self.pos_y = float(self.rect.y)
+        self.estado = EnemyState.IDLE
 
-        # self.animations = {
-        #     "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
-        #     "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
-        #     "walking_right": Animation(sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 2, self.scale), frame_duration=0.1),
-        # }
-        
+        self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
+        self.sword.damage["Player"] = self.dano
+
+        cfg_visual = cfg if os.path.isfile(cfg["sprite"]) else CONFIG_INIMIGOS_FASE[1]
+        folhas = {}
         self.animations = {}
-        for anim_name, anim_data in cfg["anims"].items():
-            anim_sprite_sheet_path = anim_data["sprite_sheet"]
-            anim_frames = anim_data["frames"]
-            anim_sprite_sheet = spritesheet.Spritesheet(anim_sprite_sheet_path)
-            quantity = anim_data.get("quantity", len(anim_frames))
-            flip = anim_data.get("flip", False)
-            if flip:
-                frames = anim_sprite_sheet.get_flipped_animation_frames(
-                    anim_frames[0][0], anim_frames[0][1], anim_frames[0][2], anim_frames[0][3], quantity, self.scale
-                )
-            else:
-                frames = anim_sprite_sheet.get_animation_frames(
-                    anim_frames[0][0], anim_frames[0][1], anim_frames[0][2], anim_frames[0][3], quantity, self.scale
-                )
-            self.animations[anim_name] = Animation(frames, frame_duration=0.1)
+        for anim_name, anim_data in cfg_visual["anims"].items():
+            caminho = anim_data["sprite_sheet"]
+            if caminho not in folhas:
+                folhas[caminho] = spritesheet.Spritesheet(caminho)
+            folha = folhas[caminho]
+            quantity = anim_data.get("quantity", 1)
+            scale = anim_data.get("scale", self.scale)
+            loop = anim_data.get("loop", True)
+            extrair_frames = (
+                folha.get_flipped_animation_frames if anim_data.get("flip") else folha.get_animation_frames
+            )
+            frames = extrair_frames(*anim_data["pos_size"], quantity, scale)
+            frame_duration = self.sword.duracao / quantity if anim_name.startswith("attacking_") else 0.1
+            self.animations[anim_name] = Animation(frames, frame_duration=frame_duration, loop=loop)
 
         self.current_animation = self.animations["idle"]
-
+        self.sprite = self.current_animation.get_current_frame()
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
 
         self.atk_cooldown = cfg["atk_cooldown"]
@@ -190,8 +241,6 @@ class Enemy:
         self.perto = False
         self.distancia_parada = 30
 
-        self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
-        self.sword.damage["Player"] = self.dano
         self.atacando = False
 
     def set_sprite_and_sprite_sheet(self, sprite_sheet_path, sprite_x, sprite_y, sprite_width, sprite_height):
@@ -200,11 +249,28 @@ class Enemy:
 
     def new_animations(self, Animation_dict: dict[str, Animation]):
         self.animations = Animation_dict
-        self.current_animation = self.animations["idle"]  # type: ignore
+        self._mudar_estado(self.estado)
+
+    def _mudar_estado(self, estado):
+        direcao = "left" if self.last_dir_x < 0 else "right"
+        match estado:
+            case EnemyState.WALKING:
+                nome = f"walking_{direcao}"
+            case EnemyState.ATTACKING:
+                nome = f"attacking_{direcao}"
+            case _:
+                nome = "idle"
+
+        animacao = self.animations.get(nome, self.animations["idle"])
+        if estado != self.estado or animacao is not self.current_animation:
+            self.estado = estado
+            self.current_animation = animacao
+            animacao.reset()
 
     def die(self):
         self.cor = (0, 255, 0)
         self.vivo = False
+        self.estado = EnemyState.DEAD
         gerar_drop(self.scene, self.rect.centerx, self.rect.centery)
 
     def take_damage(self, amount):
@@ -224,9 +290,9 @@ class Enemy:
         if not self.scene or not self.scene.jogador:
             return
 
-        if self.sword:
-            self.sword.others = self.scene.entidades  # type: ignore
-            self.sword.atualizar(dt)
+        self.sword.others = self.scene.entidades  # type: ignore
+        self.sword.atualizar(dt)
+        self.current_animation.update(dt)
 
         distancia_x = self.scene.jogador.rect.centerx - self.rect.centerx
         distancia_y = self.scene.jogador.rect.centery - self.rect.centery
@@ -235,17 +301,12 @@ class Enemy:
             abs(distancia_x) <= self.raio_perceguicao
             and abs(distancia_y) <= self.raio_perceguicao
         )
-
         self.vel_x = 0.0
-        self.current_animation = self.animations["idle"]
-
-        if self.perto and distancia_x != 0:
+        if not self.sword.ativo and self.perto and distancia_x != 0:
             self.last_dir_x = -1 if distancia_x < 0 else 1
 
             if abs(distancia_x) > self.distancia_parada:
                 self.vel_x = self.speed * self.last_dir_x
-                animacao = "walking_left" if self.last_dir_x < 0 else "walking_right"
-                self.current_animation = self.animations[animacao]
 
         tiles = obter_tiles_proximos(self, self.scene.salas)
         chao = [
@@ -270,8 +331,8 @@ class Enemy:
 
         if self.vel_x != 0 and tem_apoio and not tem_apoio_no_proximo_passo:
             self.vel_x = 0.0
-            self.current_animation = self.animations["idle"]
 
+        pos_x_anterior = self.pos_x
         self.pos_x += self.vel_x * dt
         self.rect.x = int(self.pos_x)
         assert self.scene is not None
@@ -299,24 +360,27 @@ class Enemy:
                 self.pos_y = float(self.rect.y)
 
         if abs(distancia_x) <= self.distancia_parada and abs(distancia_y) <= self.distancia_parada:
-            if self.atk_timer > 0:
-                self.atk_timer -= dt
-
-            if self.atk_timer <= 0:
+            self.atk_timer = max(0.0, self.atk_timer - dt)
+            if self.atk_timer == 0 and not self.sword.ativo:
                 self.atk_timer = self.atk_cooldown
                 self.sword.Atk()
-                if self.scene and self.scene.sfx:
-                    print("tocando som de espada")
+                if self.scene.sfx:
                     self.scene.sfx.tocar_espada()
 
+        if self.sword.ativo:
+            self._mudar_estado(EnemyState.ATTACKING)
+        elif (self.pos_x - pos_x_anterior) * self.vel_x > 0:
+            self._mudar_estado(EnemyState.WALKING)
+        else:
+            self._mudar_estado(EnemyState.IDLE)
+
+        self.sprite = self.current_animation.get_current_frame()
         self.image_rect = spritesheet.align_image_to_collision(
             self.sprite,
             self.rect,
             self.anchor,
             (self.c_offset_x, self.c_offset_y),
         )
-        self.current_animation.update(dt)
-        self.sprite = self.current_animation.get_current_frame()
 
     def draw(self, tela, cam_x=0, cam_y=0):
         if not self.vivo:
