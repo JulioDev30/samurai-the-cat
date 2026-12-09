@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="13">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="17">
  <properties>
   <property name="in" value="O"/>
  </properties>
@@ -31,10 +31,10 @@
 </data>
  </layer>
  <objectgroup id="3" name="Camada de Objetos 1">
-  <object id="9" name="lojista" type="npc" x="1239.3" y="196.179"/>
-  <object id="10" name="item" type="item" x="929.389" y="144.82"/>
-  <object id="11" name="item" type="item" x="1127.35" y="142.075"/>
-  <object id="12" name="item" type="item" x="1042.33" y="139.077"/>
+  <object id="13" name="lojista" type="npc" x="1257.13" y="262.553"/>
+  <object id="14" name="item" type="item" x="965.798" y="169.998"/>
+  <object id="15" name="item" type="item" x="1085.78" y="173.91"/>
+  <object id="16" name="item" type="item" x="1191.51" y="175.462"/>
  </objectgroup>
  <layer id="1" name="Camada de Blocos 2" width="42" height="20">
   <data encoding="csv">
