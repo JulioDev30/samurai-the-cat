@@ -39,6 +39,13 @@ CATALOGO_UPGRADES: dict[str, dict] = {
         "incremento_preco": 10,
         "nivel_max": 3,  # Máximo de totens carregados simultaneamente
     },
+    "mais_dano": {
+        "nome": "Pedra de Amolar",
+        "descricao": "Aumenta o dano em 5pt",
+        "preco_base": 5,
+        "incremento_preco": 10,
+        "nivel_max": 5,
+    },
 }
 
 
@@ -50,6 +57,7 @@ class GerenciadorUpgrades:
             "roubo_de_vida": 0,
             "ataque_relampago": 0,
             "totens_imortalidade": 0,  # Representa a quantidade atual de totens guardados
+            "mais_dano": 0,
         }
 
     def obter_preco(self, chave: str) -> int:
@@ -109,6 +117,13 @@ class GerenciadorUpgrades:
 
         elif chave == "totens_imortalidade":
             jogador.totens_imortalidade = self.niveis["totens_imortalidade"]
+
+        elif chave == "mais_dano":
+            if hasattr(jogador, "dano"):
+                jogador.dano += 5
+            if hasattr(jogador, "sword") and hasattr(jogador.sword, "damege"):
+                for alvo in jogador.sword.damage:
+                    jogador.sword.damage[alvo] += 5
 
     def exportar_dados(self) -> dict[str, int]:
         return dict(self.niveis)
