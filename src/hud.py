@@ -141,6 +141,9 @@ class HUD:
             self._desenhar_modo_dev(tela, scene)
         else:
             self.desenhar_hud_jogador(tela, scene.jogador)
+            if scene.Imortal_debug:
+                aviso = self.fonte_hud.render("Imortal ativo (Shift + I)", True, self.cor_texto)
+                tela.blit(aviso, aviso.get_rect(midtop=(tela.get_width() // 2, 18)))
 
     def _desenhar_modo_dev(self, tela, scene):
         hud_controles = self.fonte_ui.render(
@@ -163,7 +166,7 @@ class HUD:
         enq_camera_status = (
             "[F2] [X] Enquadrar Camera na Sala" if scene.Enquadrar_camera_Sala else "[F2] [ ] Enquadrar Camera na Sala"
         )
-        imortal_status = "[ I ] [X] Imortal" if scene.Imortal_debug else "[ I ] [ ] Imortal"
+        imortal_status = "[Shift + I] [X] Imortal" if scene.Imortal_debug else "[Shift + I] [ ] Imortal"
         hud_debug2 = self.fonte_ui.render(f"Debug: {enq_camera_status} | {imortal_status}", True, self.cor_texto)
         tela.blit(hud_debug2, (20, 96))
         vida_atual = getattr(scene.jogador, "vida", 0)

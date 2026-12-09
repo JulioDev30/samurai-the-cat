@@ -292,9 +292,9 @@ class Enemy:
         self.estado = EnemyState.DEAD
         gerar_drop(self.scene, self.rect.centerx, self.rect.centery)
 
-    def take_damage(self, amount, critico: bool = False):
-        if not self.vivo:
-            return
+    def take_damage(self, amount, critico: bool = False) -> bool:
+        if amount <= 0 or not self.vivo:
+            return False
         print(f"Inimigo recebeu {amount} de dano.")
         self.vida -= amount
 
@@ -310,6 +310,8 @@ class Enemy:
             self.vida = 0
             self.die()
             print(self.__hash__())
+
+        return True
 
     def atualizar(self, dt):
         if not self.vivo:

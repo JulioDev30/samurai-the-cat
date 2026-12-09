@@ -51,7 +51,8 @@ class Melee:
                 continue  # Ignora inimigos mortos
             if self.rect.colliderect(other.rect) and hasattr(other, 'take_damage'):
                 dano = self.damage.get(type(other).__name__, 0)  # .get evita erro se a chave não existir
-                other.take_damage(dano)
+                if not other.take_damage(dano):
+                    continue
                 self.atingidos.add(other)
                 acertou_alguem = True
 

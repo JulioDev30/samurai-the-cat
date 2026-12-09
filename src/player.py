@@ -71,7 +71,6 @@ class Player:
         self.ataque_relampago_nivel = 0
         self.cooldown_relampago_max = 2.6
         self.cooldown_relampago = 0.0
-        self.anim_relampago_timer = 0.0
         self.totens_imortalidade = 0
 
         self.c_width = 40
@@ -122,11 +121,6 @@ class Player:
         sprite_sheet_atk = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_atk.png")
         sprite_sheet_escada = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_escada.png")
 
-        sprite_sheet_raio = spritesheet.Spritesheet("assets/sprites/player/spirte_ataque_especial.png")
-        raio_w = sprite_sheet_raio.image.get_width() // 4
-        raio_h = sprite_sheet_raio.image.get_height()
-        escala_raio = (self.height / raio_h) * self.scale * 0.82
-
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
 
@@ -144,8 +138,6 @@ class Player:
             "jumping_walking_right": Animation(sprite_sheet.get_animation_frames(0, 85 * 2, self.width, self.height, 3, self.scale), frame_duration=0.2, loop=False),
             "attacking_left": Animation(sprite_sheet_atk.get_flipped_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
-            "lightning_attack": Animation(sprite_sheet_raio.get_animation_frames(0, 0, raio_w, raio_h, 4, escala_raio), frame_duration=0.06, loop=False),
-            "lightning_attack_left": Animation(sprite_sheet_raio.get_flipped_animation_frames(0, 0, raio_w, raio_h, 4, escala_raio), frame_duration=0.06, loop=False),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "died": Animation(sprite_sheet.get_animation_frames(0, 85 * 3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
@@ -176,7 +168,6 @@ class Player:
         self.timer_invencivel = 0.0
         self.dando_dash = False
         self.dash_timer = 0.0
-        self.anim_relampago_timer = 0.0
         self.pode_dash_ar = True
         self.rastros_dash.clear()
         self.no_chao = False
@@ -226,19 +217,24 @@ class Player:
         self.estado = PlayerStates.JUMPING
         return True
 
-    def take_damage(self, amount):
-        if not self.vivo or self.invencivel or self.dando_dash:
-            return
+    def take_damage(self, amount) -> bool:
+        if amount <= 0 or not self.vivo or self.invencivel or self.dando_dash:
+            return False
+        if self.scene is not None and self.scene.Imortal_debug:
+            return False
 
         self.vida = max(0, self.vida - amount)
-
-        if self.vida <= 0 and self.totens_imortalidade > 0:
+        if self.vida > 0:
+            self.invencivel = True
+            self.timer_invencivel = self.duracao_invencivel
+        elif self.totens_imortalidade > 0:
             self.totens_imortalidade -= 1
             self.upgrades.niveis["totens_imortalidade"] = self.totens_imortalidade
             self.vida = max(1, int(self.vida_maxima * 0.3))
-            self.vivo = True
             self.invencivel = True
             self.timer_invencivel = 2.0
+        else:
+            self.morrer()
 
         self.particulas.emitir_dano(self.rect.centerx, self.rect.centery, quantidade=20)
         if self.scene and self.scene.sfx:
@@ -250,11 +246,28 @@ class Player:
             if hasattr(self.scene, "aplicar_screen_shake"):
                 self.scene.aplicar_screen_shake(intensidade=11.0, duracao=0.20)
 
-        self.vivo = self.vida > 0
-        self.invencivel = True
-        self.timer_invencivel = self.duracao_invencivel
+        return True
+
+    def morrer(self):
         if not self.vivo:
-            self.estado = PlayerStates.DIED
+            return
+
+        self.vida = 0
+        self.vivo = False
+        self.estado = PlayerStates.DIED
+        self.vel_x = 0.0
+        self.vel_y = 0.0
+        self.na_escada = False
+        self.dando_dash = False
+        self.rastros_dash.clear()
+        self.invencivel = False
+        self.timer_invencivel = 0.0
+        self.sword.atk = False
+        self.sword.ativo = False
+        self.current_animation = self.animations["died"]
+        self.current_animation.reset()
+        self.current_animation.paused = False
+        self._atualizar_sprite(0.0)
 
     def _aplicar_perigo_tile(self, tile_rect, dano: int):
         if self.rect.colliderect(tile_rect):
@@ -290,20 +303,13 @@ class Player:
         if not self.no_chao:
             self.pode_dash_ar = False
 
-        if self.scene and self.scene.sfx:
-            self.scene.sfx.tocar_dash()
-
         self.dash_eletrico_ativo = False
         if self.ataque_relampago_nivel > 0 and self.cooldown_relampago <= 0.0:
             from upgrades import CorteRelampago
             self.cooldown_relampago = self.cooldown_relampago_max
             self.dash_eletrico_ativo = True
-            self.anim_relampago_timer = 0.24
-
-            nome_anim_raio = "lightning_attack_left" if self.dash_dir < 0 else "lightning_attack"
-            self.animations[nome_anim_raio].reset()
-
             projetil = CorteRelampago(self, self.ataque_relampago_nivel)
+
             if self.scene and hasattr(self.scene, "projeteis"):
                 self.scene.projeteis.append(projetil)
 
@@ -324,14 +330,19 @@ class Player:
         if self.scene is None:
             return
 
+        if not self.vivo:
+            self.morte_contador += dt
+            if self.morte_contador >= self.morte_duracao:
+                self.scene.morte = True
+            self.particulas.atualizar(dt)
+            self._atualizar_sprite(dt)
+            return
+
         if self.dash_cooldown_timer > 0.0:
             self.dash_cooldown_timer = max(0.0, self.dash_cooldown_timer - dt)
 
         if self.cooldown_relampago > 0.0:
             self.cooldown_relampago = max(0.0, self.cooldown_relampago - dt)
-
-        if self.anim_relampago_timer > 0.0:
-            self.anim_relampago_timer = max(0.0, self.anim_relampago_timer - dt)
 
         for rastro in self.rastros_dash[:]:
             rastro["alpha"] -= 900 * dt
@@ -347,9 +358,6 @@ class Player:
             if self.timer_invencivel <= 0.0:
                 self.timer_invencivel = 0.0
                 self.invencivel = False
-
-        if self.scene.Imortal_debug:
-            self.vida = self.vida_maxima
 
         self.sword.others = self.scene.entidades  # type: ignore
 
@@ -410,14 +418,6 @@ class Player:
         self.current_animation.paused = False
 
         match self.estado:
-
-            case PlayerStates.DIED:
-                self.current_animation = self.animations["died"]
-
-                self.morte_contador += dt
-                if self.morte_contador >= self.morte_duracao:
-                    self.morte_contador = 0.0
-                    self.scene.morte = True  # Sinaliza que o jogador morreu e a cena deve ser reiniciada
 
             case PlayerStates.CLIMBING:
                 if subindo:
@@ -516,7 +516,7 @@ class Player:
             self.vel_y = 0.0
 
             fantasma = self.sprite.copy()
-            cor_rastro = (120, 225, 255, 255) if getattr(self, "dash_eletrico_ativo", False) else (120, 200, 255, 255)
+            cor_rastro = (255, 155, 40, 255) if getattr(self, "dash_eletrico_ativo", False) else (120, 200, 255, 255)
             fantasma.fill(cor_rastro, special_flags=pygame.BLEND_RGBA_MULT)
             self.rastros_dash.append({
                 "sprite": fantasma,
@@ -565,6 +565,9 @@ class Player:
                 if tipo not in self.tilesnaotratados:
                     self.tilesnaotratados.add(tipo)
                     print(f"Tile não tratado: {tipo}")
+
+            if not self.vivo:
+                return
 
         # --- CONTROLE DE ENTRADA/SAÍDA DA ESCADA ---
         if tocando_escada and (subindo or descendo) and not pulou_agora and not self.dando_dash:
@@ -631,16 +634,16 @@ class Player:
                     self.pulos_restantes = self.pulos_restantes_max
                     self.pos_y = float(self.rect.y)
 
+            if not self.vivo:
+                return
+
         coord_atual = self.sala_atual_coord()
         if coord_atual in self.scene.salas:
             self.scene.salas[coord_atual].descoberta = True
 
-        # Prioriza a animação do ataque relâmpago enquanto o timer estiver ativo
-        if self.anim_relampago_timer > 0.0:
-            dir_raio = self.dash_dir if self.dando_dash else self.last_dir_x
-            nome_raio = "lightning_attack_left" if dir_raio < 0 else "lightning_attack"
-            self.current_animation = self.animations[nome_raio]
+        self._atualizar_sprite(dt)
 
+    def _atualizar_sprite(self, dt: float):
         self.current_animation.update(dt)
         self.sprite = self.current_animation.get_current_frame()
 
@@ -677,6 +680,8 @@ class Player:
             pygame.draw.rect(tela, (255, 0, 0), rect_c_tela, 1)
 
     def usar_nigiri(self, percentual_cura=10):
+        if not self.vivo:
+            return False
         if self.nigiris <= 0:
             print("Sem nigiris restantes")
             return False

@@ -73,7 +73,6 @@ class Scene:
         self.Coletables_colision_debug = False
         self.Tile_colision_debug = False
         self.Infinite_jump_debug = False
-        self.Imortal_debug = False
         self.Ocultar_mapa = False
         self.Enquadrar_camera_Sala = True
 
@@ -95,7 +94,7 @@ class Scene:
         self._gerar_objetos_tmx()
 
     def iniciar_cutscene(self, cutscene: Cutscene):
-        if self.jogador is None:
+        if self.jogador is None or not self.jogador.vivo:
             return
         self.cutscene_atual = cutscene
         self.cutscene_atual.iniciar(self.jogador)
@@ -328,7 +327,7 @@ class Scene:
         self._gerar_objetos_tmx()
 
     def Keyboard(self):
-        if self.jogador is None or self.em_cutscene():
+        if self.jogador is None or not self.jogador.vivo or self.em_cutscene():
             return
 
         if pygame.key.get_mods() & pygame.KMOD_SHIFT:
@@ -389,13 +388,13 @@ class Scene:
             self.mouseDown = 0
             return
 
-        if self.menu_templo.ativo:
+        if self.jogador.vivo and self.menu_templo.ativo:
             self.menu_templo.atualizar(dt, self.keydown, self.mouseDown, self.jogador, self.sfx)
             self.keydown = None
             self.mouseDown = 0
             return
 
-        if self.cutscene_atual is not None and self.cutscene_atual.ativa:
+        if self.jogador.vivo and self.cutscene_atual is not None and self.cutscene_atual.ativa:
             self.cutscene_atual.atualizar(dt, self.jogador, self)
             if self.cutscene_atual.concluida:
                 self.cutscene_atual = None
@@ -416,7 +415,7 @@ class Scene:
             if npc is not None:
                 if npc.scene is None or npc.scene != self:
                     npc.scene = self
-                if not self.em_cutscene():
+                if self.jogador.vivo and not self.em_cutscene():
                     npc.atualizar(dt)
 
         self.jogador.keydown = None if self.em_cutscene() else self.keydown
@@ -431,12 +430,15 @@ class Scene:
             elif hasattr(entidade, "atualizar"):
                 entidade.atualizar(dt)
 
+        if self.salas and self.jogador.rect.top >= self._limite_inferior_mapa:
+            self.jogador.morrer()
+
         for coletavel in self.coletaveis:
             if coletavel is not None:
                 if hasattr(coletavel, "scene"):
                     if coletavel.scene is None or coletavel.scene != self:
                         coletavel.scene = self
-                if not self.em_cutscene():
+                if self.jogador.vivo and not self.em_cutscene():
                     coletavel.atualizar(dt)
 
         self.particulas.atualizar(dt)
@@ -454,7 +456,7 @@ class Scene:
 
         self.update_camera()
 
-        if not self.em_cutscene():
+        if self.jogador.vivo and not self.em_cutscene():
             coord_atual = self.jogador.sala_atual_coord()
             sala_atual = self.salas.get(coord_atual)
 
@@ -527,6 +529,9 @@ class Scene:
         self._reiniciar_estado_cena()
 
     def _gerar_objetos_tmx(self):
+        self.Imortal_debug = False
+        ultima_linha = max((gy for _, gy in self.salas), default=-1)
+        self._limite_inferior_mapa = (ultima_linha + 1) * SALA_ALTURA_TILES * TILE_SIZE
         self.spawn_enemies.clear()
         self.spawn_portal.clear()
         self.npcs.clear()
