@@ -194,6 +194,8 @@ class Boss(Enemy):
             self.sword.knockback_duracao = 0.28
 
         sprite_sheet_2 = spritesheet.Spritesheet("assets/sprites/boss/Spritesheet boss 2.png")
+        
+        sprite_sheet_3 = spritesheet.Spritesheet("assets/sprites/boss/boss derrotado.png")
 
         self.animations = {
             "idle": Animation(
@@ -225,6 +227,21 @@ class Boss(Enemy):
             "healing_right": Animation(
                 sprite_sheet_2.get_animation_frames(0, 0, 74, 96, 3, self.scale),
                 frame_duration=1.0,
+                loop=False,
+            ),
+            "died_left": Animation(
+                sprite_sheet_3.get_flipped_animation_frames(0, 0, 96, 80, 3, self.scale),
+                frame_duration=0.15,
+                loop=False,
+            ),
+            "died_right": Animation(
+                sprite_sheet_3.get_animation_frames(0, 0, 96, 80, 3, self.scale),
+                frame_duration=0.15,
+                loop=False,
+            ),
+            "sitting": Animation(
+                sprite_sheet_3.get_animation_frames(0, 0, 96, 80, 2, self.scale),
+                frame_duration=0.15,
                 loop=False,
             ),
         }
