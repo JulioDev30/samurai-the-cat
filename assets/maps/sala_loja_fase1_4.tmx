@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="14">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="30">
  <properties>
   <property name="in" value="S"/>
+  <property name="out" value="S"/>
  </properties>
  <tileset firstgid="1" name="mapa1" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="spritesheet/tileset floresta.png" width="256" height="256"/>
@@ -34,10 +35,6 @@
 </data>
  </layer>
  <objectgroup id="2" name="Camada de Objetos 1">
-  <object id="1" name="lojista" type="npc" x="62.5633" y="511.547"/>
-  <object id="2" name="item" type="item" x="159.168" y="481.185"/>
-  <object id="3" name="item" type="item" x="221.732" y="479.345"/>
-  <object id="4" name="item" type="item" x="287.055" y="480.265"/>
   <object id="5" name="moeda" type="coletavel" x="1024.93" y="352.378">
    <capsule/>
   </object>
@@ -47,6 +44,10 @@
   <object id="13" name="moeda" type="coletavel" x="1278.87" y="448.983">
    <capsule/>
   </object>
+  <object id="26" name="lojista" type="npc" x="45.7881" y="557.113"/>
+  <object id="27" name="item" type="item" x="123.066" y="465.918"/>
+  <object id="28" name="item" type="item" x="222.642" y="464.39"/>
+  <object id="29" name="item" type="item" x="328.378" y="465.942"/>
  </objectgroup>
  <layer id="1" name="Camada de Blocos 2" width="42" height="20">
   <data encoding="csv">

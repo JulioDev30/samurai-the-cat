@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="15">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="31">
  <properties>
   <property name="in" value="O"/>
+  <property name="out" value="L"/>
  </properties>
  <tileset firstgid="1" name="mapa2" tilewidth="32" tileheight="32" tilecount="64" columns="8">
   <image source="spritesheet/tile set campo de batalha.png" width="256" height="256"/>
@@ -49,11 +50,11 @@
   <object id="8" name="moeda" type="coletavel" x="826.852" y="65.4932">
    <capsule/>
   </object>
-  <object id="9" name="lojista" type="npc" x="897.844" y="575.821"/>
-  <object id="10" name="item" type="item" x="832.256" y="546.46"/>
-  <object id="11" name="item" type="item" x="767.629" y="547.178"/>
-  <object id="12" name="item" type="item" x="704.438" y="546.46"/>
   <object id="13" x="697.995" y="166.667" width="1.25313"/>
+  <object id="27" name="lojista" type="npc" x="875.641" y="613.287"/>
+  <object id="28" name="item" type="item" x="597.242" y="525.512"/>
+  <object id="29" name="item" type="item" x="696.818" y="523.984"/>
+  <object id="30" name="item" type="item" x="802.554" y="525.536"/>
  </objectgroup>
  <layer id="1" name="Camada de Blocos 2" width="42" height="20">
   <data encoding="csv">
