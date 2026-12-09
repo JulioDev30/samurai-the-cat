@@ -22,7 +22,9 @@ class GerenciarSFX:
         "npc_voz":        {"arquivo": "assets/sounds/sound_effects/sans.wav",           "volume": 0.25},
         "receber_dano":   {"arquivo": "assets/sounds/sound_effects/receber_dano.wav",   "volume": 0.50},
         "selecionar":     {"arquivo": "assets/sounds/sound_effects/select_menu.wav",    "volume": 0.50},
-        "loja":           {"arquivo": "assets/sounds/sound_effects/buy.wav",            "volume": 0.40}
+        "loja":           {"arquivo": "assets/sounds/sound_effects/buy.wav",            "volume": 0.40},
+        "select_save":    {"arquivo": "assets/sounds/sound_effects/efeito_tambor.wav",  "volume": 0.30},
+        "dash":           {"arquivo": "assets/sounds/sound_effects/dash_vento.wav",     "volume": 0.10},
     }
 
     def __init__(self, volume_sfx: float = 1.0, volume_mestre: float = 1.0, num_canais: int = 16):
@@ -110,6 +112,12 @@ class GerenciarSFX:
 
     def tocar_compra(self):
         self.tocar("loja")
+
+    def tocar_sele_save(self):
+        self.tocar("select_save")
+
+    def tocar_dash(self):
+        self.tocar("dash")
 
     def atualizar_passos(self, dt: float, andando: bool, no_chao: bool = True):
         if self.som_passo is None:

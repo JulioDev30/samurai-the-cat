@@ -18,7 +18,7 @@ from npc import NPC
 from particulas import SistemaParticulas
 from upgrades import CorteRelampago
 from templo import EstatuaTemplo, MenuTemplo
-
+from popup_dano import PopupDano
 import enemy
 from player import Player
 
@@ -90,6 +90,7 @@ class Scene:
         self.estatua_templo: EstatuaTemplo | None = None
         self.menu_templo = MenuTemplo()
         self.projeteis: list[CorteRelampago] = []
+        self.popups_dano: list[PopupDano] = []
 
         self._gerar_objetos_tmx()
 
@@ -112,6 +113,9 @@ class Scene:
             self.shake_intensidade = intensidade
         self.shake_duracao = max(self.shake_duracao, duracao)
         self.shake_timer = max(self.shake_timer, duracao)
+
+    def criar_popup_dano(self, x: float, y: float, valor: int, critico: bool = False):
+            self.popups_dano.append(PopupDano(x, y, valor, critico))
 
     def _atualizar_screen_shake(self, dt: float):
         if self.shake_timer <= 0.0:
@@ -316,6 +320,7 @@ class Scene:
         self.estatua_templo = None
         self.menu_templo.fechar()
         self.projeteis.clear()
+        self.popups_dano.clear()
         self.entidades = [self.jogador] if self.jogador else []
         self.mapaGerado = False
         self.final = False
@@ -363,8 +368,8 @@ class Scene:
                         if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
                             self.update_camera(imediato=True)
                         break
-                    
-                    
+
+
         #spawn do boss temporario para teste
         if self.keydown == pygame.K_F4:
             if self.jogador is not None:
@@ -437,6 +442,9 @@ class Scene:
         self.particulas.atualizar(dt)
         self.projeteis = [p for p in self.projeteis if p.atualizar(dt, self)]
 
+        for popup in self.popups_dano:
+            popup.update(dt)
+        self.popups_dano = [p for p in self.popups_dano if p.vivo]
 
         self.Keyboard()
 
@@ -749,6 +757,9 @@ class Scene:
 
         for projetil in self.projeteis:
             projetil.desenhar(tela, cam_x, cam_y)
+
+        for popup in self.popups_dano:
+            popup.draw(tela, cam_x, cam_y)
 
         for spawn in self.spawn_enemies:
             if spawn is not None:

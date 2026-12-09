@@ -178,6 +178,7 @@ class SistemaParticulas:
                 tipo="anel",
             )
         )
+
         # 2. Explosão radial que sobe em fonte e desacelera no ar
         for i in range(quantidade):
             angulo = (math.tau / quantidade) * i + random.uniform(-0.2, 0.2)

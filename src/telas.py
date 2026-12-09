@@ -174,6 +174,8 @@ def options(shader=None, clock=None, sfx=None, musica=None):
             if evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
                 return "continuar"
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                if sfx is not None:
+                    sfx.tocar_selecionar()
                 if botao_voltar.checkForInput(mouse_pos):
                     return "continuar"
                 if botao_controles.checkForInput(mouse_pos):
@@ -624,7 +626,7 @@ def _confirmar_apagar_slot(
         _apresentar_frame(shader, tela_ui, menu_surf)
 
 
-def selecionar_save(shader=None, clock=None, gerenciador_saves=None):
+def selecionar_save(shader=None, clock=None, gerenciador_saves=None, sfx=None):
     if clock is None:
         clock = pygame.time.Clock()
 
@@ -721,6 +723,8 @@ def selecionar_save(shader=None, clock=None, gerenciador_saves=None):
 
                 for slot_num, btn_apagar in botoes_apagar:
                     if btn_apagar.checkForInput(mouse_pos):
+                        if sfx is not None:
+                            sfx.tocar_sele_save()
                         _confirmar_apagar_slot(
                             shader, clock, gerenciador_saves, slot_num, fundo_menu
                         )
@@ -732,6 +736,8 @@ def selecionar_save(shader=None, clock=None, gerenciador_saves=None):
 
                 for slot_num, ocupado, dados, btn in botoes_slots:
                     if btn.checkForInput(mouse_pos):
+                        if sfx is not None:
+                            sfx.tocar_sele_save()
                         return {
                             "slot": slot_num,
                             "carregar_existente": ocupado,
@@ -894,7 +900,7 @@ def main_menu(
                 if sfx is not None:
                     sfx.tocar_selecionar()
                 if botao_jogar.checkForInput(mouse_pos):
-                    escolha_save = selecionar_save(shader, clock, gerenciador_saves)
+                    escolha_save = selecionar_save(shader, clock, gerenciador_saves, sfx=sfx)
                 if botao_opcoes.checkForInput(mouse_pos):
                     options(shader, clock, sfx=sfx, musica=musica)
                 if botao_sair.checkForInput(mouse_pos):

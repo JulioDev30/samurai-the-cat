@@ -71,6 +71,7 @@ class Player:
         self.ataque_relampago_nivel = 0
         self.cooldown_relampago_max = 2.6
         self.cooldown_relampago = 0.0
+        self.anim_relampago_timer = 0.0
         self.totens_imortalidade = 0
 
         self.c_width = 40
@@ -121,6 +122,11 @@ class Player:
         sprite_sheet_atk = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_atk.png")
         sprite_sheet_escada = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_escada.png")
 
+        sprite_sheet_raio = spritesheet.Spritesheet("assets/sprites/player/spirte_ataque_especial.png")
+        raio_w = sprite_sheet_raio.image.get_width() // 4
+        raio_h = sprite_sheet_raio.image.get_height()
+        escala_raio = (self.height / raio_h) * self.scale * 0.82
+
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
 
@@ -138,6 +144,8 @@ class Player:
             "jumping_walking_right": Animation(sprite_sheet.get_animation_frames(0, 85 * 2, self.width, self.height, 3, self.scale), frame_duration=0.2, loop=False),
             "attacking_left": Animation(sprite_sheet_atk.get_flipped_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
+            "lightning_attack": Animation(sprite_sheet_raio.get_animation_frames(0, 0, raio_w, raio_h, 4, escala_raio), frame_duration=0.06, loop=False),
+            "lightning_attack_left": Animation(sprite_sheet_raio.get_flipped_animation_frames(0, 0, raio_w, raio_h, 4, escala_raio), frame_duration=0.06, loop=False),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "died": Animation(sprite_sheet.get_animation_frames(0, 85 * 3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
@@ -168,6 +176,7 @@ class Player:
         self.timer_invencivel = 0.0
         self.dando_dash = False
         self.dash_timer = 0.0
+        self.anim_relampago_timer = 0.0
         self.pode_dash_ar = True
         self.rastros_dash.clear()
         self.no_chao = False
@@ -281,13 +290,20 @@ class Player:
         if not self.no_chao:
             self.pode_dash_ar = False
 
+        if self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_dash()
+
         self.dash_eletrico_ativo = False
         if self.ataque_relampago_nivel > 0 and self.cooldown_relampago <= 0.0:
             from upgrades import CorteRelampago
             self.cooldown_relampago = self.cooldown_relampago_max
             self.dash_eletrico_ativo = True
-            projetil = CorteRelampago(self, self.ataque_relampago_nivel)
+            self.anim_relampago_timer = 0.24
 
+            nome_anim_raio = "lightning_attack_left" if self.dash_dir < 0 else "lightning_attack"
+            self.animations[nome_anim_raio].reset()
+
+            projetil = CorteRelampago(self, self.ataque_relampago_nivel)
             if self.scene and hasattr(self.scene, "projeteis"):
                 self.scene.projeteis.append(projetil)
 
@@ -313,6 +329,9 @@ class Player:
 
         if self.cooldown_relampago > 0.0:
             self.cooldown_relampago = max(0.0, self.cooldown_relampago - dt)
+
+        if self.anim_relampago_timer > 0.0:
+            self.anim_relampago_timer = max(0.0, self.anim_relampago_timer - dt)
 
         for rastro in self.rastros_dash[:]:
             rastro["alpha"] -= 900 * dt
@@ -497,7 +516,7 @@ class Player:
             self.vel_y = 0.0
 
             fantasma = self.sprite.copy()
-            cor_rastro = (255, 155, 40, 255) if getattr(self, "dash_eletrico_ativo", False) else (120, 200, 255, 255)
+            cor_rastro = (120, 225, 255, 255) if getattr(self, "dash_eletrico_ativo", False) else (120, 200, 255, 255)
             fantasma.fill(cor_rastro, special_flags=pygame.BLEND_RGBA_MULT)
             self.rastros_dash.append({
                 "sprite": fantasma,
@@ -615,6 +634,12 @@ class Player:
         coord_atual = self.sala_atual_coord()
         if coord_atual in self.scene.salas:
             self.scene.salas[coord_atual].descoberta = True
+
+        # Prioriza a animação do ataque relâmpago enquanto o timer estiver ativo
+        if self.anim_relampago_timer > 0.0:
+            dir_raio = self.dash_dir if self.dando_dash else self.last_dir_x
+            nome_raio = "lightning_attack_left" if dir_raio < 0 else "lightning_attack"
+            self.current_animation = self.animations[nome_raio]
 
         self.current_animation.update(dt)
         self.sprite = self.current_animation.get_current_frame()
