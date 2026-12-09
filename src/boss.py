@@ -1,3 +1,4 @@
+import math
 import random
 import pygame
 from arte_e_animacao import spritesheet
@@ -87,7 +88,22 @@ class Boss(Enemy):
         self.height = 128
         self.vida = 1000
         self.vida_maxima = 1000
-        self.speed = 80.0
+
+        # Valores base (dobram na segunda fase)
+        self.speed_base = 80.0
+        self.speed = self.speed_base
+        self.atk_cooldown_base = self.atk_cooldown
+        self.dano_espada_base = 40
+        self.dano_investida_base = 30
+        self.dano_onda_base = 25
+        self.vel_investida_base = 540.0
+        self.vel_onda_base = 340.0
+
+        # Cooldowns base dos ataques especiais (caem pela metade na segunda fase)
+        self.cd_global_especial_base = 2.2
+        self.cd_investida_base = 6.0
+        self.cd_onda_choque_base = 7.5
+
         self.raio_perceguicao = 750
         self.distancia_parada = 48
 
@@ -105,7 +121,7 @@ class Boss(Enemy):
         sprite_sheet = spritesheet.Spritesheet("assets/sprites/boss/spritesheet boss 1.png")
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
 
-        self.sword.damage["Player"] = 50
+        self.sword.damage["Player"] = self.dano_espada_base
         self.sword.duracao = 0.45
 
         sprite_sheet_2 = spritesheet.Spritesheet("assets/sprites/boss/Spritesheet boss 2.png")
@@ -131,14 +147,15 @@ class Boss(Enemy):
                 sprite_sheet.get_animation_frames(128, 0, self.width, self.height, 3, self.scale),
                 frame_duration=0.1,
             ),
+            # 3 frames x 1.0s = 3.0 segundos de duração total da animação de cura
             "healing_left": Animation(
                 sprite_sheet_2.get_flipped_animation_frames(0, 0, 74, 96, 3, self.scale),
-                frame_duration=0.12,
+                frame_duration=1.0,
                 loop=False,
             ),
             "healing_right": Animation(
                 sprite_sheet_2.get_animation_frames(0, 0, 74, 96, 3, self.scale),
-                frame_duration=0.12,
+                frame_duration=1.0,
                 loop=False,
             ),
         }
@@ -152,13 +169,15 @@ class Boss(Enemy):
             64 * 2, 128, self.width + 9, self.height, self.scale
         )
 
-        # Controle dos ataques especiais do Boss
+        # Controle dos ataques especiais e da segunda fase
         self.ataque_especial_atual: str | None = None
         self.timer_especial: float = 0.0
         self.fase_especial: str = ""  # "telegrafo" | "execucao" | "subindo"
         self.dir_investida: int = 1
         self.ja_atingiu_investida: bool = False
         self.slam_impactou: bool = False
+        self._segunda_fase_ativada: bool = False
+        self._tempo_aura: float = 0.0
 
         # Cooldowns individuais e global entre especiais
         self.cd_global_especial: float = 2.0
@@ -172,7 +191,31 @@ class Boss(Enemy):
 
     @property
     def em_furia(self) -> bool:
-        return self.vida <= self.vida_maxima * 0.5
+        return self.vida < self.vida_maxima * 0.5
+
+    def _aplicar_atributos_fase(self):
+        furia = self.em_furia
+        mult_status = 2.0 if furia else 1.0
+        mult_cd = 0.5 if furia else 1.0
+
+        self.speed = self.speed_base * mult_status
+        self.sword.damage["Player"] = int(self.dano_espada_base * mult_status)
+        self.atk_cooldown = self.atk_cooldown_base * mult_cd
+
+        if furia and not self._segunda_fase_ativada:
+            self._segunda_fase_ativada = True
+            self.atk_timer = min(self.atk_timer, self.atk_cooldown)
+            self.cd_global_especial *= 0.5
+            self.cd_investida *= 0.5
+            self.cd_onda_choque *= 0.5
+
+            self.particulas.emitir_onda_choque_boss(
+                self.rect.centerx, self.rect.bottom, furia=True
+            )
+            if self.scene and hasattr(self.scene, "aplicar_screen_shake"):
+                self.scene.aplicar_screen_shake(12.0, 0.30)
+        elif not furia and self._segunda_fase_ativada:
+            self._segunda_fase_ativada = False
 
     def curar(self):
         cura = 150
@@ -181,35 +224,37 @@ class Boss(Enemy):
             self.scene.aplicar_screen_shake(6.0, 0.15)
 
     def _iniciar_investida(self, dir_x: int):
+        furia = self.em_furia
         self.ataque_especial_atual = "investida"
         self.fase_especial = "telegrafo"
-        self.timer_especial = 0.35 if self.em_furia else 0.48
+        self.timer_especial = 0.28 if furia else 0.48
         self.dir_investida = dir_x if dir_x != 0 else 1
         self.last_dir_x = self.dir_investida
         self.ja_atingiu_investida = False
-        self.cd_investida = 4.5 if self.em_furia else 6.0
-        self.cd_global_especial = 2.2
+        self.cd_investida = self.cd_investida_base * (0.5 if furia else 1.0)
+        self.cd_global_especial = self.cd_global_especial_base * (0.5 if furia else 1.0)
 
     def _iniciar_onda_choque(self):
+        furia = self.em_furia
         self.ataque_especial_atual = "onda_choque"
         self.fase_especial = "subindo"
         self.timer_especial = 0.55
         self.vel_y = -620.0
         self.slam_impactou = False
-        self.cd_onda_choque = 5.5 if self.em_furia else 7.5
-        self.cd_global_especial = 2.5
-        # Poeira inicial ao saltar (igual ao pulo do player)
+        self.cd_onda_choque = self.cd_onda_choque_base * (0.5 if furia else 1.0)
+        self.cd_global_especial = (self.cd_global_especial_base + 0.3) * (0.5 if furia else 1.0)
         self.particulas.emitir_pulo_chao(self.rect.centerx, self.rect.bottom, quantidade=14)
 
     def _gerar_ondas_chao(self):
-        vel_onda = 440.0 if self.em_furia else 340.0
-        dano_onda = 35
+        furia = self.em_furia
+        mult = 2.0 if furia else 1.0
+        vel_onda = self.vel_onda_base * mult
+        dano_onda = int(self.dano_onda_base * mult)
         altura_onda = 26
         y_onda = self.rect.bottom - altura_onda
 
-        # Explosão de poeira + elipse de impacto nos pés do Boss
         self.particulas.emitir_onda_choque_boss(
-            self.rect.centerx, self.rect.bottom, furia=self.em_furia
+            self.rect.centerx, self.rect.bottom, furia=furia
         )
 
         for direcao in (-1, 1):
@@ -222,9 +267,9 @@ class Boss(Enemy):
                 altura=altura_onda,
                 dano=dano_onda,
                 duracao=2.2,
-                cor_principal=(255, 80, 35) if self.em_furia else (255, 110, 30),
+                cor_principal=(255, 80, 35) if furia else (255, 110, 30),
                 cor_nucleo=(255, 235, 150),
-                furia=self.em_furia,
+                furia=furia,
             )
             self.projeteis_boss.append(onda)
 
@@ -245,12 +290,15 @@ class Boss(Enemy):
                 self._mudar_estado(EnemyState.IDLE)
                 if self.timer_especial <= 0:
                     self.fase_especial = "execucao"
-                    self.timer_especial = 0.34
+                    self.timer_especial = 0.26 if self.em_furia else 0.34
                     self.sword.Atk()
                     if self.scene.sfx:
                         self.scene.sfx.tocar_espada()
             elif self.fase_especial == "execucao":
-                vel_dash = 680.0 if self.em_furia else 540.0
+                mult = 2.0 if self.em_furia else 1.0
+                vel_dash = self.vel_investida_base * mult
+                dano_dash = int(self.dano_investida_base * mult)
+
                 self.pos_x += self.dir_investida * vel_dash * dt
                 self.rect.x = int(self.pos_x)
                 self._mudar_estado(EnemyState.ATTACKING)
@@ -261,7 +309,7 @@ class Boss(Enemy):
                     and self.rect.colliderect(jogador.rect)
                 ):
                     self.ja_atingiu_investida = True
-                    jogador.take_damage(40)
+                    jogador.take_damage(dano_dash)
 
                 if self.timer_especial <= 0:
                     self.ataque_especial_atual = None
@@ -333,6 +381,9 @@ class Boss(Enemy):
         if not self.vivo or not self.scene or not self.scene.jogador:
             return
 
+        self._tempo_aura += dt
+        self._aplicar_atributos_fase()
+
         self.particulas.atualizar(dt)
         self.projeteis_boss = [
             p for p in self.projeteis_boss if p.atualizar(dt, self.scene, self.particulas)
@@ -342,8 +393,6 @@ class Boss(Enemy):
         self.cd_investida = max(0.0, self.cd_investida - dt)
         self.cd_onda_choque = max(0.0, self.cd_onda_choque - dt)
         self.cd_cura = max(0.0, self.cd_cura - dt)
-
-        self.speed = 115.0 if self.em_furia else 80.0
 
         if self._atualizar_ataque_especial(dt):
             self.sword.others = self.scene.entidades  # type: ignore
@@ -362,8 +411,9 @@ class Boss(Enemy):
             and abs_dx <= self.raio_perceguicao
             and abs(dist_y) <= 260
         ):
+            # Cura somente quando estiver com metade ou menos da vida
             if (
-                self.vida <= self.vida_maxima * 0.45
+                self.vida <= self.vida_maxima * 0.5
                 and self.curas_restantes > 0
                 and self.cd_cura <= 0.0
                 and abs_dx > 130
@@ -371,7 +421,7 @@ class Boss(Enemy):
                 if self.iniciar_cura():
                     self.curas_restantes -= 1
                     self.cd_cura = 15.0
-                    self.cd_global_especial = 2.0
+                    self.cd_global_especial = 2.0 * (0.5 if self.em_furia else 1.0)
                     return
 
             if self.cd_global_especial <= 0.0:
@@ -398,10 +448,16 @@ class Boss(Enemy):
 
         super().draw(tela, cam_x, cam_y)
 
-        if self.ataque_especial_atual == "investida" and self.fase_especial == "telegrafo":
+        if self.em_furia:
+            pulso = 0.5 + 0.5 * math.sin(self._tempo_aura * 9.0)
+            vermelho = int(205 + 50 * pulso)
+            brilho = int(25 + 45 * pulso)
+            espessura = 3 if (self.ataque_especial_atual == "investida" and self.fase_especial == "telegrafo") else 2
+            self._desenhar_contorno_sprite(
+                tela, cam_x, cam_y, cor=(vermelho, brilho, brilho), espessura=espessura
+            )
+        elif self.ataque_especial_atual == "investida" and self.fase_especial == "telegrafo":
             self._desenhar_contorno_sprite(tela, cam_x, cam_y, cor=(255, 50, 50), espessura=3)
-        elif self.em_furia:
-            self._desenhar_contorno_sprite(tela, cam_x, cam_y, cor=(220, 35, 35), espessura=2)
 
         for projetil in self.projeteis_boss:
             projetil.desenhar(tela, cam_x, cam_y)
