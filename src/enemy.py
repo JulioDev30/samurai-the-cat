@@ -154,7 +154,8 @@ class EnemyState(Enum):
     IDLE = 1
     WALKING = 2
     ATTACKING = 3
-    DEAD = 4
+    HEALING = 4
+    DEAD = 5
 
 
 class Enemy:
@@ -258,6 +259,8 @@ class Enemy:
                 nome = f"walking_{direcao}"
             case EnemyState.ATTACKING:
                 nome = f"attacking_{direcao}"
+            case EnemyState.HEALING:
+                nome = f"healing_{direcao}"
             case _:
                 nome = "idle"
 
@@ -266,6 +269,22 @@ class Enemy:
             self.estado = estado
             self.current_animation = animacao
             animacao.reset()
+
+    def iniciar_cura(self):
+        if not self.vivo or self.sword.ativo or self.estado is EnemyState.HEALING:
+            return False
+
+        direcao = "left" if self.last_dir_x < 0 else "right"
+        if f"healing_{direcao}" not in self.animations:
+            return False
+
+        self._mudar_estado(EnemyState.HEALING)
+        return True
+
+    def curar(self):
+        #nao chame esta funcao diretamente Rafael
+        #use o iniciar_cura() ele chama essa funcao automaticamente
+        pass
 
     def die(self):
         self.cor = (0, 255, 0)
@@ -294,6 +313,8 @@ class Enemy:
         self.sword.atualizar(dt)
         self.current_animation.update(dt)
 
+        em_cura = self.estado is EnemyState.HEALING
+        pode_agir = not em_cura and not self.sword.ativo
         distancia_x = self.scene.jogador.rect.centerx - self.rect.centerx
         distancia_y = self.scene.jogador.rect.centery - self.rect.centery
 
@@ -302,7 +323,7 @@ class Enemy:
             and abs(distancia_y) <= self.raio_perceguicao
         )
         self.vel_x = 0.0
-        if not self.sword.ativo and self.perto and distancia_x != 0:
+        if pode_agir and self.perto and distancia_x != 0:
             self.last_dir_x = -1 if distancia_x < 0 else 1
 
             if abs(distancia_x) > self.distancia_parada:
@@ -361,13 +382,17 @@ class Enemy:
 
         if abs(distancia_x) <= self.distancia_parada and abs(distancia_y) <= self.distancia_parada:
             self.atk_timer = max(0.0, self.atk_timer - dt)
-            if self.atk_timer == 0 and not self.sword.ativo:
+            if self.atk_timer == 0 and pode_agir:
                 self.atk_timer = self.atk_cooldown
                 self.sword.Atk()
                 if self.scene.sfx:
                     self.scene.sfx.tocar_espada()
 
-        if self.sword.ativo:
+        if em_cura:
+            if self.current_animation.finished:
+                self._mudar_estado(EnemyState.IDLE)
+                self.curar()
+        elif self.sword.ativo:
             self._mudar_estado(EnemyState.ATTACKING)
         elif (self.pos_x - pos_x_anterior) * self.vel_x > 0:
             self._mudar_estado(EnemyState.WALKING)

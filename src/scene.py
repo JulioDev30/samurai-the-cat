@@ -1,3 +1,4 @@
+from boss import Boss
 from coletaveis.coletavel import Coletavel
 from coletaveis.moeda import Moeda
 from coletaveis.nigiri import Nigiri
@@ -362,6 +363,14 @@ class Scene:
                         if self.teletransportar_jogador(self.jogador, self.salas, coord_sala):
                             self.update_camera(imediato=True)
                         break
+                    
+                    
+        #spawn do boss temporario para teste
+        if self.keydown == pygame.K_F4:
+            if self.jogador is not None:
+                boss = Boss(self.jogador.rect.centerx + 200, self.jogador.rect.centery)
+                self.entidades.append(boss)
+                print("[INFO] Boss spawnado para teste.")
 
     def atualizar(self, dt):
         if self.jogador is None:
