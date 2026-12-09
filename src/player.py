@@ -26,7 +26,8 @@ class PlayerStates(Enum):
     JUMPING   = 6
     FALLING   = 7
     CLIMBING  = 8
-    DIED      = 9
+    HEALING   = 9
+    DIED      = 10
 
 
 class Player:
@@ -125,6 +126,7 @@ class Player:
         self.sprite = sprite_sheet.get_scaled_image(0, 0, self.width, self.height, self.scale)
         sprite_sheet_atk = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_atk.png")
         sprite_sheet_escada = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_escada.png")
+        sprite_sheet_idle_cura = spritesheet.Spritesheet("assets/sprites/player/spritesheet_meowsashi_2.png")
 
         self.anchor = spritesheet.Anchor.BOTTOM_CENTER
         spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
@@ -134,6 +136,8 @@ class Player:
 
         self.animations = {
             "idle": Animation(sprite_sheet.get_animation_frames(0, 0, self.width, self.height, 1, self.scale), frame_duration=0.1),
+            "idle_left": Animation(sprite_sheet_idle_cura.get_flipped_animation_frames(0, 208, 150, 208, 3, 0.24), frame_duration=0.1),
+            "idle_right": Animation(sprite_sheet_idle_cura.get_animation_frames(0, 208, 150, 208, 3, 0.24), frame_duration=0.1),
             "init_walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
             "walking_left": Animation(sprite_sheet.get_flipped_animation_frames(64 * 3, 0, self.width, self.height, 5, self.scale), frame_duration=0.1),
             "init_walking_right": Animation(sprite_sheet.get_animation_frames(64, 0, self.width, self.height, 3, self.scale), frame_duration=0.1),
@@ -145,12 +149,13 @@ class Player:
             "attacking": Animation(sprite_sheet_atk.get_animation_frames(0, 85, self.width_atk, self.height_atk, 5, self.scale), frame_duration=0.1),
             "climbing": Animation(sprite_sheet_escada.get_animation_frames(0, 0, self.width, self.height, 4, self.scale), frame_duration=0.1),
             "inverted_climbing": Animation(sprite_sheet_escada.get_flipped_animation_frames(0, 85, self.width, self.height, 4, self.scale), frame_duration=0.1),
-            "died": Animation(sprite_sheet.get_animation_frames(0, 85 * 3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False)
+            "died": Animation(sprite_sheet.get_animation_frames(0, 85 * 3, self.width, self.height, 3, self.scale), frame_duration=0.1, loop=False),
+            "healing": Animation(sprite_sheet_idle_cura.get_animation_frames(0, 0, 150, 208, 2, 0.24), frame_duration=0.1, loop=False),
         }
 
         self.tempo_inicio_andar = 0.0
         self.direcao_animacao = "right"
-        self.current_animation = self.animations["idle"]
+        self.current_animation = self.animations[f"idle_{self.direcao_animacao}"]
 
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
         self.sword = Sword(self, x, y, self.c_width - 30, self.c_height, 0.4)
@@ -457,6 +462,8 @@ class Player:
 
                 if self.scene and self.scene.sfx:
                     self.scene.sfx.tocar_espada()
+            if controle_pressionado(CONTROLES["curar"], self.keydown, self.mouseDown):
+                self.estado = PlayerStates.HEALING
 
         self.particulas.atualizar(dt)
 
@@ -503,10 +510,21 @@ class Player:
                         self.current_animation = self.animations["climbing"]
                         self.current_animation.reset()
                     self.current_animation.paused = True
+                    
+            case PlayerStates.HEALING:
+                if self.current_animation is not self.animations["healing"]:
+                    self.current_animation = self.animations["healing"]
+                    self.current_animation.reset()
+                if self.current_animation.finished:
+                    self.usar_nigiri(percentual_cura=10)
+                    self.estado = PlayerStates.IDLE
+                    self.current_animation = self.animations[f"idle_{self.direcao_animacao}"]
+                    self.current_animation.reset()
 
             case PlayerStates.IDLE:
                 if dir_x == 0:
-                    self.current_animation = self.animations["idle"]
+                    self.direcao_animacao = "left" if self.last_dir_x < 0 else "right"
+                    self.current_animation = self.animations[f"idle_{self.direcao_animacao}"]
                 else:
                     self.direcao_animacao = "left" if dir_x < 0 else "right"
                     self.tempo_inicio_andar = 0.0
@@ -517,7 +535,8 @@ class Player:
             case PlayerStates.INIT_WALKING:
                 if dir_x == 0:
                     self.estado = PlayerStates.IDLE
-                    self.current_animation = self.animations["idle"]
+                    self.direcao_animacao = "left" if self.last_dir_x < 0 else "right"
+                    self.current_animation = self.animations[f"idle_{self.direcao_animacao}"]
                 else:
                     self.tempo_inicio_andar += dt
                     self.direcao_animacao = "left" if dir_x < 0 else "right"
@@ -532,7 +551,8 @@ class Player:
             case PlayerStates.WALKING:
                 if dir_x == 0:
                     self.estado = PlayerStates.IDLE
-                    self.current_animation = self.animations["idle"]
+                    self.direcao_animacao = "left" if self.last_dir_x < 0 else "right"
+                    self.current_animation = self.animations[f"idle_{self.direcao_animacao}"]
                 else:
                     self.direcao_animacao = "left" if dir_x < 0 else "right"
                     self.current_animation = self.animations[f"walking_{self.direcao_animacao}"]
@@ -553,7 +573,8 @@ class Player:
 
                     if dir_x == 0:
                         self.estado = PlayerStates.IDLE
-                        nome_animacao = "idle"
+                        self.direcao_animacao = "left" if self.last_dir_x < 0 else "right"
+                        nome_animacao = f"idle_{self.direcao_animacao}"
                     else:
                         self.estado = PlayerStates.WALKING
                         nome_animacao = "walking_left" if dir_x < 0 else "walking_right"
@@ -755,12 +776,15 @@ class Player:
 
     def usar_nigiri(self, percentual_cura=10):
         if not self.vivo:
+            self.estado = PlayerStates.IDLE
             return False
         if self.nigiris <= 0:
             print("Sem nigiris restantes")
+            self.estado = PlayerStates.IDLE
             return False
         if self.vida == self.vida_maxima:
             print("Vida já está cheia")
+            self.estado = PlayerStates.IDLE
             return False
         else:
             self.nigiris -= 1
@@ -768,4 +792,5 @@ class Player:
             self.vida = min(self.vida_maxima, self.vida + cura)
             print(f"Nigiri consumido! + {cura} HP! {self.nigiris} restantes")
             self.scene.sfx.tocar_nigiri()  # type: ignore
+            self.estado = PlayerStates.IDLE
             return True
