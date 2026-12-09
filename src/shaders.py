@@ -249,7 +249,7 @@ void main() {
 
 SHADERS_POR_FASE = {
     -1: FRAG_SEM_SHADER,
-    0: FRAG_FASE_0,
+    0: FRAG_FASE_1,
     1: FRAG_FASE_1,
     2: FRAG_FASE_2,
     3: FRAG_FASE_3,
