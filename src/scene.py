@@ -619,8 +619,7 @@ class Scene:
                         else:
                             arquivo_fala = "tutorial_vila.json"
 
-                    caminho_sprite = props.get("sprite")
-                    npc_obj = NPC(x_mundo, y_mundo, arquivo_fala, sprite_path=caminho_sprite)
+                    npc_obj = NPC(x_mundo, y_mundo, arquivo_fala)
                     npc_obj.scene = self
                     self.npcs.append(npc_obj)
 

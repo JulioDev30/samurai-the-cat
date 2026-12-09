@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import pygame
+from arte_e_animacao.Animation import Animation
 import arte_e_animacao.spritesheet as spritesheet
 from subtitle import criar_subtitulo, distancia_ate_jogador
 from typing import TYPE_CHECKING
@@ -23,10 +24,9 @@ class NPC:
         x,
         y,
         npc_file,
-        largura=40,
-        altura=60,
+        largura=64,
+        altura=80,
         cor=(100, 200, 255),
-        sprite_path=None,
         scale=1.0,
     ):
         self.x = float(x)
@@ -47,8 +47,19 @@ class NPC:
         )
 
         # Sprite do NPC no mapa.
-        self.sprite_sheet: Spritesheet | None = None
-        self.sprite = self._carregar_sprite(sprite_path)
+        self.sprite_sheet: Spritesheet | None = spritesheet.Spritesheet("assets/sprites/sprites_npcs/sprites vendedor.png")
+        self.sprite = self.sprite_sheet.get_scaled_image(0, 0, self.largura, self.altura, self.scale)
+        
+        
+        self.animacoes = {
+            "idle_left": Animation(self.sprite_sheet.get_flipped_animation_frames(0, 0, self.largura, self.altura, 1, self.scale), frame_duration=0.1),
+            "idle_right": Animation(self.sprite_sheet.get_animation_frames(0, 0, self.largura, self.altura, 1, self.scale), frame_duration=0.1),
+            "laughter": Animation(self.sprite_sheet.get_animation_frames(0, 80, self.largura, self.altura, 3, self.scale), frame_duration=0.1),
+            "talking_left": Animation(self.sprite_sheet.get_flipped_animation_frames(0, 80*2, self.largura+13, self.altura, 3, self.scale), frame_duration=0.3),
+            "talking_right": Animation(self.sprite_sheet.get_animation_frames(0, 80*2, self.largura+13, self.altura, 3, self.scale), frame_duration=0.3),
+        }
+        
+        self.current_animation: Animation  = self.animacoes["idle_left"]  # Animação atual do NPC
 
         # O JSON define as falas e o retrato de cada personagem.
         caminho_dialogo = os.path.join(NPC_FOLDER_LOCATION, self.npc_file)
@@ -64,29 +75,11 @@ class NPC:
         self.letras_visiveis: int = 0
         self.timer_letra: float = 0.0
         self.velocidade_texto: float = 0.040 # Velocidade da fala
-
-    def _carregar_sprite(self, sprite_path: str | None) -> pygame.Surface | None:
-        if not sprite_path or not os.path.exists(sprite_path):
-            return None
-
-        try:
-            self.sprite_sheet = Spritesheet(sprite_path)
-            imagem = self.sprite_sheet.get_scaled_image(
-                0,
-                0,
-                self.largura,
-                self.altura,
-                self.scale,
-            )
-
-            if imagem is not None:
-                self.rect = imagem.get_rect(topleft=(int(self.x), int(self.y)))
-
-            return imagem
-
-        except Exception as erro:
-            print(f"[AVISO] Falha ao carregar sprite do NPC '{sprite_path}': {erro}")
-            return None
+        
+        self.anchor = spritesheet.Anchor.BOTTOM_CENTER
+        spritesheet.set_rect_anchor(self.rect, (x, y), self.anchor)
+        
+        self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
 
     def interagir(self, jogador):
         if jogador is None:
@@ -146,6 +139,19 @@ class NPC:
                     if caractere.isalnum():
                         if self.scene and self.scene.sfx:
                             self.scene.sfx.tocar_voz_npc()
+            self.current_animation = self.animacoes["talking_left"] if jogador.rect.centerx < self.rect.centerx else self.animacoes["talking_right"]
+        else:
+            self.current_animation = self.animacoes["idle_left"] if jogador.rect.centerx < self.rect.centerx else self.animacoes["idle_right"]
+            
+            
+        self.current_animation.update(dt)
+        self.sprite = self.current_animation.get_current_frame()
+
+        self.image_rect = spritesheet.align_image_to_collision(
+            self.sprite,
+            self.rect,
+            self.anchor
+        )
 
     def desenhar_dialogo_ui(self, tela: pygame.Surface):
         if not self.dialogo_ativo or self.fala_atual is None:
@@ -161,22 +167,23 @@ class NPC:
         self._desenhar_dialogo(tela, fonte, personagem, texto)
 
     def desenhar(self, tela: pygame.Surface, cam_x: float = 0, cam_y: float = 0):
-        rect_tela = self.rect.copy()
-        rect_tela.topleft = (
-            int(self.rect.x - cam_x),
-            int(self.rect.y - cam_y),
+        rect_img_tela = pygame.Rect(
+            self.image_rect.x - cam_x,
+            self.image_rect.y - cam_y,
+            self.image_rect.width,
+            self.image_rect.height,
         )
 
         if self.sprite is not None:
-            tela.blit(self.sprite, rect_tela)
+            tela.blit(self.sprite, rect_img_tela)
         else:
-            pygame.draw.rect(tela, self.cor, rect_tela, border_radius=4)
+            pygame.draw.rect(tela, self.cor, rect_img_tela, border_radius=4)
 
         if self.scene is None:
             return
 
         if self.scene.All_colision_debug or self.scene.Entities_colision_debug:
-            pygame.draw.rect(tela, (255, 255, 0), rect_tela, width=1)
+            pygame.draw.rect(tela, (255, 255, 0), rect_img_tela, width=1)
 
         fonte = getattr(self.scene, "fonte_ui", None)
         if fonte is None:
@@ -190,7 +197,7 @@ class NPC:
                 self,
                 NPC_TALK_DISTANCE,
                 fonte,
-                rect_tela,
+                rect_img_tela,
                 tela,
                 "E",
                 "Falar",
