@@ -153,6 +153,7 @@ class Player:
 
         self.morte_contador = 0.0  # Contador para controlar o tempo de morte do jogador
         self.morte_duracao = 1.0  # Duração em segundos antes de reiniciar a cena após a morte
+        self.dano_void_acumulado = 0.0
 
         self.particulas = SistemaParticulas()
 
@@ -173,6 +174,7 @@ class Player:
         self.no_chao = False
         self.pulos_restantes = self.pulos_restantes_max
         self.na_escada = False
+        self.dano_void_acumulado = 0.0
         self.estado = PlayerStates.IDLE
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
 
@@ -190,7 +192,7 @@ class Player:
         efeito = dados.get("efeito")
         if efeito is not None:
             efeito(self)
-            
+
     def pular(self, dt):
         estava_no_chao = self.no_chao
 
@@ -254,6 +256,7 @@ class Player:
 
         self.vida = 0
         self.vivo = False
+        self.morte_contador = 0.0
         self.estado = PlayerStates.DIED
         self.vel_x = 0.0
         self.vel_y = 0.0
@@ -268,6 +271,43 @@ class Player:
         self.current_animation.reset()
         self.current_animation.paused = False
         self._atualizar_sprite(0.0)
+
+    def verificar_queda_void(self, dt: float):
+        if not self.vivo or self.scene is None or not self.scene.salas:
+            self.dano_void_acumulado = 0.0
+            return
+
+        if self.scene.Imortal_debug:
+            self.dano_void_acumulado = 0.0
+            return
+
+        gx, gy = self.sala_atual_coord()
+
+        # Se o jogador está dentro de uma sala existente, não está no void
+        if (gx, gy) in self.scene.salas:
+            self.dano_void_acumulado = 0.0
+            return
+
+        # Checa um range de 2 salas ao lado (dx: -2..2) e 15 salas para baixo (dy: 0..15)
+        for dy in range(0, 16):
+            for dx in range(-2, 3):
+                if (gx + dx, gy + dy) in self.scene.salas:
+                    self.dano_void_acumulado = 0.0
+                    return
+
+        # Acumula 30 de dano por segundo enquanto estiver no void
+        self.dano_void_acumulado += 30.0 * dt
+        dano_inteiro = int(self.dano_void_acumulado)
+
+        if dano_inteiro <= 0:
+            return
+
+        self.dano_void_acumulado -= dano_inteiro
+        self.vida = max(0, self.vida - dano_inteiro)
+
+        if self.vida <= 0:
+            self.totens_imortalidade = 0
+            self.morrer()
 
     def _aplicar_perigo_tile(self, tile_rect, dano: int):
         if self.rect.colliderect(tile_rect):
@@ -618,6 +658,9 @@ class Player:
             elif (tipo in T_especiais["espinho"]) and self.rect.colliderect(tile_rect):
                 self._aplicar_perigo_tile(tile_rect, dano=1)
 
+            elif (tipo in T_especiais.get("espinho_invertido", ())) and self.rect.colliderect(tile_rect):
+                self._aplicar_perigo_tile_invertido(tile_rect, dano=1)
+
             elif (tipo in T_especiais.get("lava", ())) and self.rect.colliderect(tile_rect):
                 self._aplicar_perigo_tile(tile_rect, dano=3)
 
@@ -640,6 +683,9 @@ class Player:
         coord_atual = self.sala_atual_coord()
         if coord_atual in self.scene.salas:
             self.scene.salas[coord_atual].descoberta = True
+            self.dano_void_acumulado = 0.0
+        else:
+            self.verificar_queda_void(dt)
 
         self._atualizar_sprite(dt)
 
