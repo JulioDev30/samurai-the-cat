@@ -13,9 +13,10 @@ class ManekiNeko(Coletavel):
     def coletar(self):
         super().coletar()  # Chama o método coletar da classe base para marcar como coletado
         if not self.scene or not self.scene.jogador:
-            return 
-        
+            return
+
         if hasattr(self.scene.jogador, 'manekinekos'):
             self.scene.jogador.manekinekos += 1# type: ignore
-            self.scene.sfx.tocar_maneki_neko()
+            if self.scene is not None and self.scene.sfx is not None:
+                self.scene.sfx.tocar_maneki_neko()
             print(f"Maneki-neko coletado! Total: {self.scene.jogador.manekinekos}")
