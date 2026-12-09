@@ -35,6 +35,7 @@ CONTROLES = {
     "ataque": ("mouse", 1),
     "dash": ("teclado", pygame.K_LSHIFT),
     "interagir": ("teclado", pygame.K_e),
+    "comprar": ("teclado", pygame.K_c),
     "curar": ("teclado", pygame.K_q),
 }
 
@@ -47,6 +48,7 @@ NOMES_ACOES = [
     ("ataque", "Atacar"),
     ("dash", "Dash"),
     ("interagir", "Interagir / Entrar na Porta"),
+    ("comprar", "Comprar Item"),
     ("curar", "Usar Nigiri (Cura)"),
 ]
 

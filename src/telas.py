@@ -245,16 +245,17 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
     img_voltar = _carregar_botao("assets/sprites/botoes/botao retomar.png")
 
     padrao_controles = {
-    "esquerda": ("teclado", pygame.K_a),
-    "direita": ("teclado", pygame.K_d),
-    "pular": ("teclado", pygame.K_SPACE),
-    "subir": ("teclado", pygame.K_w),
-    "descer": ("teclado", pygame.K_s),
-    "ataque": ("mouse", 1),
-    "dash": ("teclado", pygame.K_LSHIFT),
-    "interagir": ("teclado", pygame.K_e),
-    "curar": ("teclado", pygame.K_q),
-}
+        "esquerda": ("teclado", pygame.K_a),
+        "direita": ("teclado", pygame.K_d),
+        "pular": ("teclado", pygame.K_SPACE),
+        "subir": ("teclado", pygame.K_w),
+        "descer": ("teclado", pygame.K_s),
+        "ataque": ("mouse", 1),
+        "dash": ("teclado", pygame.K_LSHIFT),
+        "interagir": ("teclado", pygame.K_e),
+        "comprar": ("teclado", pygame.K_c),
+        "curar": ("teclado", pygame.K_q),
+    }
 
     while True:
         clock.tick(60)
@@ -271,8 +272,8 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
             titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_rect.height * 0.08))),
         )
 
-        y_inicio = painel_rect.top + int(painel_rect.height * 0.3)
-        espacamento = int(painel_rect.height * 0.075)
+        y_inicio = painel_rect.top + int(painel_rect.height * 0.28)
+        espacamento = int(painel_rect.height * 0.066)
         botoes_teclas = []
 
         for idx, (chave, rotulo) in enumerate(NOMES_ACOES):
