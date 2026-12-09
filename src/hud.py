@@ -1,10 +1,9 @@
 import pygame
 
-
 class HUD:
     def __init__(self, escala=3):
-        self.escala = escala
         self.modo_dev = 0  # <------------------------------- HUD USUÁRIO É 0, HUD DEV É 1
+        self.escala = escala
 
         self.fonte_hud = pygame.font.SysFont("arial", 22, bold=True)
         self.fonte_ui = pygame.font.SysFont("arial", 18)

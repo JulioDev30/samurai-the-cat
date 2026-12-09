@@ -11,7 +11,7 @@ def calcular_dano_critico(lista_aneis: list[str], dano_base: int) -> int:
     chance = 15
     if random.randint(1, 100) <= chance:
         print("CRÍTICO!")
-        return int(dano_base * 0.75)
+        return int(dano_base * 1.5)
     return 0
 
 def _pulo_triplo(jogador):
