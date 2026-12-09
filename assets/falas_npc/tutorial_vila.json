@@ -17,12 +17,12 @@
         "velho":{
             "0":"Bem-vindo, jovem aventureiro! Vejo que você tem um espírito corajoso.",
             "1":"Qual é o seu nome?",
-            "3":"Ah, então você se chama Kami. Um nome forte e digno de um herói.",
+            "3":"Ah, então você se chama Apolinário-San. Um nome forte e digno de um herói.",
             "4":"Lembre-se, a jornada à frente será cheia de desafios, mas também de grandes recompensas.",
-            "5":"Seja corajoso, Kami, e que a sorte esteja sempre ao seu lado. Boa sorte em sua aventura!"
+            "5":"Seja corajoso, Apolinário-San, e que a sorte esteja sempre ao seu lado. Boa sorte em sua aventura!"
         },
         "jovem":{
-            "2":"Meu nome é Kami.",
+            "2":"Meu nome é Apolinário-San.",
             "6":"Obrigado, senhor. Estou pronto para enfrentar qualquer desafio que venha pela frente!"
         }
     }
