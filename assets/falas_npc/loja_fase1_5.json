@@ -1,0 +1,24 @@
+{
+    "sprite":{
+        "velho":{
+            "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "jovem":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "velho":{
+            "1":"É claro meu jovem! Existem os seguintes tipos"
+        },
+        "Kami":{
+            "0":"Sensei, voce pode falar mais um pouco dos aneis?"
+        }
+    }
+}

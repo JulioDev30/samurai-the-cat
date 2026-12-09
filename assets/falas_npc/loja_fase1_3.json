@@ -1,0 +1,29 @@
+{
+    "sprite":{
+        "velho":{
+            "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "jovem":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "velho":{
+            "1":"O totem ele é misterioso, meu jovem.",
+            "2":"Nem os grandes anciãos da vila conhecem seu funcionamento.",
+            "3":"Mas uma coisa é certa, meu jovem: não duvide do totem.",
+            "4":"Ele não te leva para onde você precisa, mas onde você deve estar.",
+            "6":"No momento oportuno voce deverá descobrir."
+        },
+        "Kami":{
+            "0":"Opa velho. Mas eu não entendi algo: porque o totem me jogou aqui?",
+            "5":"Hmm, mas porque eu preciso estar nessa floresta ardilosa."
+        }
+    }
+}

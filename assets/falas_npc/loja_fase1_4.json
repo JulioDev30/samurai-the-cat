@@ -1,15 +1,28 @@
 {
     "sprite":{
-        "Lojista":{
+        "velho":{
             "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,80],
             "sprite_scale":0.8
+        },
+        "jovem":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
         }
     },
     "dialogo":{
-        "Lojista":{
-            "0":"fala galerinha"
+        "velho":{
+            "1":"Ah, jovem Kami. Os aneis lendários do gato samurai!",
+            "2":"As lendas dizem que somente aqueles dignos portaram os aneis",
+            "3":"E conseguirão conjurar os seus poderes!"
+        },
+        "Kami":{
+            "0":"Ei velho, o que são esses aneis que aparecem? e porque eles são tão caros?",
+            "4":"Ah, entendi.",
+            "5":"Eu espero ser digno então."
         }
     }
 }

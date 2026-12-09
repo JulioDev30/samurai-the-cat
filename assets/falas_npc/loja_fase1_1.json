@@ -1,15 +1,27 @@
 {
     "sprite":{
-        "Lojista":{
+        "velho":{
             "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,80],
             "sprite_scale":0.8
+        },
+        "jovem":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
         }
     },
     "dialogo":{
-        "Lojista":{
-            "0":"fala galerinha"
+        "velho":{
+            "1":"Bem-vindo a minha lojinha, Kami!",
+            "2":"Eu estarei seguindo você em sua jornada para ajudá-lo.",
+            "3":"Aqui está meu catálogo, escolha com sabedoria."
+        },
+        "Kami":{
+            "0":"Opa velho, não sabia que você ia me seguir.",
+            "4":"Hmm, são tantas opções boas. Valeu velho!"
         }
     }
 }

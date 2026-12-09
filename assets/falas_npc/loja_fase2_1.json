@@ -1,41 +1,30 @@
-
 {
     "sprite":{
-        "Rocky":{
+        "velho":{
             "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,80],
             "sprite_scale":0.8
+        },
+        "jovem":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
         }
     },
     "dialogo":{
-        "Rocky":{
-            "0":"Você não vai acreditar nisso...",
-            "1":"mas você cabia bem aqui.",
-            "2":"Eu te segurava e dizia à sua mãe, esse garoto vai ser o melhor garoto do mundo.",
-            "3":"Esse garoto vai ser melhor do que qualquer um que eu já conheci...",
-            "4":"e você cresceu bem e maravilhoso, foi incrível só te ver todo dia, era como um privilégio.",
-            "5":"Então chegou a hora de você ser seu próprio homem e enfrentar o mundo,",
-            "6":"e você fez...",
-            "7":"Mas em algum momento você mudou...",
-            "8":"você parou de ser você mesmo...",
-            "9":"você deixou as pessoas colocarem o dedo na sua cara e dizerem que você não é bom...",
-            "10":"e quando as coisas ficaram difíceis você começou a procurar algo para culpar...",
-            "11":"como uma grande sombra.",
-            "12":"Deixa eu te dizer uma coisa que você já sabe.",
-            "13":"O mundo não é só sol e arco-íris, é um lugar muito cruel e desagradável e não importa o quão forte você seja, ele vai te derrubar e te manter lá embaixo permanentemente se você deixar.",
-            "14":"Você, eu, ninguém vai bater tão forte quanto a vida!",
-            "15":"Mas não se trata de quão forte você pode bater, se trata de quão forte você pode apanhar e continuar seguindo em frente, o quanto você pode aguentar... e continuar seguindo em frente.",
-            "16":"É assim que se ganha!",
-            "17":"Agora, se você sabe o que vale, então saia e busque o que você vale!",
-            "18":"Mas você tem que estar disposto a levar as pancadas e não ficar apontando dedos dizendo que não está onde quer estar por causa dele, dela ou de qualquer um!",
-            "19":"Covardes fazem isso e isso não é você!",
-            "20":"Você é melhor que isso!",
-            "21":"... ...",
-            "22":"Eu sempre vou te amar, não importa o que aconteça... não importa o que acontecer...",
-            "23":"você é meu filho, você é meu sangue... você é a melhor coisa da minha vida.",
-            "24":"Mas até você começar a acreditar em si mesmo, você não vai ter uma vida.",
-            "25":"... Não esqueça de visitar sua mãe."
+        "velho":{
+            "1":"Kami, seja bem-vindo a famosa caverna Shi no Dokotsu!",
+            "2":"Essa caverna lendaria foi o lugar de uma das maiores guerras envolvendo os gatos samurais",
+            "3":"Ela se tornou realmente um campo de batalha, e milhares de gatos samurais foram perdidos aqui",
+            "4":"A sua escuridão pode ser desesperadora, mas imagino que tenha encontrado uma tocha."
+        },
+        "Kami":{
+            "0":"Sensei, que bom te encontrar aqui. Onde estamos agora? Está muito escuro!",
+            "5":"Sim Sensei, tinha uma bem na entrada de onde o Totem me deixou.",
+            "6":"Mas ainda assim, não gosto do sentimento que este lugar me trás.",
+            "7":"Quero sair daqui o mais rapido possivel!"
         }
     }
 }

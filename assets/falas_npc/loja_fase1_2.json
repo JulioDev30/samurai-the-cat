@@ -1,0 +1,29 @@
+{
+    "sprite":{
+        "velho":{
+            "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "jovem":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "velho":{
+            "0":"Olá jovem Kami! Você já teria vindo nessa floresta antes?",
+            "2":"Aqui é a lendaria floresta dos Bytes!",
+            "3":"Tome cuidado por onde anda, os esguios bytes estão escondidos pela floresta",
+            "4":"Aguardando pelo momento perfeito de pegar você desprevenido",
+            "5":"Mas não se preocupe! Eu e meus itens estamos aqui para lhe ajudar"
+        },
+        "Kami":{
+            "1":"Na verdade não, velho. O que é esse lugar?",
+            "6":"Ha, valeu velho! Esses bytes asquerosos irão encontrar a furia de minha espada"
+        }
+    }
+}
