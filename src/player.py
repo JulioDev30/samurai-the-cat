@@ -62,6 +62,11 @@ class Player:
         self.pode_dash_ar = True
         self.rastros_dash = []
 
+        # Configuração de knockback
+        self.knockback_vel_x = 0.0
+        self.knockback_timer = 0.0
+        self.knockback_duracao = 0.22
+
         self.scale = 0.7
 
         # Upgrades do Templo
@@ -171,12 +176,24 @@ class Player:
         self.dash_timer = 0.0
         self.pode_dash_ar = True
         self.rastros_dash.clear()
+        self.knockback_vel_x = 0.0
+        self.knockback_timer = 0.0
         self.no_chao = False
         self.pulos_restantes = self.pulos_restantes_max
         self.na_escada = False
         self.dano_void_acumulado = 0.0
         self.estado = PlayerStates.IDLE
         self.image_rect = spritesheet.align_image_to_collision(self.sprite, self.rect, self.anchor)
+
+    def aplicar_knockback(self, forca_x: float, forca_y: float = -220.0, duracao: float = 0.22):
+        if not self.vivo:
+            return
+        self.knockback_vel_x = float(forca_x)
+        self.knockback_duracao = max(float(duracao), 0.01)
+        self.knockback_timer = self.knockback_duracao
+        self.vel_y = min(self.vel_y, float(forca_y))
+        self.no_chao = False
+        self.na_escada = False
 
     def equipar_anel(self, tipo_anel: str):
         from coletaveis.aneis import CATALOGO_ANEIS
@@ -263,6 +280,8 @@ class Player:
         self.na_escada = False
         self.dando_dash = False
         self.rastros_dash.clear()
+        self.knockback_vel_x = 0.0
+        self.knockback_timer = 0.0
         self.invencivel = False
         self.timer_invencivel = 0.0
         self.sword.atk = False
@@ -339,6 +358,8 @@ class Player:
         self.dash_cooldown_timer = self.dash_cooldown
         self.dash_dir = self.last_dir_x if self.last_dir_x != 0 else 1
         self.na_escada = False
+        self.knockback_vel_x = 0.0
+        self.knockback_timer = 0.0
 
         if not self.no_chao:
             self.pode_dash_ar = False
@@ -445,6 +466,13 @@ class Player:
         descendo = controle_pressionando(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
 
         self.vel_x = dir_x * self.velocidade
+
+        if self.knockback_timer > 0.0:
+            fator_kb = self.knockback_timer / self.knockback_duracao
+            self.vel_x += self.knockback_vel_x * fator_kb
+            self.knockback_timer = max(0.0, self.knockback_timer - dt)
+            if self.knockback_timer <= 0.0:
+                self.knockback_vel_x = 0.0
 
         if dir_x != 0 and not self.dando_dash:
             self.last_dir_x = dir_x
@@ -586,6 +614,8 @@ class Player:
                 elif self.vel_x < 0:
                     self.rect.left = tile_rect.right
                 self.pos_x = float(self.rect.x)
+                self.knockback_vel_x = 0.0
+                self.knockback_timer = 0.0
                 if self.dando_dash:
                     self.dando_dash = False
 
