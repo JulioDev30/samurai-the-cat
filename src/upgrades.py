@@ -12,8 +12,8 @@ CATALOGO_UPGRADES: dict[str, dict] = {
         "nivel_max": 5,
     },
     "ima": {
-        "nome": "Ímã de Maneki-Neko",
-        "descricao": "Atrai Maneki Nekos próximos automaticamente.",
+        "nome": "Ímã de Moedas",
+        "descricao": "Atrai moedas próximas automaticamente.",
         "preco_base": 1,
         "incremento_preco": 10,
         "nivel_max": 3,
