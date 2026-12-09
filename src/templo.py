@@ -129,6 +129,7 @@ class MenuTemplo:
         self.cor_feedback = (255, 230, 120)
         self.timer_feedback = 0.0
         self.rects_itens: list[pygame.Rect] = []
+        self.on_compra_sucesso = None
 
         self.fonte_titulo = _carregar_fonte_templo(24)
         self.fonte_item = _carregar_fonte_templo(17)
@@ -202,8 +203,11 @@ class MenuTemplo:
         self.cor_feedback = (120, 245, 140) if sucesso else (255, 110, 110)
         self.timer_feedback = 2.2
 
-        if sucesso and sfx is not None and hasattr(sfx, "tocar_moeda"):
-            sfx.tocar_moeda()
+        if sucesso:
+            if sfx is not None and hasattr(sfx, "tocar_moeda"):
+                sfx.tocar_moeda()
+            if callable(self.on_compra_sucesso):
+                self.on_compra_sucesso()
 
     def desenhar(self, tela: pygame.Surface, jogador):
         if not self.ativo or jogador is None:

@@ -18,6 +18,7 @@ import telas
 
 from coletaveis.aneis import Anel
 
+
 def _shader_desativado_na_sala(scene: Scene) -> bool:
     if mapa.fase != 1 or scene.jogador is None:
         return False
@@ -45,6 +46,7 @@ def _shader_desativado_na_sala(scene: Scene) -> bool:
 
     return False
 
+
 def _criar_stats_padrao() -> dict:
     return {
         "runs_jogadas": 0,
@@ -52,11 +54,38 @@ def _criar_stats_padrao() -> dict:
         "inimigos_mortos": 0,
         "moedas_coletadas": 0,
         "fases_cutscene_rodaram": set(),
+        "upgrades": {},
     }
+
+
+def _sincronizar_upgrades_jogador(scene: Scene, stats_save: dict):
+    jogador = scene.jogador
+    if jogador is not None and hasattr(jogador, "upgrades"):
+        jogador.upgrades.carregar_dados(stats_save.get("upgrades"), jogador)
+
+
+def _vincular_callback_templo(
+    scene: Scene,
+    gerenciador_saves: SaveLoadSystem,
+    slot_ativo: int,
+    stats_save: dict,
+):
+    menu_templo = getattr(scene, "menu_templo", None)
+    if menu_templo is not None and hasattr(menu_templo, "on_compra_sucesso"):
+        menu_templo.on_compra_sucesso = lambda: gerenciador_saves.salvar_slot(
+            slot_ativo, _capturar_estado_save(scene, stats_save)
+        )
 
 
 def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
     jogador = scene.jogador
+    if jogador is not None and hasattr(jogador, "upgrades"):
+        upgrades_exportados = jogador.upgrades.exportar_dados()
+        # Mantém os totens sincronizados caso algum tenha sido consumido durante a run
+        if "totens_imortalidade" in upgrades_exportados and hasattr(jogador, "totens_imortalidade"):
+            upgrades_exportados["totens_imortalidade"] = int(getattr(jogador, "totens_imortalidade", 0))
+        stats_save["upgrades"] = upgrades_exportados
+
     return {
         "fase": mapa.fase,
         "manekinekos": getattr(jogador, "manekinekos", 0) if jogador is not None else 0,
@@ -65,6 +94,7 @@ def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
         "inimigos_mortos": stats_save["inimigos_mortos"],
         "moedas_coletadas": stats_save["moedas_coletadas"],
         "fases_cutscene_rodaram": list(stats_save["fases_cutscene_rodaram"]),
+        "upgrades": dict(stats_save.get("upgrades", {})),
     }
 
 
@@ -80,11 +110,13 @@ def _aplicar_dados_persistentes(dados: dict | None, scene: Scene, stats_save: di
     stats_save["inimigos_mortos"] = int(dados.get("inimigos_mortos", 0))
     stats_save["moedas_coletadas"] = int(dados.get("moedas_coletadas", 0))
     stats_save["fases_cutscene_rodaram"] = set(dados.get("fases_cutscene_rodaram", []))
+    stats_save["upgrades"] = dict(dados.get("upgrades", {}))
 
     jogador = scene.jogador
     if jogador is not None:
         if "manekinekos" in dados and hasattr(jogador, "manekinekos"):
             jogador.manekinekos = dados["manekinekos"]
+        _sincronizar_upgrades_jogador(scene, stats_save)
 
 
 def _preparar_inicio_fase_zero(
@@ -168,6 +200,7 @@ def main():
     parallax, scene = _preparar_inicio_fase_zero(
         dados_save, stats_save, sfx=sfx
     )
+    _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
 
     rodando = True
     tempo = 0.0
@@ -263,6 +296,9 @@ def main():
                             parallax, scene = _preparar_inicio_fase_zero(
                                 dados_save, stats_save, sfx=sfx
                             )
+                            _vincular_callback_templo(
+                                scene, gerenciador_saves, slot_ativo, stats_save
+                            )
                             moedas_anteriores_run = (
                                 getattr(scene.jogador, "moedas", 0) if scene.jogador else 0
                             )
@@ -280,6 +316,8 @@ def main():
             salas = gerador.gerar()
             musica.atualizar(mapa.fase)
             scene = Scene(salas, sfx=sfx)
+            _sincronizar_upgrades_jogador(scene, stats_save)
+            _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
 
         if scene.morte:
@@ -298,6 +336,8 @@ def main():
 
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
                 scene.jogador.manekinekos = manekis_salvos
+            _sincronizar_upgrades_jogador(scene, stats_save)
+            _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
 
             moedas_anteriores_run = 0
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
@@ -327,6 +367,8 @@ def main():
 
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
                 scene.jogador.manekinekos = manekis_salvos
+            _sincronizar_upgrades_jogador(scene, stats_save)
+            _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
 
             moedas_anteriores_run = 0
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
@@ -386,6 +428,7 @@ def main():
 
     pygame.quit()
     sys.exit()
+
 
 if __name__ == "__main__":
     main()

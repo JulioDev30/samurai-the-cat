@@ -19,7 +19,7 @@ SPRITE_INIMIGO_PADRAO = "assets/sprites/sprites_inimigos/sprites_inimigo.png"
 CONFIG_INIMIGOS_FASE = {
     1: {
         "sprite": SPRITE_INIMIGO_PADRAO,
-        "vida": 10,
+        "vida": 50,
         "dano": 10,
         "atk_cooldown": 1.0,
         "anims":{
@@ -45,7 +45,7 @@ CONFIG_INIMIGOS_FASE = {
     },
     2: {
         "sprite": "assets/sprites/sprites_inimigos/sprites inimigos segunda fase.png",
-        "vida": 18,
+        "vida": 80,
         "dano": 20,
         "atk_cooldown": 1.5,
         "anims":{
@@ -71,7 +71,7 @@ CONFIG_INIMIGOS_FASE = {
     },
     3: {
         "sprite": "assets/sprites/sprites_inimigos/sprites byte fase 3 1.png",
-        "vida": 28,
+        "vida": 100,
         "dano": 30,
         "atk_cooldown": 0.70,
         "anims":{

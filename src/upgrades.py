@@ -109,6 +109,24 @@ class GerenciadorUpgrades:
 
         elif chave == "totens_imortalidade":
             jogador.totens_imortalidade = self.niveis["totens_imortalidade"]
+            
+    def exportar_dados(self) -> dict[str, int]:
+        return dict(self.niveis)
+
+    def carregar_dados(self, dados: dict | None, jogador):
+        for chave in self.niveis:
+            self.niveis[chave] = 0
+
+        if not isinstance(dados, dict):
+            return
+
+        for chave, nivel in dados.items():
+            if chave in self.niveis:
+                nivel_max = CATALOGO_UPGRADES[chave]["nivel_max"]
+                nivel_valido = max(0, min(int(nivel), nivel_max))
+                for _ in range(nivel_valido):
+                    self.niveis[chave] += 1
+                    self._aplicar_efeito(chave, jogador)
 
 
 class CorteRelampago:
