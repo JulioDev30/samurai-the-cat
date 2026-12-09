@@ -611,15 +611,12 @@ class Scene:
                 elif tipo_obj == "npc":
                     props = getattr(obj, "properties", None) or {}
                     arquivo_fala = props.get("arquivo") or props.get("fala")
+                    eh_lojista = (sala.tipo == TipoSala.LOJA and not arquivo_fala)
 
-                    if not arquivo_fala:
-                        if sala.tipo == TipoSala.LOJA:
-                            indice_loja = random.randint(1, 1)
-                            arquivo_fala = f"loja_fase{mapa.fase}_{indice_loja}.json"
-                        else:
-                            arquivo_fala = "tutorial_vila.json"
+                    if not arquivo_fala and not eh_lojista:
+                        arquivo_fala = "tutorial_vila.json"
 
-                    npc_obj = NPC(x_mundo, y_mundo, arquivo_fala)
+                    npc_obj = NPC(x_mundo, y_mundo, arquivo_fala, eh_lojista=eh_lojista)
                     npc_obj.scene = self
                     self.npcs.append(npc_obj)
 

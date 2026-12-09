@@ -15,6 +15,7 @@ from saves import SaveLoadSystem
 from scene import Scene
 from shaders import ShaderManager
 import telas
+from npc import exportar_estado_lojista, carregar_estado_lojista
 
 from coletaveis.aneis import Anel
 
@@ -64,17 +65,23 @@ def _sincronizar_upgrades_jogador(scene: Scene, stats_save: dict):
         jogador.upgrades.carregar_dados(stats_save.get("upgrades"), jogador)
 
 
-def _vincular_callback_templo(
+def _vincular_callbacks_save(
     scene: Scene,
     gerenciador_saves: SaveLoadSystem,
     slot_ativo: int,
     stats_save: dict,
 ):
+    salvar_agora = lambda: gerenciador_saves.salvar_slot(
+        slot_ativo, _capturar_estado_save(scene, stats_save)
+    )
+
     menu_templo = getattr(scene, "menu_templo", None)
     if menu_templo is not None and hasattr(menu_templo, "on_compra_sucesso"):
-        menu_templo.on_compra_sucesso = lambda: gerenciador_saves.salvar_slot(
-            slot_ativo, _capturar_estado_save(scene, stats_save)
-        )
+        menu_templo.on_compra_sucesso = salvar_agora
+
+    for npc_obj in getattr(scene, "npcs", []):
+        if getattr(npc_obj, "eh_lojista", False):
+            npc_obj.on_dialogo_lojista = salvar_agora
 
 
 def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
@@ -95,12 +102,14 @@ def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
         "moedas_coletadas": stats_save["moedas_coletadas"],
         "fases_cutscene_rodaram": list(stats_save["fases_cutscene_rodaram"]),
         "upgrades": dict(stats_save.get("upgrades", {})),
+        "estado_lojista": exportar_estado_lojista(),
     }
 
 
 def _aplicar_dados_persistentes(dados: dict | None, scene: Scene, stats_save: dict):
     stats_save.clear()
     stats_save.update(_criar_stats_padrao())
+    carregar_estado_lojista(dados.get("estado_lojista") if isinstance(dados, dict) else None)
 
     if not isinstance(dados, dict):
         return
@@ -200,7 +209,7 @@ def main():
     parallax, scene = _preparar_inicio_fase_zero(
         dados_save, stats_save, sfx=sfx
     )
-    _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
+    _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
 
     rodando = True
     tempo = 0.0
@@ -241,6 +250,7 @@ def main():
             parallax = ParallaxBackground(fase_inicial=mapa.fase)
             carregamento_rodou_na_fase.discard(mapa.fase)
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
+            _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
             gerenciador_saves.salvar_slot(
                 slot_ativo, _capturar_estado_save(scene, stats_save)
             )
@@ -296,7 +306,7 @@ def main():
                             parallax, scene = _preparar_inicio_fase_zero(
                                 dados_save, stats_save, sfx=sfx
                             )
-                            _vincular_callback_templo(
+                            _vincular_callbacks_save(
                                 scene, gerenciador_saves, slot_ativo, stats_save
                             )
                             moedas_anteriores_run = (
@@ -317,7 +327,7 @@ def main():
             musica.atualizar(mapa.fase)
             scene = Scene(salas, sfx=sfx)
             _sincronizar_upgrades_jogador(scene, stats_save)
-            _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
+            _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
 
         if scene.morte:
@@ -337,7 +347,7 @@ def main():
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
                 scene.jogador.manekinekos = manekis_salvos
             _sincronizar_upgrades_jogador(scene, stats_save)
-            _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
+            _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
 
             moedas_anteriores_run = 0
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
@@ -368,7 +378,7 @@ def main():
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
                 scene.jogador.manekinekos = manekis_salvos
             _sincronizar_upgrades_jogador(scene, stats_save)
-            _vincular_callback_templo(scene, gerenciador_saves, slot_ativo, stats_save)
+            _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
 
             moedas_anteriores_run = 0
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
