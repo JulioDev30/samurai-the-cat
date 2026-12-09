@@ -135,7 +135,7 @@ class CorteRelampago:
     def __init__(self, jogador, nivel: int = 1):
         self.jogador = jogador
         self.nivel = nivel
-        self.dano = 20 + (nivel - 1) * 12
+        self.dano = 50 + (nivel - 1) * 12
         self.ativo = True
         self.atingidos: set[int] = set()
 
@@ -225,5 +225,10 @@ class CorteRelampago:
         for faisca in self.faiscas:
             fx = int(faisca["x"] - cam_x)
             fy = int(faisca["y"] - cam_y)
-            cor = (255, 165, 40) if faisca["vida"] > 0.08 else (235, 90, 15)
+            if faisca["vida"] > 0.14:
+                cor = (255, 255, 255)  # Brilho inicial branco
+            elif faisca["vida"] > 0.07:
+                cor = (45, 225, 255)   # Ciano elétrico
+            else:
+                cor = (0, 115, 255)    # Azul royal ao dissipar
             pygame.draw.rect(tela, cor, (fx, fy, faisca["tam"], faisca["tam"]))
