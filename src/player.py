@@ -280,6 +280,9 @@ class Player:
         if not self.no_chao:
             self.pode_dash_ar = False
 
+        if self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_dash()
+
         self.dash_eletrico_ativo = False
         if self.ataque_relampago_nivel > 0 and self.cooldown_relampago <= 0.0:
             from upgrades import CorteRelampago
