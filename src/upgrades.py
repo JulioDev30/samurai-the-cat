@@ -109,7 +109,7 @@ class GerenciadorUpgrades:
 
         elif chave == "totens_imortalidade":
             jogador.totens_imortalidade = self.niveis["totens_imortalidade"]
-            
+
     def exportar_dados(self) -> dict[str, int]:
         return dict(self.niveis)
 

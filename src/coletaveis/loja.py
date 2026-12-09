@@ -34,7 +34,7 @@ def dash_duplo(jogador):  # É SÓ UM MOCK, CONSERTAR DEPOIS DO MERGE
 
 
 def restaurar_vida_extra(jogador):  # TAMBÉM É MOCK
-    jogador.vidas_restantes += 1
+    jogador.totens_imortalidade += 1
 
 
 def aumentar_velocidade(jogador):
