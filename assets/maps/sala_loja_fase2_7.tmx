@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="47">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="51">
  <properties>
   <property name="in" value="S"/>
  </properties>
@@ -43,13 +43,13 @@
    <capsule/>
   </object>
   <object id="36" name="inimigo" type="enemy" x="217.774" y="585.13"/>
-  <object id="41" name="lojista" type="npc" x="1206.87" y="163.349"/>
-  <object id="42" name="item" type="item" x="1132.98" y="164.583"/>
-  <object id="43" name="item" type="item" x="1069" y="165.121"/>
-  <object id="44" name="item" type="item" x="1006.05" y="165.552"/>
   <object id="46" name="moeda" type="coletavel" x="288.262" y="288.262">
    <capsule/>
   </object>
+  <object id="47" name="lojista" type="npc" x="1209.96" y="211.7"/>
+  <object id="48" name="item" type="item" x="946.28" y="111.957"/>
+  <object id="49" name="item" type="item" x="1034.46" y="115.178"/>
+  <object id="50" name="item" type="item" x="1134.5" y="116.73"/>
  </objectgroup>
  <layer id="1" name="Camada de Blocos 2" width="42" height="20">
   <data encoding="csv">
