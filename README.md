@@ -19,19 +19,19 @@
 
 ## Sumário
 
-- [Sobre o Jogo](#-sobre-o-jogo)
-- [Requisitos da Disciplina](#-requisitos-da-disciplina)
-- [Capturas de Tela](#-capturas-de-tela)
-- [Mundo, Fases e Geração Procedural](#-mundo-fases-e-geração-procedural)
-- [Sistemas de Jogo](#-sistemas-de-jogo)
-- [Controles e Modo Desenvolvedor](#-controles-e-modo-desenvolvedor)
-- [Instalação e Execução](#-instalação-e-execução)
-- [Tecnologias e Recursos Técnicos](#-tecnologias-e-recursos-técnicos)
-- [Arquitetura do Projeto](#-arquitetura-do-projeto)
-- [Conceitos de IP e POO Aplicados](#-conceitos-de-ip-e-poo-aplicados)
-- [Equipe e Organização](#-equipe-e-organização)
-- [Desafios, Erros e Lições Aprendidas](#-desafios-erros-e-lições-aprendidas)
-- [Créditos](#-créditos)
+- [Sobre o Jogo](#sobre-o-jogo)
+- [Requisitos da Disciplina](#requisitos-da-disciplina)
+- [Capturas de Tela](#capturas-de-tela)
+- [Mundo, Fases e Geração Procedural](#mundo-fases-e-geração-procedural)
+- [Sistemas de Jogo](#sistemas-de-jogo)
+- [Controles e Modo Desenvolvedor](#controles-e-modo-desenvolvedor)
+- [Instalação e Execução](#instalação-e-execução)
+- [Tecnologias e Recursos Técnicos](#tecnologias-e-recursos-técnicos)
+- [Arquitetura do Projeto](#arquitetura-do-projeto)
+- [Conceitos de IP e POO Aplicados](#conceitos-de-ip-e-poo-aplicados)
+- [Equipe e Organização](#equipe-e-organização)
+- [Desafios, Erros e Lições Aprendidas](#desafios-erros-e-lições-aprendidas)
+- [Créditos](#créditos)
 
 ---
 
@@ -62,7 +62,7 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 | Fase 0 — Vila Miyamoto |
 | :---: |
-| ![Vila Miyamoto](assets/screenshots/vila%20.jpg) |
+| ![Vila Miyamoto](assets/screenshots/vila.jpg) |
 
 | Templo de Melhorias |
 | :---: |
@@ -70,21 +70,21 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 | Fase 1 — Floresta |
 | :---: |
-| ![Fase 1 - Floresta](assets/screenshots/fase%201.jpg) |
+| ![Fase 1 - Floresta](assets/screenshots/fase_1.jpg) |
 
 | Fase 2 — A Caverna |
 | :---: |
-| ![Fase 2 - Caverna](assets/screenshots/fase%202.jpg) |
+| ![Fase 2 - Caverna](assets/screenshots/fase_2.jpg) |
 
 | Fase 3 — O Império |
 | :---: |
-| ![Fase 3 - Império](assets/screenshots/fase%203.jpeg) |
+| ![Fase 3 - Império](assets/screenshots/fase3.jpeg) |
 
 <div align="center">
 
-| Fase 4 — Boss Fight (Junior-Kun) |
+| Fase 4 — Boss Fight (Junior-Chan) |
 | :---: |
-| ![Boss Fight - Junior-Chan](assets/screenshots/boss.jpg) |
+| ![Boss Fight - Junior-Chan]([CAMINHO_BOSS.png]) |
 
 </div>
 
