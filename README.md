@@ -413,11 +413,11 @@ scene.jogador.moedas += n_moedas
 
 | Nome | Login CIn | GitHub | Principais Contribuições |
 | :--- | :---: | :---: | :--- |
-| `Júlio Daniel S. Carmo` | `jdsc3` | `[@usuario](https://github.com/JulioDev30)` | Movimentação básica e colisões, criação de todas as animações, combate básico, sistema de portais, Modo Dev e gerência do GitHub. |
-| `Leandro Isaias B. Silva` | `libs` | `[@usuario](https://github.com/LeoX09)` | Movimentação e combate avançados, configurações do jogo (som, menu e botões), sistema de partículas, trilha e efeitos sonoros. |
-| `Pedro Vilaça Q. Magalhães` | `pvqm` | `[@usuario](https://github.com/pepkizin)` | Criação de todos os mapas, geração procedural de mapas, implementação geral de shaders, objetos no mapa, sistema de salvamento e cutscenes. |
-| `Rafael Galvão F. V. Melo` | `rgfvm` | `[@usuario](https://github.com/rafaellgalv)` | Criação de todos os sprites, tilesets, cenários e elementos gráficos, coletáveis e itens do comerciante (código e interações), HUD, anéis e modificadores de jogo. |
-| `Vinícius Mahon O. Almeida` | `vmoa2` | `[@usuario](https://github.com/usuario)` | Inteligência e interações dos inimigos, criação da *boss fight* (Junior-Chan), NPCs e suas interações, e criação do README. |
+| `Júlio Daniel S. Carmo` | `jdsc3` | [@JulioDev30](https://github.com/JulioDev30) | Movimentação básica e colisões, criação de todas as animações, combate básico, sistema de portais, Modo Dev e gerência do GitHub. |
+| `Leandro Isaias B. Silva` | `libs` | [@LeoX09](https://github.com/LeoX09) | Movimentação e combate avançados, configurações do jogo (som, menu e botões), sistema de partículas, trilha e efeitos sonoros. |
+| `Pedro Vilaça Q. Magalhães` | `pvqm` | [@pepkizin](https://github.com/pepkizin) | Criação de todos os mapas, geração procedural de mapas, implementação geral de shaders, objetos no mapa, sistema de salvamento e cutscenes. |
+| `Rafael Galvão F. V. Melo` | `rgfvm` | [@rafaellgalv](https://github.com/rafaellgalv) | Criação de todos os sprites, tilesets, cenários e elementos gráficos, coletáveis e itens do comerciante (código e interações), HUD, anéis e modificadores de jogo. |
+| `Vinícius Mahon O. Almeida` | `vmoa2` | [@vinicius-mahon](https://github.com/vinicius-mahon) | Inteligência e interações dos inimigos, criação da *boss fight* (Junior-Chan), NPCs e suas interações, e criação do README. |
 
 ### Fluxo de Trabalho da Equipe
 
