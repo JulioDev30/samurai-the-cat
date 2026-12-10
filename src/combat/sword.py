@@ -10,7 +10,7 @@ class Sword(Melee):
     def __init__(self, owner, x, y, largura, altura, duracao):
         super().__init__(x, y, largura, altura, duracao)
         self.owner = owner
-        self.dano_base = 25
+        self.dano_base = 20
         dano_jogador = getattr(owner, "dano", 10)
         self.damage = {
             "Player": dano_jogador,  # Dano causado ao jogador (dinâmico por fase quando owner é Enemy)
@@ -30,8 +30,9 @@ class Sword(Melee):
         if self.owner is None:
             return self.dano_base
         bonus_base = getattr(self.owner, "bonus dano", 0)
+        bonus_upgrade = getattr(self.owner, "bonus_dano_upgrade", 0)
         dano_com_anel = calcular_dano_critico(getattr(self.owner, "aneis", []), self.dano_base)
-        return self.dano_base + bonus_base + dano_com_anel
+        return self.dano_base + bonus_base + bonus_upgrade + dano_com_anel
 
     def Atk(self):
         if not self.atk:

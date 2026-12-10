@@ -119,11 +119,11 @@ class GerenciadorUpgrades:
             jogador.totens_imortalidade = self.niveis["totens_imortalidade"]
 
         elif chave == "mais_dano":
+            jogador.bonus_dano_upgrade = nivel * 5
             if hasattr(jogador, "dano"):
                 jogador.dano += 5
-            if hasattr(jogador, "sword") and hasattr(jogador.sword, "damege"):
-                for alvo in jogador.sword.damage:
-                    jogador.sword.damage[alvo] += 5
+            if hasattr(jogador, "sword") and isinstance(getattr(jogador.sword, "damage", None), dict):
+                jogador.sword.damage["Boss"] = 20 + nivel * 5
 
     def exportar_dados(self) -> dict[str, int]:
         return dict(self.niveis)

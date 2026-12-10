@@ -708,13 +708,3 @@ def obter_cutscene_boss_vitoria(primeira_vez: bool = True) -> Cutscene:
             PassoCutscene(tipo="fala", arquivo_fala=arquivo),
         ],
     )
-
-
-def obter_cutscene_boss_vitoria() -> Cutscene:
-    return Cutscene(
-            "Boss vitoria",
-                        [
-                        PassoCutscene(tipo="esperar", duracao=1.0),
-                        PassoCutscene(tipo="fala", arquivo_fala="cutscene_boss_vitoria.json"),
-                        ]  
-                    )
