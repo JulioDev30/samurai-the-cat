@@ -34,10 +34,10 @@ CATALOGO_UPGRADES: dict[str, dict] = {
     },
     "totens_imortalidade": {
         "nome": "Totem da Imortalidade",
-        "descricao": "Evita a morte uma vez, restaurando 30% da vida.",
+        "descricao": "Evita a morte 1x por nível em cada run (restaura 30% HP).",
         "preco_base": 10,
         "incremento_preco": 10,
-        "nivel_max": 3,  # Máximo de totens carregados simultaneamente
+        "nivel_max": 3,
     },
     "mais_dano": {
         "nome": "Pedra de Amolar",

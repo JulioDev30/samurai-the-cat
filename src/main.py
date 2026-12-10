@@ -1,7 +1,12 @@
 import sys
-import pygame
 import os
 import re
+
+# evita erros de caminho no execultavel
+if getattr(sys, "frozen", False):
+    os.chdir(sys._MEIPASS)#type: ignore
+
+import pygame
 from sala import TipoSala
 
 import mapa
@@ -94,7 +99,7 @@ def _vincular_callbacks_save(
         stats_save["cutscenes_boss_vistas"].add(chave)
         salvar_agora()
 
-    scene.on_cutscene_boss_vista = _ao_ver_cutscene_boss
+    scene.on_cutscene_boss_vista = _ao_ver_cutscene_boss#type: ignore
 
     menu_templo = getattr(scene, "menu_templo", None)
     if menu_templo is not None and hasattr(menu_templo, "on_compra_sucesso"):
@@ -196,7 +201,10 @@ def main():
     shader = ShaderManager(LARGURA_TELA, ALTURA_TELA)
     clock = pygame.time.Clock()
 
-    gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
+    save_folder = "saves"
+    if getattr(sys, "frozen", False):
+        save_folder = os.path.join(os.path.dirname(sys.executable), save_folder)
+    gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder=save_folder)
     config_salva = gerenciador_saves.carregar_config()
 
     vol_mestre = 1.0
@@ -207,7 +215,7 @@ def main():
         if "controles" in config_salva:
             for acao, binding in config_salva["controles"].items():
                 if acao in CONTROLES and isinstance(binding, (tuple, int)):
-                    CONTROLES[acao] = binding
+                    CONTROLES[acao] = binding#type: ignore
 
         audio_salvo = config_salva.get("audio")
         if isinstance(audio_salvo, dict):

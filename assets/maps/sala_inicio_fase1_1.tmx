@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="14">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="42" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="15">
  <properties>
   <property name="out" value="L"/>
  </properties>
@@ -73,6 +73,7 @@
   <object id="13" name="moeda" type="coletavel" x="780.128" y="295.777">
    <capsule/>
   </object>
+  <object id="14" name="maneki" type="coletavel" x="641.17" y="319.46"/>
  </objectgroup>
  <layer id="5" name="Camada de Blocos 4" width="42" height="20">
   <data encoding="csv">
