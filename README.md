@@ -1,6 +1,5 @@
 <div align="center">
 
-<!-- Substitua o caminho abaixo pela arte/banner da tela inicial -->
 <img src="assets/screenshots/tela inicial.jpg" alt="Meowsashi Miyamoto: O Caminho da Espada" width="100%"/>
 
 # Meowsashi Miyamoto: O Caminho da Espada
@@ -92,7 +91,7 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 ### Geração Procedural de Mapas
 
-Um dos grandes destaques técnicos do projeto é o seu **sistema de geração procedural**. O jogo conta com um acervo autoral de **mais de 120 mapas** construídos no formato `.tmx`, combinados dinamicamente a cada nova *run* juntamente com o posicionamento randomizado de inimigos, armadilhas, baús e salas especiais. O resultado é uma progressão única em cada tentativa, acompanhada por um sistema de descoberta de salas integrado ao minimapa.
+Um dos destaques do projeto é o seu **sistema de geração procedural**. O gerador combina mais de 170 salas .tmx a cada tentativa, sorteando inimigos, baús e armadilhas. O resultado é uma progressão única em cada tentativa, acompanhada pelo sistema de descoberta de salas do minimapa.
 
 ### Regiões do Jogo
 
@@ -134,6 +133,7 @@ Antes de iniciar uma nova *run*, o jogador pode investir seus **Maneki-Nekos** n
 | Melhoria | Efeito | Limite |
 | :--- | :--- | :---: |
 | **Vigor Samurai** | Aumenta a vida máxima em **+20 HP** por nível. | Nível 5 |
+| **Pedra de Amolar** | Aumenta o dano máximo em **+5 DMG** por nível. | Nível 5 |
 | **Ímã de Moedas** | Atrai moedas próximas automaticamente, expandindo o raio de alcance a cada nível. | Nível 5 |
 | **Lâmina Carmesim** | Recupera vida ao golpear inimigos, aumentando a porcentagem de cura a cada nível. | Nível 5 |
 | **Corte Relâmpago** | Adiciona um ataque especial ativado ao usar o *dash* (quando fora de recarga), causando o dobro do dano base; níveis adicionais elevam o multiplicador e reduzem o *cooldown*. | Nível 5 |
@@ -192,7 +192,7 @@ Para inspecionar **hitboxes, tiles especiais, HP, atalhos internos e dados de de
 1. **Clone o repositório e entre na pasta do projeto:**
 
 ```bash
-git clone [LINK_DO_REPOSITORIO_NO_GITHUB]
+git clone https://github.com/JulioDev30/samurai-the-cat
 cd samurai-the-cat
 ```
 
@@ -230,7 +230,7 @@ pip install -r requirements.txt
 | :--- | :--- |
 | **Python** | Linguagem única utilizada em toda a lógica, física, IA, geração procedural e interface. |
 | **Pygame** | Motor 2D responsável pelo *game loop*, entrada de teclado/mouse, áudio, renderização de sprites e colisões. |
-| **PyTMX** | Carregamento e interpretação dos mais de 120 mapas `.tmx`, tilesets, camadas especiais e pontos de spawn. |
+| **PyTMX** | Carregamento e interpretação dos mais de 170 mapas `.tmx`, tilesets, camadas especiais e pontos de spawn. |
 | **ModernGL (Shaders)** | Pós-processamento e ambientação visual: iluminação natural nas Fases 0 e 1, iluminação dinâmica vinculada à tocha na Fase 2 e efeito de sinuosidade/calor na Fase 3. |
 | **Sistema de Partículas (`math`)** | Efeitos visuais feitos em Python puro com funções trigonométricas (`sin` e `cos`) para sangue, faíscas de espada, movimentação de lava, pulos e compras. |
 | **Pickle (`.pkl`) e JSON (`.json`)** | Persistência do progresso do jogador (saves em `.pkl` via `saves.py`) e armazenamento estruturado das falas de NPCs e cutscenes em `.json` via `lJson.py`. |
@@ -264,7 +264,8 @@ samurai-the-cat/
 │   ├── shaders.py             # Pipeline gráfico em ModernGL
 │   ├── particulas.py          # Sistema trigonométrico de partículas
 │   ├── hud.py / telas.py      # Interface, menus, configurações e Modo Dev
-│   ├── barra_vida_boss.py     # Classe para controle e configuração da hud e interação na boss fight.
+│   ├── upgrades.py            # Controle e gestão do sistema de melhorias permanentes no templo da vila
+│   ├── barra_vida_boss.py     # Classe para controle e configuração da hud e interação na boss fight
 │   ├── audio.py               # Controle de trilha sonora e SFX
 │   ├── saves.py / lJson.py    # Persistência em .pkl e leitura de diálogos em .json
 │   └── config.py / drops.py / npc.py / dialogo.py / cutscene.py / spawn.py / subtitle.py / button.py
@@ -413,11 +414,11 @@ scene.jogador.moedas += n_moedas
 
 | Nome | Login CIn | GitHub | Principais Contribuições |
 | :--- | :---: | :---: | :--- |
-| `Júlio Daniel S. Carmo` | `jdsc3` | [@JulioDev30](https://github.com/JulioDev30) | Movimentação básica e colisões, criação de todas as animações, combate básico, sistema de portais, Modo Dev e gerência do GitHub. |
-| `Leandro Isaias B. Silva` | `libs` | [@LeoX09](https://github.com/LeoX09) | Movimentação e combate avançados, configurações do jogo (som, menu e botões), sistema de partículas, trilha e efeitos sonoros. |
-| `Pedro Vilaça Q. Magalhães` | `pvqm` | [@pepkizin](https://github.com/pepkizin) | Criação de todos os mapas, geração procedural de mapas, implementação geral de shaders, objetos no mapa, sistema de salvamento e cutscenes. |
-| `Rafael Galvão F. V. Melo` | `rgfvm` | [@rafaellgalv](https://github.com/rafaellgalv) | Criação de todos os sprites, tilesets, cenários e elementos gráficos, coletáveis e itens do comerciante (código e interações), HUD, anéis e modificadores de jogo. |
-| `Vinícius Mahon O. Almeida` | `vmoa2` | [@vinicius-mahon](https://github.com/vinicius-mahon) | Inteligência e interações dos inimigos, criação da *boss fight* (Junior-Chan), NPCs e suas interações, e criação do README. |
+| Julio Daniel S. Carmo | `jdsc3` | [@JulioDev30](https://github.com/JulioDev30) | Movimentação básica e colisões, criação de todas as animações, combate básico, sistema de portais, Modo Dev e gerência do GitHub. |
+| Leandro Isaias B. Silva | `libs` | [@LeoX09](https://github.com/LeoX09) | Movimentação e combate avançados, configurações do jogo (som, menu e botões), sistema de partículas, trilha e efeitos sonoros. |
+| Pedro Vilaça Q. Magalhães | `pvqm` | [@pepkizin](https://github.com/pepkizin) | Criação de todos os mapas, geração procedural de mapas, implementação geral de shaders, objetos no mapa, sistema de salvamento e cutscenes. |
+| Rafael Galvão F. V. Melo | `rgfvm` | [@rafaellgalv](https://github.com/rafaellgalv) | Criação de todos os sprites, tilesets, cenários e elementos gráficos, coletáveis e itens do comerciante (código e interações), HUD, anéis e modificadores de jogo. |
+| Vinícius Mahon O. Almeida | `vmoa2` | [@vinicius-mahon](https://github.com/vinicius-mahon) | Inteligência e interações dos inimigos, criação da *boss fight* (Junior-Chan), NPCs e suas interações, e criação do README. |
 
 ### Fluxo de Trabalho da Equipe
 
