@@ -19,19 +19,19 @@
 
 ## Sumário
 
-- [Sobre o Jogo](#-sobre-o-jogo)
-- [Requisitos da Disciplina](#-requisitos-da-disciplina)
-- [Capturas de Tela](#-capturas-de-tela)
-- [Mundo, Fases e Geração Procedural](#-mundo-fases-e-geração-procedural)
-- [Sistemas de Jogo](#-sistemas-de-jogo)
-- [Controles e Modo Desenvolvedor](#-controles-e-modo-desenvolvedor)
-- [Instalação e Execução](#-instalação-e-execução)
-- [Tecnologias e Recursos Técnicos](#-tecnologias-e-recursos-técnicos)
-- [Arquitetura do Projeto](#-arquitetura-do-projeto)
-- [Conceitos de IP e POO Aplicados](#-conceitos-de-ip-e-poo-aplicados)
-- [Equipe e Organização](#-equipe-e-organização)
-- [Desafios, Erros e Lições Aprendidas](#-desafios-erros-e-lições-aprendidas)
-- [Créditos](#-créditos)
+- [Sobre o Jogo](#sobre-o-jogo)
+- [Requisitos da Disciplina](#requisitos-da-disciplina)
+- [Capturas de Tela](#capturas-de-tela)
+- [Mundo, Fases e Geração Procedural](#mundo-fases-e-geração-procedural)
+- [Sistemas de Jogo](#sistemas-de-jogo)
+- [Controles e Modo Desenvolvedor](#controles-e-modo-desenvolvedor)
+- [Instalação e Execução](#instalação-e-execução)
+- [Tecnologias e Recursos Técnicos](#tecnologias-e-recursos-técnicos)
+- [Arquitetura do Projeto](#arquitetura-do-projeto)
+- [Conceitos de IP e POO Aplicados](#conceitos-de-ip-e-poo-aplicados)
+- [Equipe e Organização](#equipe-e-organização)
+- [Desafios, Erros e Lições Aprendidas](#desafios-erros-e-lições-aprendidas)
+- [Créditos](#créditos)
 
 ---
 
@@ -82,7 +82,7 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 <div align="center">
 
-| Fase 4 — Boss Fight (Junior-Kun) |
+| Fase 4 — Boss Fight (Junior-Chan) |
 | :---: |
 | ![Boss Fight - Junior-Chan](assets/screenshots/boss.jpg) |
 
