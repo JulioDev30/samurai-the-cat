@@ -56,17 +56,29 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 > Substitua os caminhos abaixo pelas imagens armazenadas no repositório (ex.: `docs/screenshots/...`).
 
-| Menu Principal | Fase 0 — Vila Miyamoto |
-| :---: | :---: |
-| ![Menu Principal]([CAMINHO_MENU_PRINCIPAL.png]) | ![Vila Miyamoto]([CAMINHO_VILA.png]) |
+| Menu Principal |
+| :---: |
+| ![Menu Principal](assets/screenshots/menu.jpg) |
 
-| Templo de Melhorias | Fase 1 — Floresta |
-| :---: | :---: |
-| ![Templo]([CAMINHO_TEMPLO.png]) | ![Fase 1 - Floresta]([CAMINHO_FASE_1.png]) |
+| Fase 0 — Vila Miyamoto |
+| :---: |
+| ![Vila Miyamoto](assets/screenshots/vila.jpg) |
 
-| Fase 2 — A Caverna | Fase 3 — O Império |
-| :---: | :---: |
-| ![Fase 2 - Caverna]([CAMINHO_FASE_2.png]) | ![Fase 3 - Império]([CAMINHO_FASE_3.png]) |
+| Templo de Melhorias |
+| :---: |
+| ![Templo](assets/screenshots/templo.jpg) |
+
+| Fase 1 — Floresta |
+| :---: |
+| ![Fase 1 - Floresta](assets/screenshots/fase_1.jpg) |
+
+| Fase 2 — A Caverna |
+| :---: |
+| ![Fase 2 - Caverna](assets/screenshots/fase_2.jpg) |
+
+| Fase 3 — O Império |
+| :---: |
+| ![Fase 3 - Império](assets/screenshots/fase_3.jpeg) |
 
 <div align="center">
 

@@ -21,7 +21,7 @@ SPRITE_INIMIGO_PADRAO = "assets/sprites/sprites_inimigos/sprites_inimigo.png"
 CONFIG_INIMIGOS_FASE = {
     1: {
         "sprite": SPRITE_INIMIGO_PADRAO,
-        "vida": 50,
+        "vida": 60,
         "dano": 10,
         "atk_cooldown": 1.0,
         "anims":{

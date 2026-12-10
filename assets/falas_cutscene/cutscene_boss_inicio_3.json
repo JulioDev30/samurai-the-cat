@@ -1,0 +1,25 @@
+{
+    "sprite":{
+        "Junior-kun":{
+            "sprite_sheet":"assets/sprites/boss/Spritesheet boss 2.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "Junior-kun":{
+            "0":"Demorou filho, tanto tempo aqui te esperando",
+            "1":"Vamo ver se você ta mais forte agora"
+        },
+        "Apolinário-san":{
+            "2":"To me sentindo mais forte agora, você vai ver"
+        }
+    }
+}

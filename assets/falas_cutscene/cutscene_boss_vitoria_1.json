@@ -1,0 +1,33 @@
+{
+    "sprite":{
+        "Junior-kun":{
+            "sprite_sheet":"assets/sprites/boss/Spritesheet boss 2.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "Junior-kun":{
+            "0":"ARGH, O QUE??",
+            "1":"Não pode ser, como você conseguiu?",
+            "3":"Desculpa Polo, eu subestimei você. Você cresceu tanto",
+            "4":"Eu lembro o dia em que te encontrei. Você era uma criança tão teimosa e curiosa",
+            "5":"Sempre saindo pelos locais que eu não permitia na vila e querendo treinar comigo para ser um gato samurai",
+            "6":"Mas eu tinha tanto medo de você se machucar, esse fardo é tão grande",
+            "7":"Agora eu não tenho duvidas. Apolinário-san, eu aqui lhe declaro um novo Gato Samurai",
+            "9":"Pode ir Polo. Mas se precisar de um treino ou só uma conversa, eu sempre vou ta aqui. Tem um totem na sala da direita"
+        },
+        "Apolinário-san":{
+            "2":"EU puxei a você pai, eu não desisto",
+            "8":"Muito obrigado pai, você não sabe o que isso significa para mim",
+            "10":"Muito obrigado pai! até mais"
+        }
+    }
+}

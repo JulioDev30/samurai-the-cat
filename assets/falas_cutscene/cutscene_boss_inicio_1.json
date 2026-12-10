@@ -1,0 +1,33 @@
+{
+    "sprite":{
+        "Junior-kun":{
+            "sprite_sheet":"assets/sprites/boss/Spritesheet boss 2.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "Junior-kun":{
+            "0":"Bem-vindo, Apolinário! Eu estava esperando por você",
+            "2":"HA HA, Você não entendeu, Polo, eu sou o final da sua missão",
+            "4":"Eu sabia que o totem te traria para cá",
+            "5":"Eu estava ansioso para esse momento",
+            "7":"Ainda não passou o suficiente. Eu quem irei decidir se você está pronto ou não",
+            "8":"É o seu destino, e o totem sabe disso. Agora venha me enfrentar",
+            "9":"Se você ganhar, você é digno de se tornar um samurai. E se não, pode continuar tentando"
+        },
+        "Apolinário-san":{
+            "1":"Espera ai, pai? O que você ta fazendo aqui? Eu to no meio da minha missão",
+            "3":"O QUE!?",
+            "6":"Mas porque você, pai? você não confia em mim? Eu ja sou crescido agora, passei por tanta coisa",
+            "10":"Eu não vou perder para você, pai"
+        }
+    }
+}
