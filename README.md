@@ -72,9 +72,13 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 | :---: |
 | ![Fase 1 - Floresta](assets/screenshots/fase 1.jpg) |
 
-| Fase 2 — A Caverna | Fase 3 — O Império |
-| :---: | :---: |
-| ![Fase 2 - Caverna]([CAMINHO_FASE_2.png]) | ![Fase 3 - Império]([CAMINHO_FASE_3.png]) |
+| Fase 2 — A Caverna |
+| :---: |
+| ![Fase 2 - Caverna](assets/screenshots/fase 2.jpg) |
+
+| Fase 3 — O Império |
+| :---: |
+| ![Fase 3 - Império](assets/screenshots/fase 3.jpeg) |
 
 <div align="center">
 
