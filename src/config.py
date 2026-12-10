@@ -21,9 +21,6 @@ SALA_ALTURA_TILES = 20
 
 import pygame
 
-# Dicionário global com as teclas atuais do jogo
-import pygame
-
 # Cada controle é representado por (tipo, codigo):
 # ("teclado", pygame.K_...) ou ("mouse", numero_botao)
 CONTROLES = {
@@ -634,47 +631,90 @@ def obter_cutscene_carregamento(fase: int) -> Cutscene | None:
                     tipo="carregamento",
                     imagem="assets/sprites/cenários/cenario boss.jpg",  # ajuste o nome se necessário
                     duracao=2.0,
-                    texto_carregamento="Entrando no salão final",
+                    texto_carregamento="Entrando na... Praia?",
                 ),
             ],
         )
     return None
 
 
-def obter_cutscene_boss_inicio() -> Cutscene:
+import os
+import random
+
+PASTA_FALAS_CUTSCENE = "assets/falas_cutscene"
+
+
+def _escolher_arquivo_cutscene_boss(prefixo: str, primeira_vez: bool) -> str:
+    """
+    - Na primeira vez: prioriza `<prefixo>.json` ou `<prefixo>_1.json`.
+    - Nas vezes seguintes: sorteia aleatoriamente entre `<prefixo>_2.json` .. `<prefixo>_5.json`
+      que existirem em `assets/falas_cutscene`, fazendo fallback para qualquer arquivo
+      existente do mesmo prefixo (2..5 ou 1) caso algum ainda não exista.
+    """
+    candidatos_primeiro = [f"{prefixo}.json", f"{prefixo}_1.json"]
+    candidatos_extras = [f"{prefixo}_{i}.json" for i in range(2, 6)]
+
+    existentes_primeiro = [
+        arq for arq in candidatos_primeiro
+        if os.path.isfile(os.path.join(PASTA_FALAS_CUTSCENE, arq))
+    ]
+    existentes_extras = [
+        arq for arq in candidatos_extras
+        if os.path.isfile(os.path.join(PASTA_FALAS_CUTSCENE, arq))
+    ]
+
+    if primeira_vez:
+        if existentes_primeiro:
+            return existentes_primeiro[0]
+        if existentes_extras:
+            return random.choice(existentes_extras)
+        return f"{prefixo}.json"
+
+    if existentes_extras:
+        return random.choice(existentes_extras)
+    if existentes_primeiro:
+        return existentes_primeiro[0]
+    return f"{prefixo}.json"
+
+
+def obter_cutscene_boss_inicio(primeira_vez: bool = True) -> Cutscene:
+    arquivo = _escolher_arquivo_cutscene_boss("cutscene_boss_inicio", primeira_vez)
     return Cutscene(
-        "boss_inicio",
+        "Boss inicio",
         [
-            PassoCutscene(tipo="esperar", duracao=0.6),
-            _passo_fala_ou_fallback(
-                "cutscene_boss_inicio.json",
-                ("Junior-kun", "Você chegou longe, pequeno samurai... mas sua jornada termina aqui!"),
-            ),
+            PassoCutscene(tipo="esperar", duracao=1.0),
+            PassoCutscene(tipo="fala", arquivo_fala=arquivo),
         ],
     )
 
 
-def obter_cutscene_boss_derrota() -> Cutscene:
+def obter_cutscene_boss_derrota(primeira_vez: bool = True) -> Cutscene:
+    arquivo = _escolher_arquivo_cutscene_boss("cutscene_boss_derrota", primeira_vez)
     return Cutscene(
-        "boss_derrota",
+        "Boss derrota",
         [
-            PassoCutscene(tipo="esperar", duracao=0.5),
-            _passo_fala_ou_fallback(
-                "cutscene_boss_derrota.json",
-                ("Junior-kun", "Fraco demais... volte quando sua lâmina for digna deste salão."),
-            ),
+            PassoCutscene(tipo="esperar", duracao=1.0),
+            PassoCutscene(tipo="fala", arquivo_fala=arquivo),
+        ],
+    )
+
+
+def obter_cutscene_boss_vitoria(primeira_vez: bool = True) -> Cutscene:
+    arquivo = _escolher_arquivo_cutscene_boss("cutscene_boss_vitoria", primeira_vez)
+    return Cutscene(
+        "Boss vitoria",
+        [
+            PassoCutscene(tipo="esperar", duracao=1.0),
+            PassoCutscene(tipo="fala", arquivo_fala=arquivo),
         ],
     )
 
 
 def obter_cutscene_boss_vitoria() -> Cutscene:
     return Cutscene(
-        "boss_vitoria",
-        [
-            PassoCutscene(tipo="esperar", duracao=0.6),
-            _passo_fala_ou_fallback(
-                "cutscene_boss_vitoria.json",
-                ("Junior-kun", "Inacreditável... sua lâmina superou a minha. O caminho está livre, samurai."),
-            ),
-        ],
-    )
+            "Boss vitoria",
+                        [
+                        PassoCutscene(tipo="esperar", duracao=1.0),
+                        PassoCutscene(tipo="fala", arquivo_fala="cutscene_boss_vitoria.json"),
+                        ]  
+                    )

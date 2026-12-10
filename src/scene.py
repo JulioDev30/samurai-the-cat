@@ -56,6 +56,8 @@ class Scene:
         self.particulas = SistemaParticulas()
 
         self.cutscene_atual: Cutscene | None = None
+        self.cutscenes_boss_vistas: set[str] = set()
+        self.on_cutscene_boss_vista = None
 
         self.final = False
         self.morte = False
@@ -743,6 +745,15 @@ class Scene:
 
         return barreiras
 
+    def _registrar_cutscene_boss_vista(self, chave: str) -> bool:
+        """Retorna True se era a primeira vez e já marca como vista (disparando save)."""
+        primeira_vez = chave not in self.cutscenes_boss_vistas
+        if primeira_vez:
+            self.cutscenes_boss_vistas.add(chave)
+            if callable(self.on_cutscene_boss_vista):
+                self.on_cutscene_boss_vista(chave)
+        return primeira_vez
+
     def _atualizar_arena_boss(self):
         if mapa.fase != 4 or self.jogador is None:
             return
@@ -759,7 +770,11 @@ class Scene:
         if self.arena_boss_fechada and not self.jogador.vivo:
             if not getattr(self, "cutscene_derrota_boss_rodou", False):
                 self.cutscene_derrota_boss_rodou = True
-                self.iniciar_cutscene(obter_cutscene_boss_derrota(), permitir_morto=True)
+                primeira_vez = self._registrar_cutscene_boss_vista("boss_derrota")
+                self.iniciar_cutscene(
+                    obter_cutscene_boss_derrota(primeira_vez=primeira_vez),
+                    permitir_morto=True,
+                )
             if self.em_cutscene():
                 self.morte = False
             return
@@ -771,7 +786,10 @@ class Scene:
                 self.arena_boss_concluida = True
                 self.barreiras_arena_boss.clear()
                 self.aplicar_screen_shake(8.0, 0.25)
-                self.iniciar_cutscene(obter_cutscene_boss_vitoria())
+                primeira_vez = self._registrar_cutscene_boss_vista("boss_vitoria")
+                self.iniciar_cutscene(
+                    obter_cutscene_boss_vitoria(primeira_vez=primeira_vez)
+                )
                 return
 
             # Impede o jogador de atravessar as barreiras fechadas
@@ -826,7 +844,10 @@ class Scene:
                     self.arena_boss_coord = coord_boss
                     self.barreiras_arena_boss = self._construir_barreiras_sala(coord_boss)
                     self.aplicar_screen_shake(10.0, 0.25)
-                    self.iniciar_cutscene(obter_cutscene_boss_inicio())
+                    primeira_vez = self._registrar_cutscene_boss_vista("boss_inicio")
+                    self.iniciar_cutscene(
+                        obter_cutscene_boss_inicio(primeira_vez=primeira_vez)
+                    )
 
     def desenhar_mundo(self, tela, salas, jogador, cam_x, cam_y, fonte):
         cores_tipo = {

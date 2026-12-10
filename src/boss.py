@@ -8,7 +8,7 @@ from particulas import SistemaParticulas
 
 
 class KnockbackAtivo:
-    """Empurra o jogador gradualmente respeitando colisões com paredes."""
+    """Empurra o jogador em sub-passos respeitando colisões com paredes (sem atravessar tiles)."""
 
     def __init__(self, dir_x: int, forca_x: float, forca_y: float, duracao: float = 0.28):
         self.dir_x = 1 if dir_x >= 0 else -1
@@ -25,30 +25,43 @@ class KnockbackAtivo:
         if not self._aplicou_y:
             self._aplicou_y = True
             if hasattr(jogador, "vel_y"):
-                jogador.vel_y = self.vel_y
+                jogador.vel_y = min(getattr(jogador, "vel_y", 0.0), self.vel_y)
             if hasattr(jogador, "no_chao"):
                 jogador.no_chao = False
+            if hasattr(jogador, "na_escada"):
+                jogador.na_escada = False
 
         fator = self.tempo_restante / max(self.duracao, 0.001)
-        dx = self.vel_x * fator * dt
-
-        jogador.rect.x += int(round(dx))
-        if hasattr(jogador, "pos_x"):
-            jogador.pos_x = float(jogador.rect.x)
+        dx_total = self.vel_x * fator * dt
 
         if salas is not None:
             from colisao import obter_tiles_proximos
 
-            for tipo, tile_rect, sala, _, _ in obter_tiles_proximos(jogador, salas):
-                if tipo > 0 and tipo not in sala.tiles_especiais["todos"] and jogador.rect.colliderect(tile_rect):
-                    if dx > 0:
-                        jogador.rect.right = tile_rect.left
-                    elif dx < 0:
-                        jogador.rect.left = tile_rect.right
-                    if hasattr(jogador, "pos_x"):
+            # Divide o deslocamento em passos de no máximo 8px para impedir tunneling em paredes
+            passo_max = 8.0
+            num_passos = max(1, int(math.ceil(abs(dx_total) / passo_max)))
+            dx_passo = dx_total / num_passos
+
+            for _ in range(num_passos):
+                jogador.pos_x = getattr(jogador, "pos_x", float(jogador.rect.x)) + dx_passo
+                jogador.rect.x = int(round(jogador.pos_x))
+
+                colidiu = False
+                for tipo, tile_rect, sala, _, _ in obter_tiles_proximos(jogador, salas):
+                    if tipo > 0 and tipo not in sala.tiles_especiais["todos"] and jogador.rect.colliderect(tile_rect):
+                        if dx_passo > 0:
+                            jogador.rect.right = tile_rect.left
+                        elif dx_passo < 0:
+                            jogador.rect.left = tile_rect.right
                         jogador.pos_x = float(jogador.rect.x)
+                        colidiu = True
+
+                if colidiu:
                     self.tempo_restante = 0.0
                     return False
+        else:
+            jogador.pos_x = getattr(jogador, "pos_x", float(jogador.rect.x)) + dx_total
+            jogador.rect.x = int(round(jogador.pos_x))
 
         self.tempo_restante -= dt
         return self.tempo_restante > 0
@@ -117,11 +130,13 @@ class ProjetilBoss:
         jogador = getattr(scene, "jogador", None)
         if jogador is not None and getattr(jogador, "vivo", False):
             if self.rect.colliderect(jogador.rect):
+                acertou = True
                 if hasattr(jogador, "take_damage"):
-                    jogador.take_damage(self.dano)
-                dir_kb = 1 if self.vx >= 0 else -1
-                if self.on_hit_knockback is not None:
-                    self.on_hit_knockback(dir_kb, self.knockback_x, self.knockback_y)
+                    acertou = bool(jogador.take_damage(self.dano))
+                if acertou:
+                    dir_kb = 1 if self.vx >= 0 else -1
+                    if self.on_hit_knockback is not None:
+                        self.on_hit_knockback(dir_kb, self.knockback_x, self.knockback_y)
                 if particulas is not None:
                     particulas.emitir_onda_choque_boss(
                         self.rect.centerx, self.rect.bottom, furia=self.furia
@@ -188,13 +203,11 @@ class Boss(Enemy):
 
         self.sword.damage["Player"] = self.dano_espada_base
         self.sword.duracao = 0.45
+        # Mantemos knockback_x = 0 na Sword para não duplicar o KnockbackAtivo do Boss
         if hasattr(self.sword, "knockback_x"):
-            self.sword.knockback_x = self.kb_espada_x_base
-            self.sword.knockback_y = self.kb_espada_y_base
-            self.sword.knockback_duracao = 0.28
+            self.sword.knockback_x = 0.0
 
         sprite_sheet_2 = spritesheet.Spritesheet("assets/sprites/boss/Spritesheet boss 2.png")
-        
         sprite_sheet_3 = spritesheet.Spritesheet("assets/sprites/boss/boss derrotado.png")
 
         self.animations = {
@@ -281,22 +294,24 @@ class Boss(Enemy):
         return self.vida < self.vida_maxima * 0.5
 
     def aplicar_knockback(self, dir_x: int, forca_x: float, forca_y: float, duracao: float = 0.28):
+        # Usa exclusivamente KnockbackAtivo (com sub-passos) para não dobrar o deslocamento
         self._knockback_jogador = KnockbackAtivo(dir_x, forca_x, forca_y, duracao)
-        if self.scene and self.scene.jogador and hasattr(self.scene.jogador, "aplicar_knockback"):
-            direcao = 1 if dir_x >= 0 else -1
-            self.scene.jogador.aplicar_knockback(direcao * forca_x, forca_y, duracao)
+        if self.scene and self.scene.jogador:
+            jogador = self.scene.jogador
+            if hasattr(jogador, "knockback_vel_x"):
+                jogador.knockback_vel_x = 0.0
+            if hasattr(jogador, "knockback_timer"):
+                jogador.knockback_timer = 0.0
 
     def _aplicar_atributos_fase(self):
         furia = self.em_furia
         mult_status = 2.0 if furia else 1.0
         mult_cd = 0.5 if furia else 1.0
-        mult_kb = 1.35 if furia else 1.0
 
         self.speed = self.speed_base * mult_status
         self.sword.damage["Player"] = int(self.dano_espada_base * mult_status)
         if hasattr(self.sword, "knockback_x"):
-            self.sword.knockback_x = self.kb_espada_x_base * mult_kb
-            self.sword.knockback_y = self.kb_espada_y_base * mult_kb
+            self.sword.knockback_x = 0.0
         self.atk_cooldown = self.atk_cooldown_base * mult_cd
 
         if furia and not self._segunda_fase_ativada:
@@ -411,13 +426,13 @@ class Boss(Enemy):
                     and self.rect.colliderect(jogador.rect)
                 ):
                     self.ja_atingiu_investida = True
-                    jogador.take_damage(dano_dash)
-                    self.aplicar_knockback(
-                        self.dir_investida,
-                        self.kb_investida_x_base * mult_kb,
-                        self.kb_investida_y_base * mult_kb,
-                        duracao=0.32,
-                    )
+                    if jogador.take_damage(dano_dash):
+                        self.aplicar_knockback(
+                            self.dir_investida,
+                            self.kb_investida_x_base * mult_kb,
+                            self.kb_investida_y_base * mult_kb,
+                            duracao=0.32,
+                        )
 
                 if self.timer_especial <= 0:
                     self.ataque_especial_atual = None

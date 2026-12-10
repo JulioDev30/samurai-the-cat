@@ -54,6 +54,7 @@ def _criar_stats_padrao() -> dict:
         "inimigos_mortos": 0,
         "moedas_coletadas": 0,
         "fases_cutscene_rodaram": set(),
+        "cutscenes_boss_vistas": set(),
         "upgrades": {},
     }
 
@@ -62,6 +63,7 @@ def _sincronizar_upgrades_jogador(scene: Scene, stats_save: dict):
     jogador = scene.jogador
     if jogador is not None and hasattr(jogador, "upgrades"):
         jogador.upgrades.carregar_dados(stats_save.get("upgrades"), jogador)
+    scene.cutscenes_boss_vistas = set(stats_save.get("cutscenes_boss_vistas", set()))
 
 
 def _vincular_callbacks_save(
@@ -73,6 +75,14 @@ def _vincular_callbacks_save(
     salvar_agora = lambda: gerenciador_saves.salvar_slot(
         slot_ativo, _capturar_estado_save(scene, stats_save)
     )
+
+    scene.cutscenes_boss_vistas = set(stats_save.get("cutscenes_boss_vistas", set()))
+
+    def _ao_ver_cutscene_boss(chave: str):
+        stats_save["cutscenes_boss_vistas"].add(chave)
+        salvar_agora()
+
+    scene.on_cutscene_boss_vista = _ao_ver_cutscene_boss
 
     menu_templo = getattr(scene, "menu_templo", None)
     if menu_templo is not None and hasattr(menu_templo, "on_compra_sucesso"):
@@ -89,6 +99,10 @@ def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
         upgrades_exportados = jogador.upgrades.exportar_dados()
         stats_save["upgrades"] = upgrades_exportados
 
+    stats_save["cutscenes_boss_vistas"].update(
+        getattr(scene, "cutscenes_boss_vistas", set())
+    )
+
     return {
         "fase": mapa.fase,
         "manekinekos": getattr(jogador, "manekinekos", 0) if jogador is not None else 0,
@@ -97,6 +111,7 @@ def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
         "inimigos_mortos": stats_save["inimigos_mortos"],
         "moedas_coletadas": stats_save["moedas_coletadas"],
         "fases_cutscene_rodaram": list(stats_save["fases_cutscene_rodaram"]),
+        "cutscenes_boss_vistas": list(stats_save["cutscenes_boss_vistas"]),
         "upgrades": dict(stats_save.get("upgrades", {})),
         "estado_lojista": exportar_estado_lojista(),
     }
@@ -115,6 +130,7 @@ def _aplicar_dados_persistentes(dados: dict | None, scene: Scene, stats_save: di
     stats_save["inimigos_mortos"] = int(dados.get("inimigos_mortos", 0))
     stats_save["moedas_coletadas"] = int(dados.get("moedas_coletadas", 0))
     stats_save["fases_cutscene_rodaram"] = set(dados.get("fases_cutscene_rodaram", []))
+    stats_save["cutscenes_boss_vistas"] = set(dados.get("cutscenes_boss_vistas", []))
     stats_save["upgrades"] = dict(dados.get("upgrades", {}))
 
     jogador = scene.jogador
