@@ -5,7 +5,6 @@ from particulas import SistemaParticulas
 from enum import Enum
 from typing import TYPE_CHECKING
 from upgrades import GerenciadorUpgrades
-
 from arte_e_animacao.Animation import Animation
 
 if TYPE_CHECKING:
@@ -367,6 +366,9 @@ class Player:
         if not self.no_chao:
             self.pode_dash_ar = False
 
+        if self.scene and self.scene.sfx:
+            self.scene.sfx.tocar_dash()
+
         self.dash_eletrico_ativo = False
         if self.ataque_relampago_nivel > 0 and self.cooldown_relampago <= 0.0:
             from upgrades import CorteRelampago
@@ -510,7 +512,7 @@ class Player:
                         self.current_animation = self.animations["climbing"]
                         self.current_animation.reset()
                     self.current_animation.paused = True
-                    
+
             case PlayerStates.HEALING:
                 if self.current_animation is not self.animations["healing"]:
                     self.current_animation = self.animations["healing"]
