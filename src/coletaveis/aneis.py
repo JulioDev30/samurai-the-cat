@@ -27,7 +27,7 @@ def _aumento_moedas(jogador):
 
 CATALOGO_ANEIS = {
     "Anel do Fogo": {
-        "descricao": "15% de chance de crítico",
+        "descricao": "10% de chance de crítico",
         "preco": 300,
         "sprite": "assets/sprites/Aneis/Anel_fogo.png",
         "scale": 0.1,

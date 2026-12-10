@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Substitua o caminho abaixo pela arte/banner da tela inicial -->
-<img src="[CAMINHO_DO_BANNER_CAPA.png]" alt="Meowsashi Miyamoto: O Caminho da Espada" width="100%"/>
+<img src="assets/screenshots/tela inicial.jpg" alt="Meowsashi Miyamoto: O Caminho da Espada" width="100%"/>
 
 # Meowsashi Miyamoto: O Caminho da Espada
 
