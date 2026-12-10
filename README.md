@@ -56,9 +56,13 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 > Substitua os caminhos abaixo pelas imagens armazenadas no repositório (ex.: `docs/screenshots/...`).
 
-| Menu Principal | Fase 0 — Vila Miyamoto |
-| :---: | :---: |
-| ![Menu Principal](assets/screenshots/menu.jpg) | ![Vila Miyamoto](assets/screenshots/vila.jpg) |
+| Menu Principal |
+| :---: |
+| ![Menu Principal](assets/screenshots/menu.jpg) |
+
+| Fase 0 — Vila Miyamoto |
+| :---: |
+| ![Vila Miyamoto](assets/screenshots/vila.jpg) |
 
 | Templo de Melhorias | Fase 1 — Floresta |
 | :---: | :---: |
