@@ -252,7 +252,6 @@ class Player:
             self.timer_invencivel = self.duracao_invencivel
         elif self.totens_imortalidade > 0:
             self.totens_imortalidade -= 1
-            self.upgrades.niveis["totens_imortalidade"] = self.totens_imortalidade
             self.vida = max(1, int(self.vida_maxima * 0.3))
             self.invencivel = True
             self.timer_invencivel = 2.0

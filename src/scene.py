@@ -391,13 +391,6 @@ class Scene:
                             self.update_camera(imediato=True)
                         break
 
-        # Spawn do boss temporario para teste
-        if self.keydown == pygame.K_F4:
-            if self.jogador is not None:
-                boss = Boss(self.jogador.rect.centerx + 200, self.jogador.rect.centery)
-                self.entidades.append(boss)
-                print("[INFO] Boss spawnado para teste.")
-
     def atualizar(self, dt):
         if self.jogador is None:
             return
@@ -659,6 +652,8 @@ class Scene:
                         coletavel = Bau(x_mundo, y_mundo, 91, 93)
                     elif obj.name == "tocha":
                         coletavel = Tocha(x_mundo, y_mundo, 91, 93)
+                    elif nome_obj == "maneki":
+                        coletavel = ManekiNeko(x_mundo, y_mundo, 91, 93)
                     else:
                         continue
 
