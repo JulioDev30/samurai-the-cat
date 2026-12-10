@@ -14,14 +14,14 @@ from sala import TipoSala
 import random
 from spawn import SpawnPoint
 from portal import Portal
-from npc import NPC
+from npc import NPC, registrar_derrota_boss, registrar_vitoria_run
 from particulas import SistemaParticulas
 from upgrades import CorteRelampago
 from templo import EstatuaTemplo, MenuTemplo
 from popup_dano import PopupDano
 import enemy
 from player import Player
-from npc import NPC, registrar_derrota_boss, registrar_vitoria_run
+
 
 class Scene:
     def __init__(self, salas, sfx=None):
@@ -75,7 +75,8 @@ class Scene:
         self.Coletables_colision_debug = False
         self.Tile_colision_debug = False
         self.Infinite_jump_debug = False
-        self.Ocultar_mapa = False
+        self.Ocultar_mapa = True
+        self.teleporte_ativo = False
         self.Enquadrar_camera_Sala = True
 
         self.shader_ativo = True
@@ -109,6 +110,9 @@ class Scene:
 
     def em_cutscene(self) -> bool:
         return self.cutscene_atual is not None and self.cutscene_atual.ativa
+
+    def em_dialogo_npc(self) -> bool:
+        return any(npc is not None and getattr(npc, "dialogo_ativo", False) for npc in self.npcs)
 
     def aplicar_hitstop(self, duracao: float = 0.09):
         # Congela o mundo por alguns milissegundos
@@ -341,9 +345,17 @@ class Scene:
         if self.jogador is None or not self.jogador.vivo or self.em_cutscene():
             return
 
+        if self.keydown == pygame.K_TAB:
+            self.Ocultar_mapa = not self.Ocultar_mapa
+
         if pygame.key.get_mods() & pygame.KMOD_SHIFT:
             if self.keydown == pygame.K_m:
                 self.mostrar_mapa_completo = not self.mostrar_mapa_completo
+            elif self.keydown == pygame.K_p:
+                self.teleporte_ativo = not self.teleporte_ativo
+                if not self.teleporte_ativo:
+                    self.rects_portais.clear()
+                print(f"[INFO] Teleporte no minimapa: {'ATIVADO' if self.teleporte_ativo else 'DESATIVADO'}")
             elif self.keydown == pygame.K_r:
                 from sala import GeradorMapaDeadCells
 
@@ -353,7 +365,7 @@ class Scene:
                 self._reiniciar_estado_cena()
             elif self.keydown == pygame.K_c:
                 self.Coletables_colision_debug = not self.Coletables_colision_debug
-            elif self.keydown == pygame.K_p:
+            elif self.keydown == pygame.K_o:
                 self.All_colision_debug = not self.All_colision_debug
             elif self.keydown == pygame.K_t:
                 self.Tile_colision_debug = not self.Tile_colision_debug
@@ -369,7 +381,7 @@ class Scene:
             self.Enquadrar_camera_Sala = not self.Enquadrar_camera_Sala
         if self.keydown == pygame.K_F3:
             self.shader_ativo = not self.shader_ativo
-        if self.mouseDown == 1:
+        if self.mouseDown == 1 and self.teleporte_ativo and not self.Ocultar_mapa:
             if self.window_moved:
                 print("Window moved, ignoring mouse click.")
             else:
@@ -428,17 +440,23 @@ class Scene:
                 if self.jogador.vivo and not self.em_cutscene():
                     npc.atualizar(dt)
 
-        self.jogador.keydown = None if self.em_cutscene() else self.keydown
-        self.jogador.mouseDown = 0 if self.em_cutscene() else self.mouseDown
+        bloqueado_dialogo = self.em_cutscene() or self.em_dialogo_npc()
+
+        self.jogador.keydown = None if bloqueado_dialogo else self.keydown
+        self.jogador.mouseDown = 0 if bloqueado_dialogo else self.mouseDown
+
+        if self.em_dialogo_npc():
+            self.jogador.vel_x = 0.0
 
         for entidade in self.entidades:
             if hasattr(entidade, "scene"):
                 if entidade.scene is None or entidade.scene != self:
                     entidade.scene = self
             if isinstance(entidade, Player):
-                entidade.atualizar(dt)
+                if not self.em_dialogo_npc():
+                    entidade.atualizar(dt)
             elif hasattr(entidade, "atualizar"):
-                if not self.em_cutscene():
+                if not bloqueado_dialogo:
                     entidade.atualizar(dt)
 
         self._atualizar_arena_boss()
@@ -1037,7 +1055,7 @@ class Scene:
                 pygame.draw.rect(superficie_mini, (160, 170, 190), (rx + cel_w // 2 - 2, ry + cel_h, 4, espaco))
 
             pygame.draw.rect(superficie_mini, cor, (rx, ry, cel_w, cel_h), border_radius=2)
-            if sala.tem_portal and (sala.descoberta or mostrar_tudo):
+            if self.teleporte_ativo and sala.tem_portal and (sala.descoberta or mostrar_tudo):
                 pygame.draw.circle(superficie_mini, COR_PORTAL, (rx + cel_w // 2, ry + cel_h // 2), 3)
                 rects_portais[(gx, gy)] = pygame.Rect(painel_x + rx - 3, painel_y + ry - 3, cel_w + 6, cel_h + 6)
             if (gx, gy) == (jx, jy):
@@ -1049,7 +1067,8 @@ class Scene:
                     border_radius=3,
                 )
 
-        superficie_mini.blit(fonte_mini.render("MAPA COMPLETO [M] | CLIQUE P/ TELEPORTAR", True, COR_TEXTO), (10, 8))
+        tecla_mapa = nome_controle(CONTROLES.get("minimapa", ("teclado", pygame.K_TAB)))
+        superficie_mini.blit(fonte_mini.render(f"MAPA [{tecla_mapa}]", True, COR_TEXTO), (10, 8))
         tela.blit(superficie_mini, (painel_x, painel_y))
         return rects_portais
 
@@ -1094,6 +1113,8 @@ class Scene:
                 self.mostrar_mapa_completo,
                 self.fonte_mini,
             )
+        else:
+            self.rects_portais = {}
 
         for npc in self.npcs:
             if npc is not None and hasattr(npc, "desenhar_dialogo_ui"):

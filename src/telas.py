@@ -9,12 +9,15 @@ from saves import SaveLoadSystem
 BG_TITULO = pygame.image.load("assets/sprites/botoes/teste tela 2.jpg")
 BG = pygame.image.load("assets/sprites/botoes/teste tela fundo.jpg")
 
+
 def get_font(size):
     return pygame.font.SysFont("arial", size, bold=True)
+
 
 def _eh_opengl() -> bool:
     surf = pygame.display.get_surface()
     return bool(surf and (surf.get_flags() & pygame.OPENGL))
+
 
 def _converter_mouse_para_tela(tela_real: pygame.Surface | None) -> tuple[int, int]:
     mouse_x, mouse_y = pygame.mouse.get_pos()
@@ -26,6 +29,51 @@ def _converter_mouse_para_tela(tela_real: pygame.Surface | None) -> tuple[int, i
         )
     return (mouse_x, mouse_y)
 
+
+def _capturar_fundo_moderngl(shader) -> pygame.Surface | None:
+    """Captura a imagem atual da tela no ModernGL para manter o jogo visível atrás dos menus."""
+    if shader is None or not hasattr(shader, "ctx"):
+        return None
+    try:
+        fbo = shader.ctx.screen
+        w, h = fbo.size
+        dados = fbo.read(components=3)
+        img = pygame.image.fromstring(dados, (w, h), "RGB", True)
+        if (w, h) != (LARGURA_TELA, ALTURA_TELA):
+            img = pygame.transform.smoothscale(img, (LARGURA_TELA, ALTURA_TELA))
+        return img
+    except Exception:
+        return None
+
+
+def _renderizar_fundo_menu(
+    shader,
+    menu_surf: pygame.Surface,
+    render_fundo=None,
+    fundo_capturado: pygame.Surface | None = None,
+    escurecer_alpha: int = 110,
+):
+    """Preenche ambos os buffers do OpenGL com o fundo congelado (jogo ou menu) para evitar flicker."""
+    if callable(render_fundo):
+        render_fundo()
+        menu_surf.fill((0, 0, 0, escurecer_alpha))
+    elif fundo_capturado is not None:
+        if shader is not None:
+            t_mundo = shader.limpar_display((0, 0, 0))
+            t_mundo.blit(fundo_capturado, (0, 0))
+            shader.renderizar(tempo=0.0, fase=-1, ativo=False)
+        else:
+            menu_surf.blit(fundo_capturado, (0, 0))
+        if escurecer_alpha > 0:
+            sombra = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
+            sombra.fill((0, 0, 0, escurecer_alpha))
+            menu_surf.blit(sombra, (0, 0))
+    else:
+        if shader is not None:
+            shader.limpar_display((0, 0, 0))
+        menu_surf.fill((0, 0, 0, 0))
+
+
 def _apresentar_frame(shader, tela_ui, menu_surf: pygame.Surface):
     if shader is not None and tela_ui is not None:
         escalada = pygame.transform.smoothscale(menu_surf, tela_ui.get_size())
@@ -36,6 +84,7 @@ def _apresentar_frame(shader, tela_ui, menu_surf: pygame.Surface):
         pygame.display.flip()
     else:
         pygame.display.update()
+
 
 class SliderVolume:
     def __init__(self, rotulo: str, x: int, y: int, largura: int = 300, valor: float = 1.0):
@@ -111,6 +160,7 @@ def options(shader=None, clock=None, sfx=None, musica=None):
         clock = pygame.time.Clock()
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
+    fundo_menu = pygame.transform.smoothscale(BG, (LARGURA_TELA, ALTURA_TELA))
     centro_x = LARGURA_TELA // 2
 
     altura_painel = int(ALTURA_TELA * 0.95)
@@ -127,8 +177,10 @@ def options(shader=None, clock=None, sfx=None, musica=None):
         tela_real = pygame.display.get_surface()
         mouse_pos = _converter_mouse_para_tela(tela_real)
 
+        if shader is not None:
+            shader.limpar_display((0, 0, 0))
         tela_ui = shader.limpar_ui() if shader is not None else None
-        menu_surf.fill((0, 0, 0, 0))
+        menu_surf.blit(fundo_menu, (0, 0))
         menu_surf.blit(painel_surf, painel_rect.topleft)
 
         titulo = get_font(36).render("", True, (240, 240, 240))
@@ -179,9 +231,9 @@ def options(shader=None, clock=None, sfx=None, musica=None):
                 if botao_voltar.checkForInput(mouse_pos):
                     return "continuar"
                 if botao_controles.checkForInput(mouse_pos):
-                    tela_controles(shader, clock)
+                    tela_controles(shader, clock, fundo_capturado=fundo_menu, escurecer_alpha=90)
                 if botao_audio.checkForInput(mouse_pos):
-                    tela_audio(shader, clock, sfx=sfx, musica=musica)
+                    tela_audio(shader, clock, sfx=sfx, musica=musica, fundo_capturado=fundo_menu, escurecer_alpha=90)
 
         _apresentar_frame(shader, tela_ui, menu_surf)
 
@@ -229,11 +281,21 @@ def _registrar_novo_binding(acao_alvo: str, novo_binding: tuple[str, int]):
     CONTROLES[acao_alvo] = novo_binding
 
 
-def tela_controles(shader=None, clock=None, gerenciador_saves=None):
+def tela_controles(
+    shader=None,
+    clock=None,
+    gerenciador_saves=None,
+    render_fundo=None,
+    fundo_capturado: pygame.Surface | None = None,
+    escurecer_alpha: int = 110,
+):
     if clock is None:
         clock = pygame.time.Clock()
     if gerenciador_saves is None:
         gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
+
+    if not callable(render_fundo) and fundo_capturado is None:
+        fundo_capturado = _capturar_fundo_moderngl(shader)
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
@@ -255,6 +317,7 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
         "interagir": ("teclado", pygame.K_e),
         "comprar": ("teclado", pygame.K_c),
         "curar": ("teclado", pygame.K_q),
+        "minimapa": ("teclado", pygame.K_TAB),
     }
 
     while True:
@@ -264,6 +327,13 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
 
         tela_ui = shader.limpar_ui() if shader is not None else None
         menu_surf.fill((0, 0, 0, 0))
+        _renderizar_fundo_menu(
+            shader,
+            menu_surf,
+            render_fundo=render_fundo,
+            fundo_capturado=fundo_capturado,
+            escurecer_alpha=escurecer_alpha,
+        )
         menu_surf.blit(painel_surf, painel_rect.topleft)
 
         titulo = get_font(30).render("", True, (240, 240, 240))
@@ -360,11 +430,23 @@ def tela_controles(shader=None, clock=None, gerenciador_saves=None):
         _apresentar_frame(shader, tela_ui, menu_surf)
 
 
-def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves=None):
+def tela_audio(
+    shader=None,
+    clock=None,
+    sfx=None,
+    musica=None,
+    gerenciador_saves=None,
+    render_fundo=None,
+    fundo_capturado: pygame.Surface | None = None,
+    escurecer_alpha: int = 110,
+):
     if clock is None:
         clock = pygame.time.Clock()
     if gerenciador_saves is None:
         gerenciador_saves = SaveLoadSystem(file_extension=".pkl", save_folder="saves")
+
+    if not callable(render_fundo) and fundo_capturado is None:
+        fundo_capturado = _capturar_fundo_moderngl(shader)
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
@@ -412,6 +494,13 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves
 
         tela_ui = shader.limpar_ui() if shader is not None else None
         menu_surf.fill((0, 0, 0, 0))
+        _renderizar_fundo_menu(
+            shader,
+            menu_surf,
+            render_fundo=render_fundo,
+            fundo_capturado=fundo_capturado,
+            escurecer_alpha=escurecer_alpha,
+        )
         menu_surf.blit(painel_surf, painel_rect.topleft)
 
         titulo = get_font(34).render("", True, (240, 240, 240))
@@ -458,9 +547,11 @@ def tela_audio(shader=None, clock=None, sfx=None, musica=None, gerenciador_saves
         _apresentar_frame(shader, tela_ui, menu_surf)
 
 
-def options_in_game(shader=None, clock=None, sfx=None, musica=None):
+def options_in_game(shader=None, clock=None, sfx=None, musica=None, render_fundo=None):
     if clock is None:
         clock = pygame.time.Clock()
+
+    fundo_capturado = None if callable(render_fundo) else _capturar_fundo_moderngl(shader)
 
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
     centro_x = LARGURA_TELA // 2
@@ -484,6 +575,13 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
 
             tela_ui = shader.limpar_ui() if shader is not None else None
             menu_surf.fill((0, 0, 0, 0))
+            _renderizar_fundo_menu(
+                shader,
+                menu_surf,
+                render_fundo=render_fundo,
+                fundo_capturado=fundo_capturado,
+                escurecer_alpha=110,
+            )
             menu_surf.blit(painel_surf, painel_rect.topleft)
 
             titulo = get_font(36).render("", True, (240, 240, 240))
@@ -552,9 +650,23 @@ def options_in_game(shader=None, clock=None, sfx=None, musica=None):
                     if botao_voltar.checkForInput(mouse_pos):
                         return "continuar"
                     if botao_controles.checkForInput(mouse_pos):
-                        tela_controles(shader, clock)
+                        tela_controles(
+                            shader,
+                            clock,
+                            render_fundo=render_fundo,
+                            fundo_capturado=fundo_capturado,
+                            escurecer_alpha=110,
+                        )
                     if botao_audio.checkForInput(mouse_pos):
-                        tela_audio(shader, clock, sfx=sfx, musica=musica)
+                        tela_audio(
+                            shader,
+                            clock,
+                            sfx=sfx,
+                            musica=musica,
+                            render_fundo=render_fundo,
+                            fundo_capturado=fundo_capturado,
+                            escurecer_alpha=110,
+                        )
                     if botao_menu.checkForInput(mouse_pos):
                         return "menu"
                     if botao_quit.checkForInput(mouse_pos):
@@ -601,6 +713,8 @@ def _confirmar_apagar_slot(
         tela_real = pygame.display.get_surface()
         mouse_pos = _converter_mouse_para_tela(tela_real)
 
+        if shader is not None:
+            shader.limpar_display((0, 0, 0))
         tela_ui = shader.limpar_ui() if shader is not None else None
         menu_surf.blit(fundo_menu, (0, 0))
         menu_surf.blit(escurecer, (0, 0))
@@ -648,6 +762,8 @@ def selecionar_save(shader=None, clock=None, gerenciador_saves=None, sfx=None):
         tela_real = pygame.display.get_surface()
         mouse_pos = _converter_mouse_para_tela(tela_real)
 
+        if shader is not None:
+            shader.limpar_display((0, 0, 0))
         tela_ui = shader.limpar_ui() if shader is not None else None
         menu_surf.blit(fundo_menu, (0, 0))
         menu_surf.blit(overlay, (0, 0))
@@ -764,7 +880,6 @@ def tela_titulo(shader=None, clock=None):
     camada_titulo = fundo_titulo.copy()
     menu_surf = pygame.Surface((LARGURA_TELA, ALTURA_TELA), pygame.SRCALPHA)
 
-    # Troque para "" se 'tela inicial.png' já tiver o aviso escrito na imagem
     texto_prompt = "Pressione ENTER ou qualquer tecla"
     fonte_prompt = get_font(22)
     centro_x = LARGURA_TELA // 2
@@ -779,6 +894,8 @@ def tela_titulo(shader=None, clock=None):
         dt = clock.tick(60) / 1000.0
         tempo += dt
 
+        if shader is not None:
+            shader.limpar_display((0, 0, 0))
         tela_ui = shader.limpar_ui() if shader is not None else None
 
         if not saindo:
@@ -884,6 +1001,8 @@ def main_menu(
         tela_real = pygame.display.get_surface()
         mouse_pos = _converter_mouse_para_tela(tela_real)
 
+        if shader is not None:
+            shader.limpar_display((0, 0, 0))
         tela_ui = shader.limpar_ui() if shader is not None else None
         menu_surf.blit(fundo_menu, (0, 0))
         menu_surf.blit(titulo, titulo_rect)

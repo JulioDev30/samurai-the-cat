@@ -19,6 +19,7 @@ from npc import exportar_estado_lojista, carregar_estado_lojista
 
 from coletaveis.aneis import Anel
 
+
 def _shader_desativado_na_sala(scene: Scene) -> bool:
     if mapa.fase != 1 or scene.jogador is None:
         return False
@@ -47,6 +48,11 @@ def _shader_desativado_na_sala(scene: Scene) -> bool:
     return False
 
 
+def _configurar_minimapa_scene(scene: Scene):
+    scene.Ocultar_mapa = MINIMAPA_OCULTO_PADRAO
+    scene.teleporte_ativo = TELEPORTE_MINIMAPA_PADRAO
+
+
 def _criar_stats_padrao() -> dict:
     return {
         "runs_jogadas": 0,
@@ -56,6 +62,7 @@ def _criar_stats_padrao() -> dict:
         "fases_cutscene_rodaram": set(),
         "cutscenes_boss_vistas": set(),
         "upgrades": {},
+        "tela_controles_exibida": False,
     }
 
 
@@ -114,6 +121,7 @@ def _capturar_estado_save(scene: Scene, stats_save: dict) -> dict:
         "cutscenes_boss_vistas": list(stats_save["cutscenes_boss_vistas"]),
         "upgrades": dict(stats_save.get("upgrades", {})),
         "estado_lojista": exportar_estado_lojista(),
+        "tela_controles_exibida": bool(stats_save.get("tela_controles_exibida", False)),
     }
 
 
@@ -132,6 +140,8 @@ def _aplicar_dados_persistentes(dados: dict | None, scene: Scene, stats_save: di
     stats_save["fases_cutscene_rodaram"] = set(dados.get("fases_cutscene_rodaram", []))
     stats_save["cutscenes_boss_vistas"] = set(dados.get("cutscenes_boss_vistas", []))
     stats_save["upgrades"] = dict(dados.get("upgrades", {}))
+    # Saves antigos já existentes não precisam abrir a tela de controles novamente
+    stats_save["tela_controles_exibida"] = bool(dados.get("tela_controles_exibida", True))
 
     jogador = scene.jogador
     if jogador is not None:
@@ -150,6 +160,7 @@ def _preparar_inicio_fase_zero(
     parallax = ParallaxBackground(fase_inicial=mapa.fase)
     salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
     scene = Scene(salas, sfx=sfx)
+    _configurar_minimapa_scene(scene)
     _aplicar_dados_persistentes(dados_save, scene, stats_save)
     return parallax, scene
 
@@ -200,6 +211,7 @@ def main():
     musica.atualizar(mapa.fase)
 
     scene = Scene(salas, sfx=sfx)
+    _configurar_minimapa_scene(scene)
 
     escolha_save = telas.main_menu(
         shader, clock, gerenciador_saves, sfx=sfx, musica=musica
@@ -297,6 +309,14 @@ def main():
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
 
+                # Permite alternar o minimapa pela tecla configurada em CONTROLES["minimapa"] (caso seja diferente de TAB)
+                if (
+                    controle_pressionado(CONTROLES["minimapa"], evento.key, 0)
+                    and evento.key != pygame.K_TAB
+                    and not scene.em_cutscene()
+                ):
+                    scene.Ocultar_mapa = not scene.Ocultar_mapa
+
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
                     if acao == "menu":
@@ -330,14 +350,18 @@ def main():
                             save_inicial_registrado = False
             elif evento.type == pygame.MOUSEBUTTONDOWN:
                 scene.mouseDown = evento.button
-                # if controle_pressionado(CONTROLES["curar"], None, evento.button) and scene.jogador:
-                #     scene.jogador.usar_nigiri()
+                if (
+                    controle_pressionado(CONTROLES["minimapa"], None, evento.button)
+                    and not scene.em_cutscene()
+                ):
+                    scene.Ocultar_mapa = not scene.Ocultar_mapa
 
         if scene.final:
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             musica.atualizar(mapa.fase)
             scene = Scene(salas, sfx=sfx)
+            _configurar_minimapa_scene(scene)
             _sincronizar_upgrades_jogador(scene, stats_save)
             _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
             inimigos_vivos_antes = len(getattr(scene, "enemies", []))
@@ -354,6 +378,7 @@ def main():
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             scene = Scene(salas, sfx=sfx)
+            _configurar_minimapa_scene(scene)
             scene.morte = False
 
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
@@ -385,6 +410,7 @@ def main():
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             scene = Scene(salas, sfx=sfx)
+            _configurar_minimapa_scene(scene)
             scene.vitoria = False
 
             if scene.jogador is not None and hasattr(scene.jogador, "manekinekos"):
@@ -453,6 +479,40 @@ def main():
         shader.renderizar_overlay()
 
         pygame.display.flip()
+
+        # Exibe a tela de controles automaticamente assim que o jogador entra na vila num novo save
+        if (
+            not stats_save.get("tela_controles_exibida", False)
+            and mapa.fase == 0
+            and scene.jogador is not None
+            and not scene.em_cutscene()
+        ):
+            stats_save["tela_controles_exibida"] = True
+
+            def _desenhar_fundo_vila():
+                t_mundo = shader.limpar_display(COR_FUNDO)
+                parallax.desenhar(t_mundo, scene.cam_x, scene.cam_y, fase_atual=mapa.fase)
+                scene.desenhar(t_mundo, 0.0)
+                shader.renderizar(
+                    tempo=tempo,
+                    fase=mapa.fase,
+                    ativo=shader_permitido,
+                    intensidade=getattr(scene, "intensidade_shader", 1.0),
+                    jogador_uv=scene.obter_jogador_uv(),
+                    raio_luz=raio_luz_atual,
+                    suavidade_luz=suavidade_atual,
+                )
+
+            telas.tela_controles(
+                shader=shader,
+                clock=clock,
+                gerenciador_saves=gerenciador_saves,
+                render_fundo=_desenhar_fundo_vila,
+            )
+            gerenciador_saves.salvar_slot(
+                slot_ativo, _capturar_estado_save(scene, stats_save)
+            )
+            clock.tick(60)  # evita salto de dt após fechar a tela de controles
 
     pygame.quit()
     sys.exit()

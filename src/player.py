@@ -18,15 +18,15 @@ import arte_e_animacao.spritesheet as spritesheet
 class PlayerStates(Enum):
     IDLE         = 0
     INIT_WALKING = 1
-    WALKING   = 2
-    RUNNING   = 3
-    DAMAGED   = 4
-    ATTACKING = 5
-    JUMPING   = 6
-    FALLING   = 7
-    CLIMBING  = 8
-    HEALING   = 9
-    DIED      = 10
+    WALKING      = 2
+    RUNNING      = 3
+    DAMAGED      = 4
+    ATTACKING    = 5
+    JUMPING      = 6
+    FALLING      = 7
+    CLIMBING     = 8
+    HEALING      = 9
+    DIED         = 10
 
 
 class Player:
@@ -390,6 +390,13 @@ class Player:
         sala_altura_px = SALA_ALTURA_TILES * TILE_SIZE
         return (int(self.rect.centerx // sala_largura_px), int(self.rect.centery // sala_altura_px))
 
+    def _em_dialogo(self) -> bool:
+        if self.scene is None:
+            return False
+        if hasattr(self.scene, "em_dialogo_npc") and self.scene.em_dialogo_npc():
+            return True
+        return any(npc is not None and getattr(npc, "dialogo_ativo", False) for npc in getattr(self.scene, "npcs", []))
+
     tilesnaotratados = set()
 
     def atualizar(self, dt: float):
@@ -404,6 +411,13 @@ class Player:
             self._atualizar_sprite(dt)
             return
 
+        em_dialogo = self._em_dialogo()
+        if em_dialogo:
+            self.keydown = None
+            self.mouseDown = 0
+            self.dando_dash = False
+            self.na_escada = False
+
         if self.dash_cooldown_timer > 0.0:
             self.dash_cooldown_timer = max(0.0, self.dash_cooldown_timer - dt)
 
@@ -415,7 +429,7 @@ class Player:
             if rastro["alpha"] <= 0:
                 self.rastros_dash.remove(rastro)
 
-        if not self.em_cutscene:
+        if not self.em_cutscene and not em_dialogo:
             if controle_pressionado(CONTROLES["dash"], self.keydown, self.mouseDown):
                 self.iniciar_dash()
 
@@ -444,7 +458,9 @@ class Player:
 
         pulou_agora = False
 
-        if self.em_cutscene:
+        if em_dialogo:
+            dir_x = 0
+        elif self.em_cutscene:
             dir_x = self.dir_cutscene
         else:
             if controle_pressionado(CONTROLES["pular"], self.keydown, self.mouseDown):
@@ -469,8 +485,8 @@ class Player:
 
         self.particulas.atualizar(dt)
 
-        subindo = controle_pressionando(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP])
-        descendo = controle_pressionando(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN])
+        subindo = False if em_dialogo else (controle_pressionando(CONTROLES["subir"], teclas, botoes_mouse) or bool(teclas[pygame.K_UP]))
+        descendo = False if em_dialogo else (controle_pressionando(CONTROLES["descer"], teclas, botoes_mouse) or bool(teclas[pygame.K_DOWN]))
 
         self.vel_x = dir_x * self.velocidade
 
@@ -670,7 +686,7 @@ class Player:
 
         # --- MOVIMENTO E COLISÃO VERTICAL (Y) ---
         if not self.dando_dash:
-            if self.na_escada and not self.em_cutscene:
+            if self.na_escada and not self.em_cutscene and not em_dialogo:
                 self.vel_y = 0
                 if subindo:
                     self.vel_y = -self.vel_escada

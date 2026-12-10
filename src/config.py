@@ -19,6 +19,10 @@ TILE_SIZE = 32
 SALA_LARGURA_TILES = 42
 SALA_ALTURA_TILES = 20
 
+# --- Configurações do Minimapa ---
+MINIMAPA_OCULTO_PADRAO = True
+TELEPORTE_MINIMAPA_PADRAO = False
+
 import pygame
 
 # Cada controle é representado por (tipo, codigo):
@@ -34,6 +38,7 @@ CONTROLES = {
     "interagir": ("teclado", pygame.K_e),
     "comprar": ("teclado", pygame.K_c),
     "curar": ("teclado", pygame.K_q),
+    "minimapa": ("teclado", pygame.K_TAB),
 }
 
 NOMES_ACOES = [
@@ -47,6 +52,7 @@ NOMES_ACOES = [
     ("interagir", "Interagir / Entrar na Porta"),
     ("comprar", "Comprar Item"),
     ("curar", "Usar Nigiri (Cura)"),
+    ("minimapa", "Alternar Minimapa"),
 ]
 
 NOMES_BOTOES_MOUSE = {
@@ -182,53 +188,6 @@ TILES_ESPECIAIS = (TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_ESCADA, TILE_ESCA
 TILES_ESPECIAIS_PADRAO = criar_config_tiles({
     "execoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA}
 })
-
-# TILES_ESPECIAIS_COMBATE_FASE_1 = frozenset((
-#     TILE_VAZIO,
-#     TILE_PORTAL,
-#     TILE_CONEXAO,
-#     TILE_SAIDA,
-#     TILE_ESPINHO,
-#     TILE_ESPINHO_2,
-#     TILE_ESPINHO_CIMA,
-#     TILE_ESPINHO_CIMA_2,
-#     TILE_ESCADA,
-#     TILE_ESCADA_2,
-# ))
-# TILES_ESPECIAIS_COMBATE_FASE_1_2 = frozenset((
-#     TILE_VAZIO,
-#     TILE_PORTAL,
-#     TILE_CONEXAO,
-#     TILE_SAIDA,
-#     TILE_ESPINHO,
-#     TILE_ESPINHO_2,
-#     TILE_ESPINHO_CIMA,
-#     TILE_ESPINHO_CIMA_2,
-#     TILE_ESCADA_3,
-#     TILE_ESCADA_4,
-# ))
-
-# TILES_ESPECIAIS_COMBATE_FASE_1_3 = frozenset((
-#     TILE_VAZIO,
-#     TILE_PORTAL,
-#     TILE_CONEXAO,
-#     TILE_SAIDA,
-#     TILE_ESPINHO,
-#     TILE_ESPINHO_2,
-#     TILE_ESPINHO_CIMA,
-#     TILE_ESPINHO_CIMA_2,
-#     TILE_ESCADA_5,
-#     TILE_ESCADA_6,
-# ))
-
-# TILES_ESPECIAIS_LOJA_FASE_1 = frozenset((
-#     TILE_VAZIO,
-#     TILE_PORTAL,
-#     TILE_CONEXAO,
-#     TILE_SAIDA,
-#     180,
-#     188,
-# ))
 
 TILES_ESPECIAIS_COMBATE_FASE_1 = criar_config_tiles({
     "excecoes": {TILE_VAZIO, TILE_PORTAL, TILE_CONEXAO, TILE_SAIDA},
@@ -498,7 +457,6 @@ TILES_ESPECIAIS_POR_MAPA = {
     "sala_combate_fase3_29.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_fase3_30.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_fase3_31.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
-    "sala_combate_fase3_32.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_fase3_32.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_fase3_33.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,
     "sala_combate_final_fase3_1.tmx": TILES_ESPECIAIS_COMBATE_FASE_3,

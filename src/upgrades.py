@@ -7,35 +7,35 @@ CATALOGO_UPGRADES: dict[str, dict] = {
     "mais_vida": {
         "nome": "Vigor do Samurai",
         "descricao": "Aumenta a vida máxima em +20 e recupera HP.",
-        "preco_base": 1,
+        "preco_base": 15,
         "incremento_preco": 10,
         "nivel_max": 5,
     },
     "ima": {
         "nome": "Ímã de Moedas",
         "descricao": "Atrai moedas próximas automaticamente.",
-        "preco_base": 1,
+        "preco_base": 10,
         "incremento_preco": 10,
         "nivel_max": 3,
     },
     "roubo_de_vida": {
         "nome": "Lâmina Carmesim",
         "descricao": "Recupera vida ao golpear inimigos.",
-        "preco_base": 1,
+        "preco_base": 25,
         "incremento_preco": 10,
         "nivel_max": 3,
     },
     "ataque_relampago": {
         "nome": "Corte Relâmpago",
         "descricao": "Dispara uma onda elétrica à distância ao dar dash.",
-        "preco_base": 1,
+        "preco_base": 20,
         "incremento_preco": 10,
         "nivel_max": 3,
     },
     "totens_imortalidade": {
         "nome": "Totem da Imortalidade",
         "descricao": "Evita a morte uma vez, restaurando 30% da vida.",
-        "preco_base": 1,
+        "preco_base": 10,
         "incremento_preco": 10,
         "nivel_max": 3,  # Máximo de totens carregados simultaneamente
     },
@@ -150,7 +150,7 @@ class CorteRelampago:
     def __init__(self, jogador, nivel: int = 1):
         self.jogador = jogador
         self.nivel = nivel
-        self.dano = 50 + (nivel - 1) * 12
+        self.dano = 40 + (nivel - 1) * 10
         self.ativo = True
         self.atingidos: set[int] = set()
 
