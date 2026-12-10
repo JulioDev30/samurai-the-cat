@@ -199,7 +199,6 @@ void main() {
 
         cena_iluminada = mix(sombra_ambiente, luz_aplicada, halo) + brilho_ar;
     } else {
-        // Sem tocha: pequena chama/faísca inicial ao redor do jogador
         float flicker = ruido_fogo(time);
         float raio_pequeno = (raio_luz * 0.62) * (1.0 + flicker * 0.6);
         float borda_pequena = suavidade_luz * 0.85;
@@ -271,7 +270,6 @@ void main() {
     float t_seg = time / 60.0;
     float aspect = resolucao.x / max(resolucao.y, 1.0);
 
-    // Distorção térmica (heat haze) sutil e concentrada perto da lava
     float calor_base = smoothstep(0.55, 1.0, uvs.y);
     float onda_x = sin(uvs.y * 55.0 - t_seg * 4.5 + sin(uvs.x * 12.0 + t_seg * 2.0)) * 0.00055;
     float onda_y = cos(uvs.x * 40.0 - t_seg * 3.5) * 0.00025;
@@ -279,19 +277,16 @@ void main() {
 
     vec4 cor = texture(tex, uv_calor);
 
-    // Tom quente árido/vulcânico
     vec3 cor_quente = vec3(
         min(1.0, cor.r * 1.10 + 0.02),
         cor.g * 0.94,
         cor.b * 0.78
     );
 
-    // Brilho pulsante vindo de baixo (lava)
     float pulso = 0.85 + 0.15 * sin(t_seg * 3.0 + uvs.x * 5.0);
     float grad_lava = pow(smoothstep(0.45, 1.0, uvs.y), 1.8) * pulso;
     vec3 brilho_lava = mix(vec3(0.95, 0.25, 0.05), vec3(1.0, 0.55, 0.15), grad_lava) * grad_lava * 0.24;
 
-    // Brasas subindo
     vec2 uv_corrigido = vec2(uvs.x * aspect, uvs.y);
     vec3 brasas = vec3(0.0);
     brasas += camada_brasas(uv_corrigido, t_seg, 8.5, 0.42, 1.7) * 0.65;
@@ -303,12 +298,96 @@ void main() {
 }
 """
 
+# Fase 4 (Praia Final): atmosfera azul com efeito de ondas suaves e brisa
+FRAG_FASE_4 = """
+#version 330 core
+
+uniform sampler2D tex;
+uniform float time;
+uniform float intensidade;
+uniform vec2 resolucao;
+
+in vec2 uvs;
+out vec4 f_color;
+
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+vec3 camada_brisa_leve(vec2 uv, float t, float escala, float vel_vento, float vel_queda, float seed) {
+    vec2 p = uv * escala;
+    p.x += t * vel_vento;
+    p.y += t * vel_queda + sin(t * 1.6 + p.x * 1.3 + seed * 10.0) * 0.25;
+
+    vec2 cell = floor(p);
+    vec2 local = fract(p) - 0.5;
+
+    float rnd = hash21(cell + seed);
+    if (rnd < 0.92) {
+        return vec3(0.0);
+    }
+
+    vec2 offset = vec2(
+        hash21(cell + 17.3 + seed) - 0.5,
+        hash21(cell + 31.1 + seed) - 0.5
+    ) * 0.42;
+    vec2 q = local - offset;
+
+    float ang = t * (1.4 + rnd * 2.0) + rnd * 6.2831;
+    float c = cos(ang);
+    float s = sin(ang);
+    q = mat2(c, -s, s, c) * q;
+
+    float particula = length(q * vec2(2.3, 1.2));
+    float mask = 1.0 - smoothstep(0.06, 0.12, particula);
+
+    // Partículas brancas e douradas suaves
+    vec3 cor_particula = mix(vec3(1.0, 0.95, 0.82), vec3(1.0, 0.99, 0.96), fract(rnd * 9.17));
+    return cor_particula * mask * 0.48;
+}
+
+void main() {
+    float t_seg = time / 60.0;
+    float aspect = resolucao.x / max(resolucao.y, 1.0);
+    vec2 uv_corrigido = vec2(uvs.x * aspect, uvs.y);
+
+    // Ondulação mínima na imagem (quase imperceptível, só dá sensação de movimento do ar)
+    float onda_uv = sin(uvs.y * 10.0 - t_seg * 2.2 + uvs.x * 3.0) * 0.0003;
+    vec2 uv_ondulado = clamp(uvs + vec2(onda_uv * intensidade, 0.0), 0.001, 0.999);
+
+    vec4 cor = texture(tex, uv_ondulado);
+
+    // Preserva as cores originais da arte com leve brilho ensolarado
+    vec3 base_praia = vec3(
+        min(1.0, cor.r * 1.03 + 0.008),
+        min(1.0, cor.g * 1.02 + 0.008),
+        min(1.0, cor.b * 1.01)
+    );
+
+    // Ondas de luz solar bem suaves e espalhadas
+    float onda1 = sin(uv_corrigido.x * 4.5 - t_seg * 2.0 + sin(uv_corrigido.y * 3.0 + t_seg * 1.2) * 1.1) * 0.5 + 0.5;
+    float onda2 = sin(uv_corrigido.x * 7.5 - t_seg * 2.6 - uv_corrigido.y * 4.0) * 0.5 + 0.5;
+    float crista_onda = pow(onda1 * onda2, 1.8);
+    vec3 luz_ondas = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.98, 0.94), crista_onda) * crista_onda * 0.11;
+
+    // Brisa leve acompanhando as ondas
+    vec3 brisa = camada_brisa_leve(uv_corrigido, t_seg, 5.2, 0.75, 0.14, 3.7);
+
+    vec3 cena_praia = base_praia + luz_ondas + brisa;
+    vec3 final_rgb = mix(cor.rgb, clamp(cena_praia, 0.0, 1.0), intensidade);
+    f_color = vec4(final_rgb, cor.a);
+}
+"""
+
 SHADERS_POR_FASE = {
     -1: FRAG_SEM_SHADER,
     0: FRAG_FASE_1,
     1: FRAG_FASE_1,
     2: FRAG_FASE_2,
     3: FRAG_FASE_3,
+    4: FRAG_FASE_4,
 }
 
 

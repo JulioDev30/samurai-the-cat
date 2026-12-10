@@ -296,10 +296,11 @@ def main():
                 scene.window_moved = True
             elif evento.type == pygame.KEYDOWN:
                 scene.keydown = evento.key
-                
+
                 if evento.key == pygame.K_ESCAPE:
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
                     if acao == "menu":
+                        sfx.parar_todos()
                         gerenciador_saves.salvar_slot(
                             slot_ativo, _capturar_estado_save(scene, stats_save)
                         )
@@ -402,6 +403,12 @@ def main():
 
         scene.atualizar(dt)
         musica.atualizar(mapa.fase)
+
+        if mapa.fase == 4:
+            sfx.tocar_ondas_praia()
+        else:
+            sfx.parar_ondas_praia()
+
         jogador = scene.jogador
 
         if jogador is not None:

@@ -25,6 +25,7 @@ class GerenciarSFX:
         "loja":           {"arquivo": "assets/sounds/sound_effects/buy.wav",            "volume": 0.40},
         "select_save":    {"arquivo": "assets/sounds/sound_effects/efeito_tambor.wav",  "volume": 0.30},
         "dash":           {"arquivo": "assets/sounds/sound_effects/dash_vento.wav",     "volume": 0.10},
+        "ondas_praia":    {"arquivo": "assets/sounds/sound_effects/ondas_praia.wav",    "volume": 0.30},
     }
 
     def __init__(self, volume_sfx: float = 1.0, volume_mestre: float = 1.0, num_canais: int = 16):
@@ -40,6 +41,7 @@ class GerenciarSFX:
 
         self.canal_passo = pygame.mixer.Channel(1)
         self.canal_moeda = pygame.mixer.Channel(2)
+        self.canal_ambiente = pygame.mixer.Channel(3)
         pygame.mixer.set_reserved(3)
 
         self.tempo_parado = 0.0
@@ -66,6 +68,15 @@ class GerenciarSFX:
         for chave, som in self.sons.items():
             vol_individual = self.ARQUIVOS_SFX[chave]["volume"]
             som.set_volume(max(0.0, min(1.0, volume_final * vol_individual)))
+
+    def tocar_ondas_praia(self):
+        som = self.sons.get("ondas_praia")
+        if som is not None and not self.canal_ambiente.get_busy():
+            self.canal_ambiente.play(som, loops=-1, fade_ms=1000)
+
+    def parar_ondas_praia(self, fade_ms: int = 800):
+        if self.canal_ambiente.get_busy():
+            self.canal_ambiente.fadeout(fade_ms)
 
     def tocar(self, nome: str):
         som = self.sons.get(nome)
@@ -135,6 +146,7 @@ class GerenciarSFX:
     def parar_todos(self):
         self.canal_passo.stop()
         self.canal_moeda.stop()
+        self.canal_ambiente.stop()
         pygame.mixer.stop()
 
 
@@ -145,6 +157,7 @@ class GerenciadorMusica:
         1: "assets/sounds/background/fase_floresta.ogg",
         2: "assets/sounds/background/fase_caverna.ogg",
         3: "assets/sounds/background/fase_fogo.ogg",
+        4: "assets/sounds/background/fase_praia.ogg"
     }
 
     def __init__(self, volume_musica: float = 1.0, volume_mestre: float = 1.0):

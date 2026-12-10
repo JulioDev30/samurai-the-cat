@@ -1,5 +1,6 @@
 import pygame
 from config import LARGURA_TELA
+from sala import TipoSala
 
 
 class BarraVidaBoss:
@@ -35,7 +36,23 @@ class BarraVidaBoss:
                         return entidade
         return None
 
+    def _esta_em_sala_combate(self, scene) -> bool:
+        jogador = getattr(scene, "jogador", None)
+        salas = getattr(scene, "salas", None)
+        if jogador is None or not salas:
+            return False
+
+        coord = jogador.sala_atual_coord()
+        sala = salas.get(coord)
+        if sala is None:
+            return False
+
+        return sala.tipo == TipoSala.COMBATE
+
     def desenhar(self, tela, scene):
+        if not self._esta_em_sala_combate(scene):
+            return
+
         boss = self._buscar_boss_ativo(scene)
         if not boss:
             return
