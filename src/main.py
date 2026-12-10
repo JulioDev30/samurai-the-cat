@@ -166,13 +166,13 @@ def _preparar_inicio_fase_zero(
     dados_save: dict | None,
     stats_save: dict,
     sfx: GerenciarSFX | None = None,
+    musica: GerenciadorMusica | None = None,
 ):
     mapa.fase = 0
     mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
     parallax = ParallaxBackground(fase_inicial=mapa.fase)
     salas = GeradorMapaDeadCells(fase_alvo=mapa.fase).gerar()
-    scene = Scene(salas, sfx=sfx)
-    _configurar_minimapa_scene(scene)
+    scene = Scene(salas, sfx=sfx, musica=musica)
     _aplicar_dados_persistentes(dados_save, scene, stats_save)
     return parallax, scene
 
@@ -222,7 +222,7 @@ def main():
     salas = gerador.gerar()
     musica.atualizar(mapa.fase)
 
-    scene = Scene(salas, sfx=sfx)
+    scene = Scene(salas, sfx=sfx, musica=musica)
     _configurar_minimapa_scene(scene)
 
     escolha_save = telas.main_menu(
@@ -243,7 +243,7 @@ def main():
     hud = HUD()
     stats_save = _criar_stats_padrao()
     parallax, scene = _preparar_inicio_fase_zero(
-        dados_save, stats_save, sfx=sfx
+        dados_save, stats_save, sfx=sfx, musica=musica
     )
     _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
 
@@ -333,6 +333,7 @@ def main():
                     acao = telas.options_in_game(shader, clock, sfx=sfx, musica=musica)
                     if acao == "menu":
                         sfx.parar_todos()
+                        musica.encerrar_boss_fight(retomar_fase=False)
                         gerenciador_saves.salvar_slot(
                             slot_ativo, _capturar_estado_save(scene, stats_save)
                         )
@@ -348,7 +349,7 @@ def main():
                                 escolha_save.get("dados") if carregar_existente else None
                             )
                             parallax, scene = _preparar_inicio_fase_zero(
-                                dados_save, stats_save, sfx=sfx
+                                dados_save, stats_save, sfx=sfx, musica=musica
                             )
                             _vincular_callbacks_save(
                                 scene, gerenciador_saves, slot_ativo, stats_save
@@ -372,7 +373,7 @@ def main():
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
             musica.atualizar(mapa.fase)
-            scene = Scene(salas, sfx=sfx)
+            scene = Scene(salas, sfx=sfx, musica=musica)
             _configurar_minimapa_scene(scene)
             _sincronizar_upgrades_jogador(scene, stats_save)
             _vincular_callbacks_save(scene, gerenciador_saves, slot_ativo, stats_save)
@@ -380,6 +381,7 @@ def main():
 
         if scene.morte:
             sfx.parar_todos()
+            musica.encerrar_boss_fight(retomar_fase=False)
             carregamento_rodou_na_fase.clear()
             manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
 
@@ -391,7 +393,7 @@ def main():
 
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
-            scene = Scene(salas, sfx=sfx)
+            scene = Scene(salas, sfx=sfx, musica=musica)
             _configurar_minimapa_scene(scene)
             scene.morte = False
 
@@ -411,6 +413,7 @@ def main():
 
         if getattr(scene, "vitoria", False):
             sfx.parar_todos()
+            musica.encerrar_boss_fight(retomar_fase=False)
             carregamento_rodou_na_fase.clear()
             manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
 
@@ -424,7 +427,7 @@ def main():
 
             gerador = GeradorMapaDeadCells(fase_alvo=mapa.fase)
             salas = gerador.gerar()
-            scene = Scene(salas, sfx=sfx)
+            scene = Scene(salas, sfx=sfx, musica=musica)
             _configurar_minimapa_scene(scene)
             scene.vitoria = False
 

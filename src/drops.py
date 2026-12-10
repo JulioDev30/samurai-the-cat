@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 def gerar_drop(scene: "Scene | None", x, y, valores= []):
     if not scene or not scene.jogador:
         return
-    
+
     valor = random.randint(1, 100)
     item = None
 
@@ -28,5 +28,3 @@ def gerar_drop(scene: "Scene | None", x, y, valores= []):
     if item != None:
         item.scene = scene
         scene.coletaveis.append(item)
-
-

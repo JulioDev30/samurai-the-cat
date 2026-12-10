@@ -375,7 +375,6 @@ class Player:
             self.cooldown_relampago = self.cooldown_relampago_max
             self.dash_eletrico_ativo = True
             projetil = CorteRelampago(self, self.ataque_relampago_nivel)
-
             if self.scene and hasattr(self.scene, "projeteis"):
                 self.scene.projeteis.append(projetil)
 

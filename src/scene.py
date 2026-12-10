@@ -22,11 +22,16 @@ from popup_dano import PopupDano
 import enemy
 from player import Player
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from audio import GerenciadorMusica
 
 class Scene:
-    def __init__(self, salas, sfx=None):
+    def __init__(self, salas, sfx=None, musica=None):
         self.salas = salas
         self.sfx = sfx
+        self.musica: GerenciadorMusica | None = musica
         self.screen = None
         self.vitoria = False
 
@@ -314,6 +319,9 @@ class Scene:
         self.spawn_y = (SALA_ALTURA_TILES - 4) * TILE_SIZE
         if self.jogador:
             self.jogador.resetar_posicao(self.spawn_x, self.spawn_y)
+
+        if self.musica is not None:
+            self.musica.encerrar_boss_fight(retomar_fase=True)
 
         self.spawn_portal.clear()
         self.spawn_enemies.clear()
@@ -796,6 +804,8 @@ class Scene:
         if self.arena_boss_fechada and not self.jogador.vivo:
             if not getattr(self, "cutscene_derrota_boss_rodou", False):
                 self.cutscene_derrota_boss_rodou = True
+                if self.musica is not None:
+                    self.musica.encerrar_boss_fight(retomar_fase=False)
                 registrar_derrota_boss()
                 primeira_vez = self._registrar_cutscene_boss_vista("boss_derrota")
                 self.iniciar_cutscene(
@@ -813,6 +823,8 @@ class Scene:
                 self.arena_boss_concluida = True
                 self.barreiras_arena_boss.clear()
                 self.aplicar_screen_shake(8.0, 0.25)
+                if self.musica is not None:
+                    self.musica.encerrar_boss_fight(retomar_fase=True)
                 primeira_vez = self._registrar_cutscene_boss_vista("boss_vitoria")
                 self.iniciar_cutscene(
                     obter_cutscene_boss_vitoria(primeira_vez=primeira_vez)
@@ -871,6 +883,8 @@ class Scene:
                     self.arena_boss_coord = coord_boss
                     self.barreiras_arena_boss = self._construir_barreiras_sala(coord_boss)
                     self.aplicar_screen_shake(10.0, 0.25)
+                    if self.musica is not None:
+                        self.musica.iniciar_boss_fight()
                     primeira_vez = self._registrar_cutscene_boss_vista("boss_inicio")
                     self.iniciar_cutscene(
                         obter_cutscene_boss_inicio(primeira_vez=primeira_vez)
