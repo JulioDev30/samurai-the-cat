@@ -4,3 +4,6 @@
 .zed
 **.pkl
 **/.github/
+/build/
+/dist/
+**.spec
