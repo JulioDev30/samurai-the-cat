@@ -5,11 +5,24 @@
             "sprite_pos":[0,0],
             "sprite_size":[64,80],
             "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
         }
     },
     "dialogo":{
         "velho":{
-            "0":"pqp pegar uma prainha agora ne"
+            "1":"hahaha, polo. Realmente deve ser estranhao para você, e você entenderá indo a sala ao lado",
+            "2":"Essa é a praia de Funashima, onde o Cinperio tem o monopolio do sal maritimo",
+            "3":"Esse é um lugar muito comum para nós gatos samurais, onde tentamos derrotar a influência dos bytes",
+            "4":"Mas isso não importa para você agora jovem, eu recomendo você ir para a sala ao lado e descobrir seu destino"
+        },
+        "Apolinário-san":{
+            "0":"Velho, agora não tem explicação, que praia é essa?",
+            "5":"Ok velho, eu me sinto preparado para isso. Muito obrigado!"
         }
     }
 }

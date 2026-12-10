@@ -1,0 +1,27 @@
+{
+    "sprite":{
+        "velho":{
+            "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "velho":{
+            "1":"Bom, vamos dizer que eu tenho um palpite, meu jovem. O Cinperio é famoso por ter monopolio de algumas áreas.",
+            "2":"Algumas por motivos economicos, outras por motivos sociais. É um dos motivos de porque lutamos contra eles",
+            "5":"Eu também, meu jovem. Eu também"
+        },
+        "Apolinário-san":{
+            "0":"Como assim o totem desse lugar é especial, sensei? Você sabe para onde ele vai?",
+            "4":"Hmm, entendi sensei. Espero que esse totem nos leve para algum local bom"
+        }
+    }
+}

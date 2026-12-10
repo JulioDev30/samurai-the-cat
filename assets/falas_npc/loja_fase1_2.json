@@ -6,7 +6,7 @@
             "sprite_size":[64,80],
             "sprite_scale":0.8
         },
-        "jovem":{
+        "Apolinário-san":{
             "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,85],
@@ -21,7 +21,7 @@
             "4":"Aguardando pelo momento perfeito de pegar você desprevenido",
             "5":"Mas não se preocupe! Eu e meus itens estamos aqui para lhe ajudar"
         },
-        "jovem":{
+        "Apolinário-san":{
             "1":"Na verdade não, velho. O que é esse lugar?",
             "6":"Ha, valeu velho! Esses bytes asquerosos irão encontrar a furia de minha espada"
         }

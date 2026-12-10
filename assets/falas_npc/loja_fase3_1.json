@@ -5,11 +5,23 @@
             "sprite_pos":[0,0],
             "sprite_size":[64,80],
             "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
         }
     },
     "dialogo":{
         "velho":{
-            "0":"ta quene aqui ne parece recife pqp"
+            "1":"hahaha, meu jovem, é uma boa descrição deste local. O totem daqui é especial, controlado pelo Cinperio",
+            "2":"Os guardas bytes daqui são guerreiros especiais muito bem treinados, tome cuidado com eles.",
+            "3":"E não se esqueça de tomar cuidado com a lava, elas machucam muito mais que espinhos, hahaha!"
+        },
+        "Apolinário-san":{
+            "0":"Sensei, onde estamos? Isso parece o inferno!",
+            "4":"Ta certo velho, não acredito que estamos dentro do Cinperio! eu tinha pesadelos com esse local"
         }
     }
 }

@@ -6,7 +6,7 @@
             "sprite_size":[64,80],
             "sprite_scale":0.8
         },
-        "jovem":{
+        "Apolinário-san":{
             "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,85],
@@ -21,7 +21,7 @@
             "4":"Ele não te leva para onde você precisa, mas onde você deve estar.",
             "6":"No momento oportuno voce deverá descobrir."
         },
-        "jovem":{
+        "Apolinário-san":{
             "0":"Opa velho. Mas eu não entendi algo: porque o totem me jogou aqui?",
             "5":"Hmm, mas porque eu preciso estar nessa floresta ardilosa."
         }

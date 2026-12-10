@@ -6,7 +6,7 @@
             "sprite_size":[64,80],
             "sprite_scale":0.8
         },
-        "jovem":{
+        "Apolinário-san":{
             "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,85],
@@ -21,7 +21,7 @@
             "4":"Lembre-se, a jornada à frente será cheia de desafios, mas também de grandes recompensas.",
             "5":"Seja corajoso, Apolinário-San, e que a sorte esteja sempre ao seu lado. Boa sorte em sua aventura!"
         },
-        "jovem":{
+        "Apolinário-san":{
             "2":"Meu nome é Apolinário-San.",
             "6":"Obrigado, senhor. Estou pronto para enfrentar qualquer desafio que venha pela frente!"
         }

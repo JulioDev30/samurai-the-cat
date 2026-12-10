@@ -20,11 +20,21 @@ if TYPE_CHECKING:
 NPC_FOLDER_LOCATION = "assets/falas_npc"
 NPC_TALK_DISTANCE = 150
 
-#Guarda as falas que ja ocorreram para interações especificas
+# Guarda as falas que ja ocorreram para interações especificas
 ESTADO_FALAS_LOJISTA: dict = {
     "falou_primeira_vez": set(),
     "falas_ocorridas": {},
+    "perdeu_boss": False,
+    "venceu_run": False,
 }
+
+
+def registrar_derrota_boss():
+    ESTADO_FALAS_LOJISTA["perdeu_boss"] = True
+
+
+def registrar_vitoria_run():
+    ESTADO_FALAS_LOJISTA["venceu_run"] = True
 
 
 def exportar_estado_lojista() -> dict:
@@ -34,12 +44,16 @@ def exportar_estado_lojista() -> dict:
             int(fase): list(nums)
             for fase, nums in ESTADO_FALAS_LOJISTA["falas_ocorridas"].items()
         },
+        "perdeu_boss": bool(ESTADO_FALAS_LOJISTA.get("perdeu_boss", False)),
+        "venceu_run": bool(ESTADO_FALAS_LOJISTA.get("venceu_run", False)),
     }
 
 
 def carregar_estado_lojista(dados: dict | None):
     ESTADO_FALAS_LOJISTA["falou_primeira_vez"] = set()
     ESTADO_FALAS_LOJISTA["falas_ocorridas"] = {}
+    ESTADO_FALAS_LOJISTA["perdeu_boss"] = False
+    ESTADO_FALAS_LOJISTA["venceu_run"] = False
 
     if not isinstance(dados, dict):
         return
@@ -50,6 +64,8 @@ def carregar_estado_lojista(dados: dict | None):
     for fase, nums in dados.get("falas_ocorridas", {}).items():
         ESTADO_FALAS_LOJISTA["falas_ocorridas"][int(fase)] = {int(n) for n in nums}
 
+    ESTADO_FALAS_LOJISTA["perdeu_boss"] = bool(dados.get("perdeu_boss", False))
+    ESTADO_FALAS_LOJISTA["venceu_run"] = bool(dados.get("venceu_run", False))
 
 def _listar_arquivos_loja_disponiveis(fase: int) -> dict[int, str]:
     """Retorna {numero: nome_arquivo} para todos os loja_fase{fase}_{n}.json existentes."""
@@ -76,6 +92,30 @@ def selecionar_fala_lojista(fase: int) -> str:
     falou_primeira = fase in ESTADO_FALAS_LOJISTA["falou_primeira_vez"]
     ocorridas: set[int] = ESTADO_FALAS_LOJISTA["falas_ocorridas"].setdefault(fase, set())
 
+    # Regra específica da Fase 4:
+    # - Se venceu a run -> arquivo 3
+    # - Senão, na primeira vez -> arquivo 1
+    # - Depois, se perdeu contra o boss -> arquivo 2 (senão mantém o 1)
+    if fase == 4:
+        ESTADO_FALAS_LOJISTA["falou_primeira_vez"].add(4)
+
+        if ESTADO_FALAS_LOJISTA.get("venceu_run", False) and 3 in disponiveis:
+            ocorridas.add(3)
+            return disponiveis[3]
+
+        if not falou_primeira:
+            if 1 in disponiveis:
+                ocorridas.add(1)
+                return disponiveis[1]
+
+        if ESTADO_FALAS_LOJISTA.get("perdeu_boss", False) and 2 in disponiveis:
+            ocorridas.add(2)
+            return disponiveis[2]
+
+        if 1 in disponiveis:
+            ocorridas.add(1)
+            return disponiveis[1]
+
     # 1. Primeira vez falando com o lojista nesta fase -> toca sempre o arquivo 1 (se existir)
     if not falou_primeira:
         ESTADO_FALAS_LOJISTA["falou_primeira_vez"].add(fase)
@@ -93,7 +133,6 @@ def selecionar_fala_lojista(fase: int) -> str:
     if not candidatos:
         candidatos = list(disponiveis.keys())
 
-    # Sorteia entre os candidatos válidos (se sortear número sem arquivo, não entra na lista)
     escolhido = random.choice(candidatos)
     ocorridas.add(escolhido)
     return disponiveis[escolhido]

@@ -21,7 +21,7 @@ from templo import EstatuaTemplo, MenuTemplo
 from popup_dano import PopupDano
 import enemy
 from player import Player
-
+from npc import NPC, registrar_derrota_boss, registrar_vitoria_run
 
 class Scene:
     def __init__(self, salas, sfx=None):
@@ -516,6 +516,7 @@ class Scene:
 
                         if mapa.fase >= 4:
                             print("[INFO] Run vencida! Voltando para a vila...")
+                            registrar_vitoria_run()
                             self.vitoria = True
                         else:
                             print("[INFO] Jogador ativou o portal de saída! Avançando para a próxima fase...")
@@ -770,6 +771,7 @@ class Scene:
         if self.arena_boss_fechada and not self.jogador.vivo:
             if not getattr(self, "cutscene_derrota_boss_rodou", False):
                 self.cutscene_derrota_boss_rodou = True
+                registrar_derrota_boss()
                 primeira_vez = self._registrar_cutscene_boss_vista("boss_derrota")
                 self.iniciar_cutscene(
                     obter_cutscene_boss_derrota(primeira_vez=primeira_vez),

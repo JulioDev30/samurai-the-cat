@@ -1,6 +1,6 @@
 {
     "sprite":{
-        "jovem":{
+        "Apolinário-san":{
             "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,85],
@@ -8,7 +8,7 @@
         }
     },
     "dialogo":{
-        "jovem":{
+        "Apolinário-san":{
             "1":"Noss o portal amndou eu pra floresta o que eu faço agor pqp."
         }
     }

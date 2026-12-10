@@ -6,7 +6,7 @@
             "sprite_size":[64,80],
             "sprite_scale":0.8
         },
-        "jovem":{
+        "Apolinário-san":{
             "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
             "sprite_pos":[0,0],
             "sprite_size":[64,85],
@@ -19,7 +19,7 @@
             "2":"Eu estarei seguindo você em sua jornada para ajudá-lo.",
             "3":"Aqui está meu catálogo, escolha com sabedoria."
         },
-        "jovem":{
+        "Apolinário-san":{
             "0":"Opa velho, não sabia que você ia me seguir.",
             "4":"Hmm, são tantas opções boas. Valeu velho!"
         }

@@ -1,0 +1,26 @@
+{
+    "sprite":{
+        "velho":{
+            "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "velho":{
+            "0":"Olá jovem, você aqui de novo! Como foi a sua experiencia na sala aqui do lado?",
+            "3":"Essa é a atitude que espero de um aluno meu, Apolinario. Fico muito orgulhoso de você. Boa sorte, jovem"
+        },
+        "Apolinário-san":{
+            "1":"Oi sensei, eu encontrei meu pai, o junior-kun, e ele será meu desafio final para me tornar um gato samurai",
+            "2":"Mas não se preocupe, não irei desistir nem descansar até derrotá-lo!"
+        }
+    }
+}
