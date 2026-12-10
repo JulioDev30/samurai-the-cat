@@ -167,7 +167,7 @@ class Player:
 
         self.particulas = SistemaParticulas()
 
-        #self.equipar_anel("Anel do Vento") #PARA TESTAR ANÉIS
+        #self.equipar_anel("Anel do Fogo") #PARA TESTAR ANÉIS
 
     def resetar_posicao(self, x, y):
         self.pos_x = float(x)
