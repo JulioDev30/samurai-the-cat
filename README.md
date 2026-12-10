@@ -84,7 +84,7 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 | Fase 4 — Boss Fight (Junior-Chan) |
 | :---: |
-| ![Boss Fight - Junior-Chan]([CAMINHO_BOSS.png]) |
+| ![Boss Fight - Junior-Chan](assets/screenshots/boss.jpg) |
 
 </div>
 
