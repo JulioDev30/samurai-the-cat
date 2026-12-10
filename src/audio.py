@@ -4,9 +4,13 @@ carregando os arquivos e controlando volumes independentes.
 """
 
 import os
+import sys
 import pygame
 
-RAIZ_PROJETO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if getattr(sys, "frozen", False):
+    RAIZ_PROJETO = sys._MEIPASS
+else:
+    RAIZ_PROJETO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 class GerenciarSFX:
     ARQUIVOS_SFX = {
