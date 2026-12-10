@@ -54,8 +54,6 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 ## Capturas de Tela
 
-> Substitua os caminhos abaixo pelas imagens armazenadas no repositório (ex.: `docs/screenshots/...`).
-
 | Menu Principal |
 | :---: |
 | ![Menu Principal](assets/screenshots/menu.jpg) |
@@ -82,7 +80,7 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 <div align="center">
 
-| Fase 4 — Boss Fight (Junior-Chan) |
+| Fase 4 — Boss Fight |
 | :---: |
 | ![Boss Fight - Junior-Chan](assets/screenshots/boss.jpg) |
 
@@ -248,7 +246,8 @@ samurai-the-cat/
 ├── assets/
 │   ├── falas_cutscene/        # Roteiros de cutscenes (.json)
 │   ├── falas_npc/             # Diálogos dos NPCs (.json)
-│   ├── maps/                  # Acervo com 120+ mapas (.tmx)
+│   ├── screenshots/           # Capturas de tela para composição do readme (.jpg)
+│   ├── maps/                  # Acervo com 170+ mapas (.tmx)
 │   ├── sounds/                # Trilhas de fundo e efeitos sonoros
 │   └── sprites/               # Spritesheets, anéis, cenários, loja, HUD, inimigos e boss
 ├── saves/                     # Arquivos de progresso salvo (.pkl)
@@ -265,6 +264,7 @@ samurai-the-cat/
 │   ├── shaders.py             # Pipeline gráfico em ModernGL
 │   ├── particulas.py          # Sistema trigonométrico de partículas
 │   ├── hud.py / telas.py      # Interface, menus, configurações e Modo Dev
+│   ├── barra_vida_boss.py     # Classe para controle e configuração da hud e interação na boss fight.
 │   ├── audio.py               # Controle de trilha sonora e SFX
 │   ├── saves.py / lJson.py    # Persistência em .pkl e leitura de diálogos em .json
 │   └── config.py / drops.py / npc.py / dialogo.py / cutscene.py / spawn.py / subtitle.py / button.py
@@ -413,11 +413,11 @@ scene.jogador.moedas += n_moedas
 
 | Nome | Login CIn | GitHub | Principais Contribuições |
 | :--- | :---: | :---: | :--- |
-| `[Preencher Nome]` | `jdsc3` | `[@usuario](https://github.com/usuario)` | Movimentação básica e colisões, criação de todas as animações, combate básico, sistema de portais, Modo Dev e gerência do GitHub. |
-| `[Preencher Nome]` | `libs` | `[@usuario](https://github.com/usuario)` | Movimentação e combate avançados, configurações do jogo (som, menu e botões), sistema de partículas, trilha e efeitos sonoros. |
-| `[Preencher Nome]` | `pvqm` | `[@usuario](https://github.com/usuario)` | Criação de todos os mapas, geração procedural de mapas, implementação geral de shaders, objetos no mapa, sistema de salvamento e cutscenes. |
-| `[Preencher Nome]` | `rgfvm` | `[@usuario](https://github.com/usuario)` | Criação de todos os sprites, tilesets, cenários e elementos gráficos, coletáveis e itens do comerciante (código e interações), HUD, anéis e modificadores de jogo. |
-| `[Preencher Nome]` | `vmoa2` | `[@usuario](https://github.com/usuario)` | Inteligência e interações dos inimigos, criação da *boss fight* (Junior-Chan), NPCs e suas interações, e criação do README. |
+| `Júlio Daniel S. Carmo` | `jdsc3` | `[@usuario](https://github.com/JulioDev30)` | Movimentação básica e colisões, criação de todas as animações, combate básico, sistema de portais, Modo Dev e gerência do GitHub. |
+| `Leandro Isaias B. Silva` | `libs` | `[@usuario](https://github.com/LeoX09)` | Movimentação e combate avançados, configurações do jogo (som, menu e botões), sistema de partículas, trilha e efeitos sonoros. |
+| `Pedro Vilaça Q. Magalhães` | `pvqm` | `[@usuario](https://github.com/pepkizin)` | Criação de todos os mapas, geração procedural de mapas, implementação geral de shaders, objetos no mapa, sistema de salvamento e cutscenes. |
+| `Rafael Galvão F. V. Melo` | `rgfvm` | `[@usuario](https://github.com/rafaellgalv)` | Criação de todos os sprites, tilesets, cenários e elementos gráficos, coletáveis e itens do comerciante (código e interações), HUD, anéis e modificadores de jogo. |
+| `Vinícius Mahon O. Almeida` | `vmoa2` | `[@usuario](https://github.com/usuario)` | Inteligência e interações dos inimigos, criação da *boss fight* (Junior-Chan), NPCs e suas interações, e criação do README. |
 
 ### Fluxo de Trabalho da Equipe
 
