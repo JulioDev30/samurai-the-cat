@@ -1,0 +1,27 @@
+{
+    "sprite":{
+        "velho":{
+            "sprite_sheet":"assets/sprites/sprites_npcs/sprites vendedor.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,80],
+            "sprite_scale":0.8
+        },
+        "Apolinário-san":{
+            "sprite_sheet":"assets/sprites/player/spritesheet_meowsashi.png",
+            "sprite_pos":[0,0],
+            "sprite_size":[64,85],
+            "sprite_scale":0.8
+        }
+    },
+    "dialogo":{
+        "velho":{
+            "0":"Bem-vindo de volta jovem. Como foi essa sua primeira saida?",
+            "2":"Esse é o espirito, meu jovem! Se quiser ajuda, caso encontre um certo gatinho da sorte em suas anventuras,",
+            "3":"Você pode entrar no templo aqui ao lado para pedir por mais força"
+        },
+        "Apolinário-san":{
+            "1":"Ah sensei, infelizmente não consegui chegar ao final, mas sinto que na proxima consigo!",
+            "4":"Ok, muito obrigado velho! (Gaste manekinekos no templo por Upgrades permanentes)"
+        }
+    }
+}

@@ -669,11 +669,18 @@ class Scene:
                     props = getattr(obj, "properties", None) or {}
                     arquivo_fala = props.get("arquivo") or props.get("fala")
                     eh_lojista = sala.tipo == TipoSala.LOJA and not arquivo_fala
+                    eh_npc_vila = (mapa.fase == 0) and not eh_lojista
 
                     if not arquivo_fala and not eh_lojista:
                         arquivo_fala = "tutorial_vila.json"
 
-                    npc_obj = NPC(x_mundo, y_mundo, arquivo_fala, eh_lojista=eh_lojista)
+                    npc_obj = NPC(
+                        x_mundo,
+                        y_mundo,
+                        arquivo_fala,
+                        eh_lojista=eh_lojista,
+                        eh_npc_vila=eh_npc_vila,
+                    )
                     npc_obj.scene = self
                     self.npcs.append(npc_obj)
 

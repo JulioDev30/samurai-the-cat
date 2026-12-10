@@ -15,7 +15,12 @@ from saves import SaveLoadSystem
 from scene import Scene
 from shaders import ShaderManager
 import telas
-from npc import exportar_estado_lojista, carregar_estado_lojista
+from npc import (
+    exportar_estado_lojista,
+    carregar_estado_lojista,
+    registrar_resultado_run_vila,
+    ESTADO_FALAS_LOJISTA,
+)
 
 from coletaveis.aneis import Anel
 
@@ -96,7 +101,7 @@ def _vincular_callbacks_save(
         menu_templo.on_compra_sucesso = salvar_agora
 
     for npc_obj in getattr(scene, "npcs", []):
-        if getattr(npc_obj, "eh_lojista", False):
+        if getattr(npc_obj, "eh_lojista", False) or getattr(npc_obj, "eh_npc_vila", False):
             npc_obj.on_dialogo_lojista = salvar_agora
 
 
@@ -142,6 +147,13 @@ def _aplicar_dados_persistentes(dados: dict | None, scene: Scene, stats_save: di
     stats_save["upgrades"] = dict(dados.get("upgrades", {}))
     # Saves antigos já existentes não precisam abrir a tela de controles novamente
     stats_save["tela_controles_exibida"] = bool(dados.get("tela_controles_exibida", True))
+
+    ESTADO_FALAS_LOJISTA["runs_jogadas"] = max(
+        ESTADO_FALAS_LOJISTA["runs_jogadas"], stats_save["runs_jogadas"]
+    )
+    ESTADO_FALAS_LOJISTA["runs_vencidas"] = max(
+        ESTADO_FALAS_LOJISTA["runs_vencidas"], stats_save["runs_vencidas"]
+    )
 
     jogador = scene.jogador
     if jogador is not None:
@@ -371,6 +383,8 @@ def main():
             carregamento_rodou_na_fase.clear()
             manekis_salvos = getattr(scene.jogador, "manekinekos", 0)
 
+            registrar_resultado_run_vila(venceu=False)
+
             mapa.fase = 0
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])
             parallax = ParallaxBackground(fase_inicial=mapa.fase)
@@ -402,6 +416,7 @@ def main():
 
             # Contabiliza 'runs_vencidas' ao completar a run na Fase 4
             stats_save["runs_vencidas"] += 1
+            registrar_resultado_run_vila(venceu=True)
 
             mapa.fase = 0
             mapa.FASE_ATIVA = mapa.CONFIG_FASES.get(mapa.fase, mapa.CONFIG_FASES[1])

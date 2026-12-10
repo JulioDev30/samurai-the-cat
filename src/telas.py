@@ -342,8 +342,8 @@ def tela_controles(
             titulo.get_rect(center=(centro_x, painel_rect.top + int(painel_rect.height * 0.08))),
         )
 
-        y_inicio = painel_rect.top + int(painel_rect.height * 0.28)
-        espacamento = int(painel_rect.height * 0.066)
+        y_inicio = painel_rect.top + int(painel_rect.height * 0.24)
+        espacamento = int(painel_rect.height * 0.058)
         botoes_teclas = []
 
         for idx, (chave, rotulo) in enumerate(NOMES_ACOES):

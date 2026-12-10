@@ -26,6 +26,8 @@ ESTADO_FALAS_LOJISTA: dict = {
     "falas_ocorridas": {},
     "perdeu_boss": False,
     "venceu_run": False,
+    "runs_jogadas": 0,
+    "runs_vencidas": 0,
 }
 
 
@@ -37,6 +39,12 @@ def registrar_vitoria_run():
     ESTADO_FALAS_LOJISTA["venceu_run"] = True
 
 
+def registrar_resultado_run_vila(venceu: bool):
+    ESTADO_FALAS_LOJISTA["runs_jogadas"] = int(ESTADO_FALAS_LOJISTA.get("runs_jogadas", 0)) + 1
+    if venceu:
+        ESTADO_FALAS_LOJISTA["runs_vencidas"] = int(ESTADO_FALAS_LOJISTA.get("runs_vencidas", 0)) + 1
+
+
 def exportar_estado_lojista() -> dict:
     return {
         "falou_primeira_vez": list(ESTADO_FALAS_LOJISTA["falou_primeira_vez"]),
@@ -46,6 +54,8 @@ def exportar_estado_lojista() -> dict:
         },
         "perdeu_boss": bool(ESTADO_FALAS_LOJISTA.get("perdeu_boss", False)),
         "venceu_run": bool(ESTADO_FALAS_LOJISTA.get("venceu_run", False)),
+        "runs_jogadas": int(ESTADO_FALAS_LOJISTA.get("runs_jogadas", 0)),
+        "runs_vencidas": int(ESTADO_FALAS_LOJISTA.get("runs_vencidas", 0)),
     }
 
 
@@ -54,6 +64,8 @@ def carregar_estado_lojista(dados: dict | None):
     ESTADO_FALAS_LOJISTA["falas_ocorridas"] = {}
     ESTADO_FALAS_LOJISTA["perdeu_boss"] = False
     ESTADO_FALAS_LOJISTA["venceu_run"] = False
+    ESTADO_FALAS_LOJISTA["runs_jogadas"] = 0
+    ESTADO_FALAS_LOJISTA["runs_vencidas"] = 0
 
     if not isinstance(dados, dict):
         return
@@ -66,6 +78,39 @@ def carregar_estado_lojista(dados: dict | None):
 
     ESTADO_FALAS_LOJISTA["perdeu_boss"] = bool(dados.get("perdeu_boss", False))
     ESTADO_FALAS_LOJISTA["venceu_run"] = bool(dados.get("venceu_run", False))
+    ESTADO_FALAS_LOJISTA["runs_jogadas"] = int(dados.get("runs_jogadas", 0))
+    ESTADO_FALAS_LOJISTA["runs_vencidas"] = int(dados.get("runs_vencidas", 0))
+
+
+def _buscar_arquivo_vila_por_numero(numero: int, fallback: str) -> str:
+    """Procura arquivos da vila numerados (ex.: tutorial_vila_2.json, vila_2.json, fala_vila_2.json)."""
+    if os.path.isdir(NPC_FOLDER_LOCATION):
+        for prefixo in ("tutorial_vila", "vila", "fala_vila"):
+            candidato = f"{prefixo}_{numero}.json"
+            if os.path.isfile(os.path.join(NPC_FOLDER_LOCATION, candidato)):
+                return candidato
+    return fallback
+
+
+def selecionar_fala_vila(arquivo_padrao: str | None = None) -> str:
+    """
+    Regras da Vila (fase 0):
+    - Primeiro arquivo (antes de jogar/terminar uma run): tutorial_vila.json
+    - Se perdeu a primeira run (runs_jogadas >= 1 e runs_vencidas == 0): arquivo 2
+    - Se ganhou (runs_vencidas >= 1): arquivo 3
+    """
+    primeiro = arquivo_padrao or "tutorial_vila.json"
+    runs_jogadas = int(ESTADO_FALAS_LOJISTA.get("runs_jogadas", 0))
+    runs_vencidas = int(ESTADO_FALAS_LOJISTA.get("runs_vencidas", 0))
+
+    if runs_vencidas >= 1:
+        return _buscar_arquivo_vila_por_numero(3, "tutorial_vila_3.json")
+
+    if runs_jogadas >= 1:
+        return _buscar_arquivo_vila_por_numero(2, "tutorial_vila_2.json")
+
+    return primeiro
+
 
 def _listar_arquivos_loja_disponiveis(fase: int) -> dict[int, str]:
     """Retorna {numero: nome_arquivo} para todos os loja_fase{fase}_{n}.json existentes."""
@@ -149,6 +194,7 @@ class NPC:
         cor=(100, 200, 255),
         scale=1.0,
         eh_lojista=False,
+        eh_npc_vila=False,
         on_dialogo_lojista=None,
     ):
         self.x = float(x)
@@ -159,8 +205,10 @@ class NPC:
         self.cor = cor
         self.npc_file = npc_file
         self.eh_lojista = bool(eh_lojista)
+        self.eh_npc_vila = bool(eh_npc_vila)
         self.on_dialogo_lojista = on_dialogo_lojista
         self._fala_lojista_sorteada = False
+        self._fala_vila_definida = False
 
         self.scene: Scene | None = None
 
@@ -186,7 +234,7 @@ class NPC:
         self.current_animation: Animation = self.animacoes["idle_left"]
 
         self.dialogo: Dialogo | None = None
-        if not self.eh_lojista and self.npc_file:
+        if not self.eh_lojista and not self.eh_npc_vila and self.npc_file:
             self._carregar_arquivo_dialogo(self.npc_file)
 
         self.fala_atual: tuple[str, str] | None = None
@@ -236,6 +284,14 @@ class NPC:
                 arquivo_escolhido = selecionar_fala_lojista(mapa.fase)
                 self._carregar_arquivo_dialogo(arquivo_escolhido)
                 self._fala_lojista_sorteada = True
+                if callable(self.on_dialogo_lojista):
+                    self.on_dialogo_lojista()
+
+            # Na vila (fase 0), seleciona a fala conforme o histórico de runs do jogador
+            if self.eh_npc_vila and not self._fala_vila_definida:
+                arquivo_escolhido = selecionar_fala_vila(self.npc_file)
+                self._carregar_arquivo_dialogo(arquivo_escolhido)
+                self._fala_vila_definida = True
                 if callable(self.on_dialogo_lojista):
                     self.on_dialogo_lojista()
 
