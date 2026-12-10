@@ -62,11 +62,15 @@ A jornada se divide em **3 fases principais de combate** e **2 áreas extras** (
 
 | Fase 0 — Vila Miyamoto |
 | :---: |
-| ![Vila Miyamoto](assets/screenshots/vila.jpg) |
+| ![Vila Miyamoto](assets/screenshots/vila .jpg) |
 
-| Templo de Melhorias | Fase 1 — Floresta |
-| :---: | :---: |
-| ![Templo]([CAMINHO_TEMPLO.png]) | ![Fase 1 - Floresta]([CAMINHO_FASE_1.png]) |
+| Templo de Melhorias |
+| :---: |
+| ![Templo](assets/screenshots/templo.jpg) |
+
+| Fase 1 — Floresta |
+| :---: |
+| ![Fase 1 - Floresta](assets/screenshots/fase 1.jpg) |
 
 | Fase 2 — A Caverna | Fase 3 — O Império |
 | :---: | :---: |
